@@ -1,0 +1,7 @@
+# Portable linked HTTP evidence
+
+In ZAP, choose Export Evidence Bundle, accept the raw-traffic warning, and select a new filename. Use Open Report on another CALM installation to import it. Maximum 4 MB and 10000 findings; oversized exports are rejected, never silently truncated. Ordinary ZAP JSON reports remain supported but normally omit HTTP exchanges.
+
+The calm-evidence/1 JSON contains calm-zap/1 envelopes and SHA-256 hashes using CALM's sorted-key canonical representation (WorkspaceState.canonical). Exact supplied text/base64 fields and distinct message IDs are preserved. The importer rejects duplicate message IDs or changed hashes. Hashes detect accidental changes; they do not authenticate the sender. Local alert/session identifiers are replaced and originals retained in provenance. Imported chains are always marked unverified; no comparison controls are fabricated and no target URLs are fetched. Evidence gates still apply. Missing histories cannot be recovered by export.
+
+The evidence file can contain credentials, cookies, tokens, personal data and raw response content. Export is a deliberate local action, without provider calls. Share only with an authorized teammate through an appropriate private channel. Exports are never included in release packages. Provider analysis uses the existing best-effort redaction separately; it may send selected evidence externally and incur charges.
