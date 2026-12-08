@@ -85,7 +85,8 @@ class Providers(unittest.TestCase):
         self.assertEqual(o['model'], 'gpt-6.2-astra')
         self.assertTrue(o['text']['format']['strict'])
         g = llm_runner.build_request(self.config['llms']['gemini'], self.config, text)
-        self.assertIn('responseFormat', g['generationConfig'])
+        self.assertIn('responseJsonSchema', g['generationConfig'])
+        self.assertNotIn('responseFormat', g['generationConfig'])
         self.assertTrue(llm_runner.endpoint(self.config['llms']['gemini']).endswith('gemini-4-neon:generateContent'))
 
     def test_each_provider_parses_and_caches(self):
