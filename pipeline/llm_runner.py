@@ -343,7 +343,8 @@ def plan(key, llm, config, rows):
     base, unique = [], {}
     for row in rows:
         request = build_request(llm, config, user_payload(row))
-        h = request_hash(request)
+        # Gemini names the model in the URL, not the body: hash it in so a model change never reuses old answers.
+        h = request_hash(request if 'model' in request else dict(request, _model=llm['model']))
         record = {'record_id': row['record_id'], 'llm': key, 'provider': llm['provider'], 'requested_model': llm['model'],
                   'effort': llm['effort'], 'prompt_sha256': config['prompt_sha256'], 'request_sha256': h}
         if len(json.dumps(request, ensure_ascii=False).encode('utf-8')) > config['max_request_bytes']:

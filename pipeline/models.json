@@ -34,16 +34,17 @@
     },
     "gemini": {
       "provider": "gemini",
-      "model": "gemini-4-neon",
-      "display_name": "Gemini 4 Neon",
+      "model": "gemini-3.8-flash",
+      "display_name": "Gemini 3.8 Flash",
       "effort": "high",
       "structured_output_style": "responseJsonSchema",
       "key_env": "GEMINI_API_KEY",
       "price_per_mtok": {
-        "input": 3,
-        "output": 15
+        "input": 1.5,
+        "output": 7.5
       },
-      "batch_discount": 0.5
+      "batch_discount": 0.5,
+      "_model_note": "Replaced gemini-4-neon on 2026-12-08 (John): Neon refused 954 of 963 alerts with attack strings; 3.8 Flash answered 20 of 20 of those. Prices are the 2027 list rates (intro rates through 2026-12-31 are half), to keep the cap conservative."
     }
   }
 }

@@ -26,7 +26,7 @@ def answer(provider):
         raw = {'model': 'gpt-6.2-astra', 'status': 'completed',
                'output': [{'type': 'message', 'content': [{'type': 'output_text', 'text': text}]}]}
     else:
-        raw = {'modelVersion': 'gemini-4-neon', 'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': text}]}}]}
+        raw = {'modelVersion': 'gemini-3.8-flash', 'candidates': [{'finishReason': 'STOP', 'content': {'parts': [{'text': text}]}}]}
     raw.update(USAGE[provider])
     return raw
 
@@ -89,7 +89,7 @@ class Ledger(unittest.TestCase):
             self.assertAlmostEqual(opus.cost(answer('anthropic')), 2000 * 4e-6 + 600 * 20e-6)
             self.assertAlmostEqual(opus.cost(answer('anthropic'), batch=True), (2000 * 4e-6 + 600 * 20e-6) / 2)
             gem = budget.Ledger(tmp, config['llms']['gemini'], 90, 16000)
-            self.assertAlmostEqual(gem.cost(answer('gemini')), 900 * 3e-6 + 650 * 15e-6)
+            self.assertAlmostEqual(gem.cost(answer('gemini')), 900 * 1.5e-6 + 650 * 7.5e-6)
 
     def test_reservation_refused_past_cap_and_persisted(self):
         config = llm_runner.load_config()

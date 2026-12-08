@@ -6,7 +6,7 @@ One LLM-feature run and one calibrated boosted-tree model per LLM, plus a baseli
 | --- | --- | --- | --- |
 | `opus` | `claude-opus-5-5` | Anthropic Messages | `CALM_ANTHROPIC_API_KEY` |
 | `gpt` | `gpt-6.2-astra` | OpenAI Responses | `OPENAI_API_KEY` |
-| `gemini` | `gemini-4-neon` | Gemini generateContent | `GEMINI_API_KEY` |
+| `gemini` | `gemini-3.8-flash` | Gemini generateContent | `GEMINI_API_KEY` |
 
 Model IDs and reasoning effort (`high` for all three) live in `models.json`. Standard library only, Python 3.10+.
 
@@ -52,6 +52,6 @@ Each provider has a hard cap, `spend_cap_usd` in `models.json` ($190 against $20
 
 ## Live check status
 
-Gemini 4 Neon blocks prompts that contain attack strings (SQL injection, XSS) with `blockReason: OTHER`. Safety settings at BLOCK_NONE or OFF, removing the system prompt and escaping the characters did not help. Those rows are recorded as refusals, so the Gemini model sees `llm_no_answer` for most active-scan alerts.
+Gemini 4 Neon (the first Gemini pick) blocks prompts that contain attack strings (SQL injection, XSS) with `blockReason: OTHER`. Safety settings at BLOCK_NONE or OFF, removing the system prompt and escaping the characters did not help. In the first build it refused 954 of 963 labeled alerts. On 2026-12-08 John replaced it with `gemini-3.8-flash`, which answered all 20 of a sample of Neon-refused alerts (Gemini Pro Latest also did; Gemini 4 Carbon and Hydrogen answered 2 of 20). Gemini request hashes include the model name, because Gemini puts it in the URL rather than the body.
 
 `check --llm all` passed for all three models on 2026-12-08. Gemini needed `"structured_output_style": "responseJsonSchema"` (the `responseFormat` field was rejected with HTTP 400). The Anthropic key is read from `CALM_ANTHROPIC_API_KEY`, because cloud sessions do not pass `ANTHROPIC_API_KEY` through.
