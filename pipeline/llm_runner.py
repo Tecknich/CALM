@@ -394,7 +394,8 @@ def run_batch(key, config, rows, out, cap=None, wait=True, poll_seconds=60, api=
     """Sends uncached requests through the provider's Batch API, in waves that fit the spend cap.
 
     Each wave reserves the worst-case batch cost of every request in it and is sized to fit what is left
-    of the cap. Once a wave ends, its real cost replaces the reservation and the next wave is sized again.
+    of the cap, counting batches still in flight. Once a batch ends, its real cost replaces the reservation
+    and the next wave is sized again.
     Pending batches are recorded in out/llm/<key>/batches/ so a rerun (or --no-wait) resumes them.
     """
     llm = config['llms'][key]
@@ -444,7 +445,7 @@ def run_batch(key, config, rows, out, cap=None, wait=True, poll_seconds=60, api=
             path.unlink()
         in_flight = {h for p in pending() for h in json.loads(p.read_text(encoding='utf-8'))['hashes']}
         todo = [h for h in unique if not cached(h) and h not in errors and h not in in_flight]
-        if todo and not in_flight:
+        if todo:  # in-flight batches keep their reservations, so a new wave still fits the cap
             wave, size, reserved = [], 0, 0.0
             for h in todo:
                 cost = ledger.worst_case(request_bytes(unique[h]), batch=True)
@@ -502,8 +503,10 @@ def run_batch(key, config, rows, out, cap=None, wait=True, poll_seconds=60, api=
             answers[h] = blocked('error', errors[h])
         elif h in still_pending:
             answers[h] = blocked('batch_pending', 'Batch still running; rerun the same command to collect it.')
+        elif budget_note:
+            answers[h] = blocked('budget_stop', budget_note)
         else:
-            answers[h] = blocked('budget_stop', budget_note or 'Spend cap reached.')
+            answers[h] = blocked('not_sent', 'Queued behind a pending batch; rerun the same command to send it.')
     return finish(key, config, llm, folder, rows, base, unique, answers, ledger, 'batch')
 
 
