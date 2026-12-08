@@ -2,8 +2,9 @@
 
 Uses the same training code as train_per_llm.py (weights, group-safe calibration split, tier rules) and adds:
   * held-out scores per row (heldout.jsonl), so any metric can be recomputed later
-  * 95% intervals from a cluster bootstrap over group_id within each held-out app (groups, not rows, are
-    resampled, because alerts in one test case or URL are not independent)
+  * 95% intervals from a cluster bootstrap over case_id (group_id if absent) within each held-out app: cases,
+    not rows, are resampled, because alerts on one test case or page are not independent. Train/test
+    separation still comes from the leave-one-app-out split.
   * a paired difference against the baseline on the same resamples
 
 Usage:
@@ -89,7 +90,7 @@ def main(argv=None):
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     report = {'rows_sha256': hashlib.sha256(Path(args.rows).read_bytes()).hexdigest(), 'rows': len(rows),
-              'bootstrap': {'reps': args.reps, 'unit': 'group_id within held-out app', 'seed': args.seed},
+              'bootstrap': {'reps': args.reps, 'unit': 'case_id (else group_id) within held-out app', 'seed': args.seed},
               'models': {k: config['llms'][k]['model'] for k in config['llms']}, 'apps': {}}
     heldout = []
     for app in apps:
@@ -111,7 +112,7 @@ def main(argv=None):
                 by_group = {}
                 for r in rows:
                     if r['app'] == app:
-                        by_group.setdefault(r['group_id'], []).append(r['record_id'])
+                        by_group.setdefault(r.get('case_id') or r['group_id'], []).append(r['record_id'])
                 entry['groups'] = len(by_group)
                 entry['ci95'], entry['diff_vs_baseline_ci95'] = bootstrap(by_group, scores, label, args.reps, args.seed)
             for rid in test_ids:
