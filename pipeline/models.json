@@ -1,8 +1,11 @@
 {
   "_note": "One entry per LLM. Each LLM gets its own feature run and its own boosted-tree model. Model IDs are pinned; change them here only, never in code.",
+  "_spend_note": "Hard cap per provider, enforced by budget.py from token counts. Credit is $200 per API (John, 2026-12-08); the $10 margin covers calls made outside this runner.",
+  "_price_note": "List prices checked 2026-12-08 (Anthropic and OpenAI pricing pages; Gemini from a third-party summary). Update here if they change.",
   "prompt_file": "prompt.txt",
   "max_output_tokens": 16000,
   "max_request_bytes": 400000,
+  "spend_cap_usd": 190.0,
   "llms": {
     "opus": {
       "provider": "anthropic",
@@ -10,14 +13,24 @@
       "display_name": "Claude Opus 5.5",
       "effort": "high",
       "api_version": "2026-10-21",
-      "key_env": "CALM_ANTHROPIC_API_KEY"
+      "key_env": "CALM_ANTHROPIC_API_KEY",
+      "price_per_mtok": {
+        "input": 4,
+        "output": 20
+      },
+      "batch_discount": 0.5
     },
     "gpt": {
       "provider": "openai",
       "model": "gpt-6.2-astra",
       "display_name": "OpenAI GPT-6.2 Astra",
       "effort": "high",
-      "key_env": "OPENAI_API_KEY"
+      "key_env": "OPENAI_API_KEY",
+      "price_per_mtok": {
+        "input": 8,
+        "output": 40
+      },
+      "batch_discount": 0.5
     },
     "gemini": {
       "provider": "gemini",
@@ -25,7 +38,12 @@
       "display_name": "Gemini 4 Neon",
       "effort": "high",
       "structured_output_style": "responseJsonSchema",
-      "key_env": "GEMINI_API_KEY"
+      "key_env": "GEMINI_API_KEY",
+      "price_per_mtok": {
+        "input": 3,
+        "output": 15
+      },
+      "batch_discount": 0.5
     }
   }
 }

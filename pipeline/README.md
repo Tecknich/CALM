@@ -22,8 +22,10 @@ python3 -I pipeline/llm_runner.py check --llm all
 # 2. Optional: write every request to disk without sending, to inspect redaction
 python3 -I pipeline/llm_runner.py prepare --llm opus --rows labeled.jsonl
 
-# 3. Full run. Reruns reuse cached responses; identical alerts share one call
-python3 -I pipeline/llm_runner.py run --llm all --rows labeled.jsonl
+# 3. Full run through the Batch APIs (half price, results within 24 h), capped per provider.
+#    Reruns reuse cached responses; identical alerts share one call. --no-wait submits and exits;
+#    the same command later collects the results. Drop --batch for synchronous calls at full price.
+python3 -I pipeline/llm_runner.py run --llm all --rows labeled.jsonl --batch
 
 # 4. Train baseline + one model per LLM, with leave-one-app-out reports
 python3 -I pipeline/train_per_llm.py --rows labeled.jsonl
@@ -33,6 +35,10 @@ python3 -I -m unittest discover -s pipeline/tests
 ```
 
 Outputs go to `pipeline/out/llm/<key>/` (predictions.jsonl, manifest.json, cached responses) and `pipeline/out/models/<name>/` (model.json, report.json). The out folder holds raw HTTP evidence and provider responses: keep it private.
+
+## Spend cap
+
+Each provider has a hard cap, `spend_cap_usd` in `models.json` ($190 against $200 of credit), or `--cap`. Before any live call the runner reserves the worst case: the request's bytes as input tokens plus `max_output_tokens` as output. A call that would pass the cap is not sent; its rows get the outcome `budget_stop` and a rerun with more budget picks them up. After each call or batch the reservation is replaced by the billed tokens the provider reports, priced from `price_per_mtok` (batch at `batch_discount`). Spend is kept in `out/llm/<key>/spend.json` across runs. Batches go out in waves sized to what is left of the cap. Calls made outside the runner (including `check`) are not counted, which is what the $10 margin is for.
 
 ## What changed from the original harness
 
@@ -45,5 +51,7 @@ Outputs go to `pipeline/out/llm/<key>/` (predictions.jsonl, manifest.json, cache
 - No automatic switch to a fallback model on refusal: each dataset must come from one model only. Refusals are kept as `llm_no_answer` features.
 
 ## Live check status
+
+Gemini 4 Neon blocks prompts that contain attack strings (SQL injection, XSS) with `blockReason: OTHER`. Safety settings at BLOCK_NONE or OFF, removing the system prompt and escaping the characters did not help. Those rows are recorded as refusals, so the Gemini model sees `llm_no_answer` for most active-scan alerts.
 
 `check --llm all` passed for all three models on 2026-12-08. Gemini needed `"structured_output_style": "responseJsonSchema"` (the `responseFormat` field was rejected with HTTP 400). The Anthropic key is read from `CALM_ANTHROPIC_API_KEY`, because cloud sessions do not pass `ANTHROPIC_API_KEY` through.
