@@ -4,7 +4,7 @@ One LLM-feature run and one calibrated boosted-tree model per LLM, plus a baseli
 
 | LLM key | Model | Provider API | Key variable |
 | --- | --- | --- | --- |
-| `opus` | `claude-opus-5-5` | Anthropic Messages | `ANTHROPIC_API_KEY` |
+| `opus` | `claude-opus-5-5` | Anthropic Messages | `CALM_ANTHROPIC_API_KEY` |
 | `gpt` | `gpt-6.2-astra` | OpenAI Responses | `OPENAI_API_KEY` |
 | `gemini` | `gemini-4-neon` | Gemini generateContent | `GEMINI_API_KEY` |
 
@@ -14,7 +14,7 @@ Model IDs and reasoning effort (`high` for all three) live in `models.json`. Sta
 
 ```sh
 cd CALM
-export ANTHROPIC_API_KEY=... OPENAI_API_KEY=... GEMINI_API_KEY=...
+export CALM_ANTHROPIC_API_KEY=... OPENAI_API_KEY=... GEMINI_API_KEY=...
 
 # 1. One synthetic call per LLM: confirms key, model ID and structured-output format
 python3 -I pipeline/llm_runner.py check --llm all
@@ -44,6 +44,6 @@ Outputs go to `pipeline/out/llm/<key>/` (predictions.jsonl, manifest.json, cache
 - Anthropic requests use the `x-api-key` header and no thinking or temperature settings, because Claude Opus 5.5 rejects both.
 - No automatic switch to a fallback model on refusal: each dataset must come from one model only. Refusals are kept as `llm_no_answer` features.
 
-## Not yet verified against live APIs
+## Live check status
 
-No live calls were made. Run step 1 first. The Gemini structured-output field names have changed recently: if the check fails on Gemini, set `"structured_output_style": "responseJsonSchema"` in `models.json` and run it again.
+`check --llm all` passed for all three models on 2026-12-08. Gemini needed `"structured_output_style": "responseJsonSchema"` (the `responseFormat` field was rejected with HTTP 400). The Anthropic key is read from `CALM_ANTHROPIC_API_KEY`, because cloud sessions do not pass `ANTHROPIC_API_KEY` through.

@@ -10,7 +10,7 @@
       "display_name": "Claude Opus 5.5",
       "effort": "high",
       "api_version": "2026-10-21",
-      "key_env": "ANTHROPIC_API_KEY"
+      "key_env": "CALM_ANTHROPIC_API_KEY"
     },
     "gpt": {
       "provider": "openai",
@@ -24,7 +24,7 @@
       "model": "gemini-4-neon",
       "display_name": "Gemini 4 Neon",
       "effort": "high",
-      "structured_output_style": "responseFormat",
+      "structured_output_style": "responseJsonSchema",
       "key_env": "GEMINI_API_KEY"
     }
   }
