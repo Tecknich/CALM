@@ -270,7 +270,7 @@ extends ExtensionAdaptor {
             new ProcessBuilder(setup.toString(), "--configure", "--root", this.installRoot.toString()).start();
         }
         catch (Exception e) {
-            JOptionPane.showMessageDialog((Component)((Object)this.panel), e.getMessage(), "CALM Setup", 1);
+            JOptionPane.showMessageDialog((Component)((Object)this.panel), PlainText.msg(e.getMessage()), "CALM Setup", 1);
         }
     }
 
@@ -417,7 +417,7 @@ extends ExtensionAdaptor {
         for (Alert a : alerts) {
             choices.addItem("#" + a.getAlertId() + " | " + a.getName() + " | " + a.getUri() + " | " + a.getParam());
         }
-        if (JOptionPane.showConfirmDialog((Component)((Object)this.panel), choices, "Import exact ZAP alert (read only)", 2) == 0) {
+        if (JOptionPane.showConfirmDialog((Component)((Object)this.panel), PlainText.msg(choices), "Import exact ZAP alert (read only)", 2) == 0) {
             this.panel.importAlert((Alert)alerts.get(choices.getSelectedIndex()));
         }
     }
@@ -662,7 +662,7 @@ extends ExtensionAdaptor {
                 JTextArea info = this.area();
                 info.setText(Readiness.describe(this.latestHealth, ExtensionCalm.this.provider, this.connectionStatus.getText()) + "\nTechnical configuration: Tools > Options > CALM");
                 info.setPreferredSize(new Dimension(580, 300));
-                JOptionPane.showMessageDialog((Component)((Object)this), new JScrollPane(info), "CALM Settings", -1);
+                JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(new JScrollPane(info)), "CALM Settings", -1);
             }), "Configuration Summary...", "Show the current engine and provider configuration."));
             engineRow.add(this.menuButton("Setup", "Readiness, connection test, refresh and provider setup", setupMenu, true));
 
@@ -971,6 +971,8 @@ extends ExtensionAdaptor {
             statusScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, this.separatorColor()));
             this.add(statusScroll, "South");
             SwingUtilities.invokeLater(() -> rightScroll.getViewport().setViewPosition(new Point(0, 0)));
+            // Alert names, URIs and verdicts come from scanned sites: never render them as HTML.
+            PlainText.tree(this);
             this.batchReport = ExtensionCalm.this.workspace.latestBatch();
             this.refresh();
         }
@@ -1242,6 +1244,7 @@ extends ExtensionAdaptor {
                 this.add((Component)this.stripe, "West");
                 this.add((Component)text, "Center");
                 this.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, CalmPanel.this.separatorColor()), BorderFactory.createEmptyBorder(6, 0, 6, 6)));
+                PlainText.tree(this);
             }
 
             @Override
@@ -1265,7 +1268,7 @@ extends ExtensionAdaptor {
                     this.verdictTag.setText(v.equals("TRUE_POSITIVE") ? "Likely true positive" : (v.equals("FALSE_POSITIVE") ? "Likely false positive" : "Uncertain"));
                     this.verdictTag.setForeground(selected ? fg : CalmPanel.this.verdictColor(v));
                 }
-                this.setToolTipText(a.getName() + "  |  " + a.getUri() + "  |  " + (a.getAlertId() < 0 ? "From " + CalmPanel.this.importedName + ", row " + -a.getAlertId() : "Alert ID " + a.getAlertId()));
+                this.setToolTipText(PlainText.tip(a.getName() + "  |  " + a.getUri() + "  |  " + (a.getAlertId() < 0 ? "From " + CalmPanel.this.importedName + ", row " + -a.getAlertId() : "Alert ID " + a.getAlertId())));
                 return this;
             }
 
@@ -1282,7 +1285,7 @@ extends ExtensionAdaptor {
             info.setCaretPosition(0);
             JScrollPane scroll = new JScrollPane(info);
             scroll.setPreferredSize(new Dimension(560, 330));
-            JOptionPane.showMessageDialog((Component)((Object)this), scroll, "CALM readiness - local checks only", -1);
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(scroll), "CALM readiness - local checks only", -1);
         }
 
         void showRelatedFindings() {
@@ -1333,7 +1336,7 @@ extends ExtensionAdaptor {
             if (!members.isEmpty()) {
                 table.setRowSelectionInterval(0, 0);
             }
-            JOptionPane.showMessageDialog((Component)((Object)this), split, "Related Findings - no merging or verdict propagation", -1);
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(split), "Related Findings - no merging or verdict propagation", -1);
         }
 
         void reviewOutbound(List<JSONObject> snapshots, String route, Runnable accepted) {
@@ -1438,7 +1441,7 @@ extends ExtensionAdaptor {
                             stringArray[2] = "Cancel";
                         }
                         Object[] options = objectArray;
-                        int answer = JOptionPane.showOptionDialog((Component)((Object)CalmPanel.this), content, "Outbound evidence preview - local only", -1, -1, null, options, options[options.length - 1]);
+                        int answer = JOptionPane.showOptionDialog((Component)((Object)CalmPanel.this), PlainText.msg(content), "Outbound evidence preview - local only", -1, -1, null, options, options[options.length - 1]);
                         if (answer == 1) {
                             String[] fields = new String[]{"title", "parameter", "attack", "evidence", "trigger.id", "trigger.requestHeader", "trigger.requestBody", "trigger.responseHeader", "trigger.responseBody"};
                             JPanel form = new JPanel(new GridLayout(0, 1));
@@ -1465,7 +1468,7 @@ extends ExtensionAdaptor {
                                 boxes.add(check);
                                 form.add(check);
                             }
-                            if (JOptionPane.showConfirmDialog((Component)((Object)CalmPanel.this), form, "Remove sensitive evidence fields", 2) == 0) {
+                            if (JOptionPane.showConfirmDialog((Component)((Object)CalmPanel.this), PlainText.msg(form), "Remove sensitive evidence fields", 2) == 0) {
                                 JSONObject updated = new JSONObject();
                                 JSONArray values = new JSONArray();
                                 for (JCheckBox box : boxes) {
@@ -1918,7 +1921,7 @@ extends ExtensionAdaptor {
             }
             final boolean local = route.equals("/classify");
             String notice = (resuming ? "Resume " : "Analyze ") + jobs.size() + " findings using " + (String)(local ? "the local classifier" : chosenProvider + " / " + chosenModel) + "?\n" + (String)(local ? "No provider key or external request is needed." : "Selected evidence may be sent externally. This run permits at most " + maximumCalls + " provider attempts (failed attempts count); redaction is best-effort.") + "\nEach finding keeps its own evidence checks; no alerts are modified." + (source.startsWith("Saved") ? "\nStandard ZAP reports lack HTTP history; CALM evidence bundles retain supplied exchanges. Missing evidence remains UNCERTAIN. No target is fetched." : "") + "\nThe batch stops on its first error. Cancel stops after the current finding finishes." + (resuming ? "\nMatching saved results will be reused. Changed evidence/settings will be analyzed again. Interrupted requests without saved results are held for manual review, because they may already have been charged." : "\nThis starts a fresh analysis, including previously completed findings.");
-            if (JOptionPane.showConfirmDialog((Component)((Object)this), notice, "Analyze whole report", 2) != 0) {
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg(notice), "Analyze whole report", 2) != 0) {
                 return;
             }
             this.ensureSession();
@@ -2287,7 +2290,7 @@ extends ExtensionAdaptor {
                     }
                 });
                 panel.add((Component)export, "South");
-                JOptionPane.showMessageDialog((Component)((Object)this), panel, "Offline report comparison - no alerts changed", -1);
+                JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(panel), "Offline report comparison - no alerts changed", -1);
             }
             catch (Exception failure) {
                 JOptionPane.showMessageDialog((Component)((Object)this), "Cannot compare these files. Choose two ZAP JSON reports or CALM evidence bundles up to 4 MB each. No analysis or scan was started.");
@@ -2327,7 +2330,7 @@ extends ExtensionAdaptor {
             form.add(new JLabel("Reviewer name (optional; leave blank if not supplied)"));
             form.add(reviewer);
             form.add(new JScrollPane(note));
-            if (JOptionPane.showConfirmDialog((Component)((Object)this), form, "Review selected finding", 2) != 0) {
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg(form), "Review selected finding", 2) != 0) {
                 return;
             }
             JSONObject changed = JSONObject.fromObject((Object)row.toString());
@@ -2445,7 +2448,7 @@ extends ExtensionAdaptor {
             table.setRowSelectionInterval(0, 0);
             JScrollPane scroll = new JScrollPane(table);
             scroll.setPreferredSize(new Dimension(950, 350));
-            int choice = JOptionPane.showOptionDialog((Component)((Object)this), scroll, "Saved advisory batches (latest 50)", -1, -1, null, new String[]{"Open Results", "Resume Selected", "Close"}, "Open Results");
+            int choice = JOptionPane.showOptionDialog((Component)((Object)this), PlainText.msg(scroll), "Saved advisory batches (latest 50)", -1, -1, null, new String[]{"Open Results", "Resume Selected", "Close"}, "Open Results");
             if (choice < 0 || choice > 1 || table.getSelectedRow() < 0) {
                 return;
             }
@@ -2620,7 +2623,7 @@ extends ExtensionAdaptor {
                 }
             });
             content.add((Component)footer, "South");
-            JOptionPane.showMessageDialog((Component)((Object)this), content, "CALM Batch Report - advisory only", -1);
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(content), "CALM Batch Report - advisory only", -1);
         }
 
         Color verdictColor(String v) {
@@ -2754,7 +2757,7 @@ extends ExtensionAdaptor {
             this.qualityFlags.setText(b.toString());
             this.qualityFlags.setCaretPosition(0);
             this.warnings.setText(b.toString());
-            this.warnings.setToolTipText(raw);
+            this.warnings.setToolTipText(PlainText.tip(raw));
             this.warnings.setCaretPosition(0);
         }
 
@@ -2792,7 +2795,7 @@ extends ExtensionAdaptor {
             for (int i = 0; i < 3; ++i) {
                 boolean available = this.connected && (i == 0 ? this.llm : (i == 1 ? this.classifier : this.llm && this.classifier));
                 this.modes[i].setEnabled(!this.busy && available);
-                this.modes[i].setToolTipText(available ? (i == 0 ? (this.analyzerInfo.isVisible() ? this.analyzerInfo.getText() : "Existing LLM engine") : "Experimental; not independently validated") : "Unavailable. Refresh engine status or check CALM settings.");
+                this.modes[i].setToolTipText(available ? (i == 0 ? (this.analyzerInfo.isVisible() ? PlainText.tip(this.analyzerInfo.getText()) : "Existing LLM engine") : "Experimental; not independently validated") : "Unavailable. Refresh engine status or check CALM settings.");
             }
             this.analyze.setToolTipText(this.analyze.isEnabled() ? "Analyze this evidence snapshot; advisory only" : "Select a finding and an available engine mode. Use Refresh to reconnect.");
         }
