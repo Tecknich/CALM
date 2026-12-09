@@ -1,5 +1,5 @@
 {
-  "app/engine/bridge.py": "aa0fa58034298320e97681d0dd273d8ec1c8b4afc1672f1426b914da2b8d99b9",
+  "app/engine/bridge.py": "e2b991a0d71f9c1a89c4cf20725c38b0dc5e1bbcbac937524b3a3f5977e04c72",
   "app/engine/budgets.py": "401921fbd22a1280a9f379b388f0b337fd540c8c7dec468a7360f9915ffebfd8",
   "app/engine/calm_llm.py": "0b97ea74be35d76736f1009d7a41f7f049f7be65c3e5738c64094bbf2d74cf22",
   "app/engine/calm_score.py": "aedf0367588a85566e76f3f76f84b9b9c360d895e19dab5786ddca634ae2762a",

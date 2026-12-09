@@ -302,14 +302,29 @@ final class SmokeSupport {
         s.printAll(g);
         g.dispose();
         ImageIO.write((RenderedImage)image, "png", SmokeSupport.output().resolve("settings-api-keys.png").toFile());
+        checks.put((Object)"engine_reports_key_entry", (Object)(health.optBoolean("key_entry") ? 1 : 0));
         JSONObject forget = new JSONObject();
         forget.put((Object)"provider", (Object)provider);
+        s.keyCall("/keys/forget", forget);
+        // Typing a key and pressing the Options dialog's OK (without Save) must store it too.
+        String okKey = "sk-calm-smoke-ok-" + java.util.UUID.randomUUID().toString().replace("-", "") + "OK42";
+        s.keyRemember.get(provider).setSelected(false);
+        s.keyField.get(provider).setText(okKey);
+        s.saveParam(null);
+        boolean storedOnOk = false;
+        for (int i = 0; i < 50 && !storedOnOk; ++i) {
+            Thread.sleep(100L);
+            JSONObject st = s.keyCall("/keys/status", new JSONObject()).getJSONObject("providers").getJSONObject(provider);
+            storedOnOk = st.optBoolean("configured") && "OK42".equals(st.optString("last4"));
+        }
+        checks.put((Object)"ok_button_stores_typed_key", (Object)(storedOnOk && s.keyField.get(provider).getPassword().length == 0 ? 1 : 0));
         JSONObject gone = s.keyCall("/keys/forget", forget);
         checks.put((Object)"key_forget_clears", (Object)(!gone.getJSONObject("status").optBoolean("configured") ? 1 : 0));
         // The key must not have reached ZAP's home (config.xml, zap.log, session db), CALM's install/data dir or the output.
         org.parosproxy.paros.model.Model.getSingleton().getOptionsParam().getConfig().save();
         java.util.List<Path> roots = java.util.List.of(Path.of(org.parosproxy.paros.Constant.getZapHome()), Path.of(System.getProperty("calm.install", "/nonexistent")), SmokeSupport.output());
         byte[] needle = key.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] okNeedle = okKey.getBytes(java.nio.charset.StandardCharsets.UTF_8);
         int scanned = 0;
         java.util.List<String> leaks = new java.util.ArrayList<String>();
         for (Path root : roots) {
@@ -319,7 +334,7 @@ final class SmokeSupport {
                     if (Files.size(f) > 200_000_000L) continue;
                     ++scanned;
                     byte[] data = Files.readAllBytes(f);
-                    if (SmokeSupport.indexOf(data, needle) >= 0) leaks.add(f.toString());
+                    if (SmokeSupport.indexOf(data, needle) >= 0 || SmokeSupport.indexOf(data, okNeedle) >= 0) leaks.add(f.toString());
                 }
             }
         }
