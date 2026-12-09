@@ -12,6 +12,7 @@ def main():
     checks['tls_certificate_validation']=ssl.create_default_context().verify_mode==ssl.CERT_REQUIRED
     checks['frozen_model_available']=bool(bridge.MODEL.get('trees'))
     checks['prompt_available']=(ROOT/'prototype/prompt.txt').is_file()
+    checks['no_llm_fallback_verified']=bridge.FALLBACK is not None or bridge.CONFIG.get('no_llm_model')=='prototype'
     fixture={'contract':'calm-zap/1','session_id':'installation-check','alert':{'id':'setup','pluginId':'90001','cweid':'89','alert':'Synthetic boolean SQL finding','url':'http://127.0.0.1:1/setup','method':'GET','param':'id','attack':"1'",'evidence':'SQL syntax error','messageId':'1','risk':2,'confidence':2},'messages':[{'id':'1','requestHeader':"GET http://127.0.0.1:1/setup?id=1%27 HTTP/1.1\r\nHost: 127.0.0.1:1\r\n",'responseHeader':'HTTP/1.1 500 Internal Server Error\r\nContent-Type: text/html\r\n','responseBody':'SQL syntax error (synthetic installation check; never requested)'}],'provenance':{'chain_complete':False}}
     n=bridge.execute('/normalize',fixture)['normalized']
     checks['missing_controls_preserved']='comparison_controls_missing' in n['issues'] and not n['controls']

@@ -55,3 +55,7 @@ python3 -I -m unittest discover -s tests
 ```
 
 The export fails if the engine's scorer differs from LightGBM by more than 1e-9 on any training row. After changing files under `app/`, refresh `SHA256SUMS.json` or `install.py` refuses the package.
+
+## No LLM
+
+`/classify` and the classifier half of `/hybrid` use the frozen 528-row model in `app/engine/calm_fallback/`. It gives the same low/medium/high CALM score, marked experimental. Its README has the evaluation. `"no_llm_model": "prototype"` in `engine.json` restores the old prototype classifier.

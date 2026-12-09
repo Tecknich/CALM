@@ -1,0 +1,139 @@
+{
+ "fallback": {
+  "llm": null,
+  "model": "calm-extra-trees-528-v1",
+  "display_name": "No-LLM 528-row",
+  "experimental": true,
+  "note": "Teammate's frozen ExtraTrees model (200 trees, depth 5, 38 HTTP-evidence features), used when no LLM is. Beat CALM's ZAP-only tree on every app it never trained on except Juice Shop (tie). Probabilities are not calibrated.",
+  "bands": {
+   "low_below": 0.3,
+   "high_above": 0.7,
+   "note": "Same cut points as the CALM trees. medium gives verdict UNCERTAIN."
+  },
+  "model_sha256": "27367fd64203520ab463f7c77444e025f4638dbcd91c6f978f7db9b382e0977d"
+ },
+ "apps": {
+  "benchmark": {
+   "n": 891,
+   "n_fp": 323,
+   "unscored": 0,
+   "fallback": 0.965,
+   "prototype": 0.775,
+   "zap_tree": 0.424,
+   "fallback_bands": {
+    "high/FP": 36,
+    "high/TP": 517,
+    "low/FP": 100,
+    "medium/FP": 187,
+    "medium/TP": 51
+   }
+  },
+  "bwapp": {
+   "n": 211,
+   "n_fp": 22,
+   "unscored": 0,
+   "fallback": 0.935,
+   "prototype": 0.958,
+   "zap_tree": 0.91,
+   "fallback_bands": {
+    "high/FP": 7,
+    "high/TP": 157,
+    "low/FP": 12,
+    "medium/FP": 3,
+    "medium/TP": 32
+   }
+  },
+  "crapi": {
+   "n": 55,
+   "n_fp": 54,
+   "unscored": 0,
+   "fallback": 0.611,
+   "prototype": 0.528,
+   "zap_tree": 0.352,
+   "fallback_bands": {
+    "low/FP": 26,
+    "medium/FP": 28,
+    "medium/TP": 1
+   }
+  },
+  "dvwa": {
+   "n": 78,
+   "n_fp": 47,
+   "unscored": 0,
+   "fallback": 0.931,
+   "prototype": 0.964,
+   "zap_tree": 0.505,
+   "fallback_bands": {
+    "high/FP": 9,
+    "high/TP": 28,
+    "low/TP": 1,
+    "medium/FP": 38,
+    "medium/TP": 2
+   }
+  },
+  "juiceshop": {
+   "n": 73,
+   "n_fp": 67,
+   "unscored": 0,
+   "fallback": 0.706,
+   "prototype": 0.43,
+   "zap_tree": 0.739,
+   "fallback_bands": {
+    "low/FP": 50,
+    "low/TP": 2,
+    "medium/FP": 17,
+    "medium/TP": 4
+   }
+  },
+  "mutillidae": {
+   "n": 41,
+   "n_fp": 11,
+   "unscored": 0,
+   "fallback": 0.982,
+   "prototype": 0.985,
+   "zap_tree": 0.924,
+   "fallback_bands": {
+    "high/TP": 16,
+    "low/FP": 8,
+    "medium/FP": 3,
+    "medium/TP": 14
+   }
+  },
+  "vampi": {
+   "n": 1,
+   "n_fp": 1,
+   "unscored": 0,
+   "fallback": null,
+   "prototype": null,
+   "zap_tree": null,
+   "fallback_bands": {
+    "low/FP": 1
+   }
+  },
+  "wavsep": {
+   "n": 814,
+   "n_fp": 40,
+   "unscored": 0,
+   "fallback": 0.77,
+   "prototype": 0.743,
+   "zap_tree": 0.451,
+   "fallback_bands": {
+    "high/FP": 33,
+    "high/TP": 686,
+    "medium/FP": 7,
+    "medium/TP": 88
+   }
+  },
+  "webgoat": {
+   "n": 1,
+   "n_fp": 1,
+   "unscored": 0,
+   "fallback": null,
+   "prototype": null,
+   "zap_tree": null,
+   "fallback_bands": {
+    "low/FP": 1
+   }
+  }
+ }
+}

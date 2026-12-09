@@ -118,9 +118,9 @@ class Route(unittest.TestCase):
         self.assertEqual(h['provider'], 'Anthropic')
         self.assertEqual(h['model'], 'claude-opus-5-5')
         self.assertEqual([t['llm'] for t in h['calm_score']['trees']], ['gemini', 'gpt', 'opus'])
-        local = bridge.execute('/classify', ALERT)  # local no-LLM classifier: unchanged, no CALM score
+        local = bridge.execute('/classify', ALERT)  # local no-LLM classifier: tests/test_calm_fallback.py
         self.assertIn('score_tp', local)
-        self.assertNotIn('calm_score', local)
+        self.assertEqual(local['calm_score']['model'], 'calm-extra-trees-528-v1')
 
 
 if __name__ == '__main__':
