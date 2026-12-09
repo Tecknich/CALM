@@ -110,11 +110,11 @@ final class SmokeSupport {
                     } else if (step == 3) {
                         checks.put((Object)"llm_evidence_gate", (Object)p.verdict.getText().equals("Uncertain"));
                         savedAssessment = JSONObject.fromObject((Object)p.assessments.get(fixture.getAlertId()).toString());
-                        checks.put((Object)"chat_collapsed_default", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
+                        checks.put((Object)"review_collapsed_default", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
                         p.chatToggle.doClick();
-                        checks.put((Object)"chat_can_expand", (Object)p.chatDetails.isVisible());
+                        checks.put((Object)"review_can_expand", (Object)p.chatDetails.isVisible());
                         p.chatToggle.doClick();
-                        checks.put((Object)"chat_can_collapse", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
+                        checks.put((Object)"review_can_collapse", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
                         for (String verdict : new String[]{"TRUE_POSITIVE", "FALSE_POSITIVE", "UNCERTAIN"}) {
                             JSONObject preview = new JSONObject();
                             preview.put((Object)"verdict", (Object)verdict);
