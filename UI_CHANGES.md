@@ -68,10 +68,11 @@ longer mixed, so `Analyze All Findings` analyzes whatever the list shows without
 - **Analyze in CALM** (right-click in ZAP's Alerts tab) analyzes the selected alerts with the
   requests and responses ZAP recorded. Selecting a group node takes all of its instances.
   **Show in CALM** (one alert) replaces "Import selected alert into CALM".
-- **Import a Live Report...** (replaces Import Last Report) lists every JSON report written since
-  ZAP started, newest first, with its time, folder and whether it carries requests and responses.
-  It looks in each folder the Reports add-on used this run, ZAP's report folder, folders of
-  reports opened earlier, and your home folder. Browse... opens any other file.
+- **Import Report...** (toolbar; replaces both Open Report and Import Last Report) lists every
+  JSON report written since ZAP started, newest first, with its time, folder and whether it carries
+  requests and responses. It looks in each folder the Reports add-on used this run, ZAP's report
+  folder, folders of reports opened earlier, and your home folder. Browse... opens any other file
+  or evidence bundle; with no reports from this run it goes straight to the file chooser.
 - **Clear Findings** empties CALM's list, results and evidence panes. ZAP's alerts and saved batch
   reports are not touched. It asks first when there are results. `Load ZAP Alerts` (shown in the
   empty list) brings the live alerts back.

@@ -435,7 +435,7 @@ extends ExtensionAdaptor {
             this.reportsHandlerType = type;
         }
         catch (Throwable ignored) {
-            // Reports add-on missing or changed; Import a Live Report still lists JSON files in the report folders.
+            // Reports add-on missing or changed; Import Report still lists JSON files in the report folders.
         }
     }
 
@@ -711,8 +711,8 @@ extends ExtensionAdaptor {
             this.primary(this.analyzeAll);
             this.analyzeAll.setToolTipText("Analyze every finding in the list (live ZAP session alerts or the imported report), one at a time. Advisory only: ZAP alerts are never changed.");
             actionsRow.add(this.analyzeAll);
-            this.openReport.setText("Open Report...");
-            this.openReport.setToolTipText("Load findings from a saved ZAP JSON report or CALM evidence bundle. Nothing is analyzed until you choose.");
+            this.openReport.setText("Import Report...");
+            this.openReport.setToolTipText("Pick a ZAP JSON report written since ZAP started, or browse for any report or CALM evidence bundle. Nothing is analyzed until you choose.");
             actionsRow.add(this.openReport);
             JLabel limitLabel = new JLabel("Max provider attempts");
             String limitTip = "Upper limit on paid provider requests per batch; failed attempts count. Not used by the local Classifier.";
@@ -783,7 +783,7 @@ extends ExtensionAdaptor {
             this.compareReports.addActionListener(e -> this.compareSavedReports());
             this.openReview.addActionListener(e -> this.openReviewHandoff());
             this.analyzeAll.addActionListener(e -> this.analyzeAllFindings());
-            this.openReport.addActionListener(e -> this.openSavedReport());
+            this.openReport.addActionListener(e -> this.chooseLiveReport());
             this.cancelBatch.setEnabled(false);
             this.cancelBatch.addActionListener(e -> {
                 this.batchStop = true;
@@ -880,7 +880,7 @@ extends ExtensionAdaptor {
                 }
             });
             JScrollPane listScroll = new JScrollPane(this.list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-            JTextArea emptyText = this.prose("No findings loaded.\n\nCALM reads the alerts in the current ZAP session, with the requests and responses ZAP recorded. Run a scan or browse through the ZAP proxy, then choose Load ZAP Alerts, or right-click alerts in ZAP's Alerts tab and choose Analyze in CALM.\n\nTo use a report instead, choose Import a Live Report (a JSON report generated since ZAP started) or Open Report. Use the \"Traditional JSON Report with requests and responses\" template so CALM can see the HTTP evidence.");
+            JTextArea emptyText = this.prose("No findings loaded.\n\nCALM reads the alerts in the current ZAP session, with the requests and responses ZAP recorded. Run a scan or browse through the ZAP proxy, then choose Load ZAP Alerts, or right-click alerts in ZAP's Alerts tab and choose Analyze in CALM.\n\nTo use a report instead, choose Import Report: it lists the JSON reports written since ZAP started and can browse for any other file. Use the \"Traditional JSON Report with requests and responses\" template so CALM can see the HTTP evidence.");
             emptyText.setRows(0);
             emptyText.setMaximumSize(null);
             emptyText.setForeground(this.subtle());
@@ -899,8 +899,6 @@ extends ExtensionAdaptor {
             this.findingCards.add((Component)emptyPanel, "empty");
             left.add(this.findingCards);
             JPanel imp = new JPanel(new GridLayout(0, 1, 0, 4));
-            this.button(imp, "Import a Live Report...", () -> this.chooseLiveReport());
-            this.actions.get(this.actions.size() - 1).setToolTipText("Choose a JSON report generated since ZAP started. Reports made with the \"requests and responses\" template keep the HTTP evidence. Nothing is analyzed until you choose.");
             this.button(imp, "Clear Findings", () -> this.clearFindings());
             this.actions.get(this.actions.size() - 1).setToolTipText("Empty CALM's findings list and results. ZAP's own alerts and saved batch reports are not changed.");
             left.add((Component)imp, "South");
@@ -1949,7 +1947,7 @@ extends ExtensionAdaptor {
             }
             this.ensureSession();
             if (this.knownFindings.isEmpty()) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "No findings loaded. Choose Load ZAP Alerts, Import a Live Report or Open Report first.", "Analyze All Findings", 1);
+                JOptionPane.showMessageDialog((Component)((Object)this), "No findings loaded. Choose Load ZAP Alerts or Import Report first.", "Analyze All Findings", 1);
                 return;
             }
             if (this.source.equals("report") && !this.importedEnvelopes.isEmpty()) {
@@ -2062,14 +2060,11 @@ extends ExtensionAdaptor {
             if (this.busy) {
                 return;
             }
-            String title = "Import a Live Report";
+            String title = "Import Report";
             List<Path> reports = this.liveReports();
             if (reports.isEmpty()) {
-                Object[] options = new Object[]{"Browse...", "Cancel"};
-                int choice = JOptionPane.showOptionDialog((Component)((Object)this), "No ZAP JSON reports have been written since ZAP started.\n\nUse Report > Generate Report with the \"Traditional JSON Report with requests and responses\" template, then try again.\nReports saved outside ZAP's report folder can be opened with Browse.", title, -1, 1, null, options, options[0]);
-                if (choice == 0) {
-                    this.importReport(false);
-                }
+                // Nothing generated this run: go straight to the file chooser.
+                this.importReport(false);
                 return;
             }
             java.time.format.DateTimeFormatter clock = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault());
@@ -2091,7 +2086,7 @@ extends ExtensionAdaptor {
             JScrollPane scroll = new JScrollPane(picker);
             scroll.setPreferredSize(new Dimension(760, Math.min(260, 40 + rows.size() * 22)));
             JPanel body = new JPanel(new BorderLayout(0, 8));
-            body.add((Component)new JLabel("JSON reports written since ZAP started (newest first). \"Alerts only\" reports can only score UNCERTAIN unless their alerts are still in this session."), "North");
+            body.add((Component)new JLabel("Reports written since ZAP started (newest first). Use Browse... for older reports or evidence bundles. \"Alerts only\" reports score UNCERTAIN unless their alerts are still in this session."), "North");
             body.add((Component)scroll, "Center");
             Object[] options = new Object[]{"Import", "Browse...", "Cancel"};
             int choice = JOptionPane.showOptionDialog((Component)((Object)this), PlainText.msg(body), title, -1, -1, null, options, options[0]);
@@ -2174,7 +2169,7 @@ extends ExtensionAdaptor {
                 }
             }
             catch (Exception error) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "Cannot open this ZAP JSON report. Expected ZAP alerts/site JSON or a CALM evidence bundle, up to 64 MB and 10000 findings; evidence hashes must match. No analysis was started.", "Open Report", 0);
+                JOptionPane.showMessageDialog((Component)((Object)this), "Cannot open this ZAP JSON report. Expected ZAP alerts/site JSON or a CALM evidence bundle, up to 64 MB and 10000 findings; evidence hashes must match. No analysis was started.", "Import Report", 0);
             }
         }
 
@@ -2734,7 +2729,7 @@ extends ExtensionAdaptor {
                     Files.createFile(file, new FileAttribute[0]);
                 }
                 Files.writeString(file, (CharSequence)bundle.toString(), StandardOpenOption.WRITE);
-                this.status.setText("Evidence bundle saved locally. Open Report can import it; keep raw HTTP evidence private.");
+                this.status.setText("Evidence bundle saved locally. Import Report can load it; keep raw HTTP evidence private.");
             }
             catch (Exception error) {
                 JOptionPane.showMessageDialog((Component)((Object)this), "Could not export. Evidence bundles must fit 4 MB/10000 findings. Choose a new filename in a writable folder; existing files are not overwritten.");
@@ -3121,7 +3116,7 @@ extends ExtensionAdaptor {
         void enabled() {
             boolean bulkAvailable = this.connected && (this.mode.getSelectedIndex() == 0 ? this.llm : (this.mode.getSelectedIndex() == 1 ? this.classifier : this.llm && this.classifier));
             this.analyzeAll.setEnabled(!this.busy && bulkAvailable);
-            this.openReport.setEnabled(!this.busy && bulkAvailable);
+            this.openReport.setEnabled(!this.busy);
             this.cancelBatch.setEnabled(this.batchRunning && !this.batchStop);
             this.compareReports.setEnabled(!this.busy);
             this.openReview.setEnabled(!this.busy);
