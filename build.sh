@@ -12,4 +12,13 @@ javac --release 17 -encoding UTF-8 -nowarn -cp "$CP" -d "$OUT" $(find src/main/j
 cp -r src/main/resources/. "$OUT"/
 printf 'Manifest-Version: 1.0\n' > build/MANIFEST.MF
 jar --create --file "build/calm-alpha-$VERSION.zap" --manifest build/MANIFEST.MF -C "$OUT" .
-echo "built build/calm-alpha-$VERSION.zap"
+# install.py checks the package root's .zap against SHA256SUMS.json, so put the new build there and pin its hash.
+cp "build/calm-alpha-$VERSION.zap" "calm-alpha-$VERSION.zap"
+python3 - "calm-alpha-$VERSION.zap" <<'PY'
+import hashlib, json, sys
+name = sys.argv[1]
+sums = json.load(open('SHA256SUMS.json'))
+sums[name] = hashlib.sha256(open(name, 'rb').read()).hexdigest()
+open('SHA256SUMS.json', 'w').write(json.dumps(sums, indent=2) + '\n')
+PY
+echo "built calm-alpha-$VERSION.zap (copied from build/, hash updated in SHA256SUMS.json)"
