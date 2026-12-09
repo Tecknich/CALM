@@ -57,7 +57,7 @@ L += ['  - type: spider', '    parameters: {context: "juiceshop", maxDuration: 1
       '  - type: spiderAjax', '    parameters: {context: "juiceshop", maxDuration: 8, browserId: firefox-headless, numberOfBrowsers: 2}',
       '  - type: passiveScan-wait', '    parameters: {maxDuration: 10}',
       '  - type: activeScan',
-      '    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 20, threadPerHost: 4, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}',
+      '    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 20, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}',
       '    policyDefinition:', '      defaultStrength: high', '      defaultThreshold: low',
       '  - type: passiveScan-wait', '    parameters: {maxDuration: 10}',
       '  - type: report', '    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts}',

@@ -1,0 +1,11 @@
+latest: Pulling from bkimminich/juice-shop
+Digest: sha256:4ad6595d7d2163136f8e54aaf6a38dea37aa1d470f46cd4da1160e659f6ccccd
+Status: Image is up to date for bkimminich/juice-shop:latest
+docker.io/bkimminich/juice-shop:latest
+2.17.1: Pulling from zaproxy/zap-stable
+Digest: sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+Status: Image is up to date for zaproxy/zap-stable:2.17.1
+docker.io/zaproxy/zap-stable:2.17.1
+bb2d084ad6fc3cf242f6e8adc6fce46d2cd1fbd64d91d98360a37ba5aeb84949
+2026-12-09T02:52:56Z pass main finished
+5ea5492accd26a6a341ecc96747ed2f856454d147d1abf4bb35e4ea52014762b

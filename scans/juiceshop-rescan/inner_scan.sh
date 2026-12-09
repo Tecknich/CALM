@@ -9,7 +9,7 @@ curl -s -H 'Content-Type: application/json' -d "$REG" $B/api/Users -o /out/regis
 LOGIN=$(curl -s -H 'Content-Type: application/json' -d '{"email":"calm@example.com","password":"CalmScan#2026"}' $B/rest/user/login)
 T=$(echo "$LOGIN" | python3 -c 'import sys,json;print(json.load(sys.stdin)["authentication"]["token"])')
 BID=$(echo "$LOGIN" | python3 -c 'import sys,json;print(json.load(sys.stdin)["authentication"]["bid"])')
-USERID=$(curl -s -H "Authorization: Bearer $T" $B/rest/user/whoami | python3 -c 'import sys,json;print(json.load(sys.stdin)["user"]["id"])')
+USERID=$(python3 -c 'import json;print(json.load(open("/out/register.json"))["data"]["id"])')
 if [ -z "$T" ]; then echo '{"error":"login failed"}' > /out/done.json; exit 1; fi
 sed -e "s|@@AUTH@@|Bearer $T|" -e "s|@@TOKEN@@|$T|" -e "s|@@BID@@|$BID|g" -e "s|@@UID@@|$USERID|g" /plans/juiceshop-rescan.yaml > /out/plan.yaml
 echo "{\"scan\":\"juiceshop-rescan\",\"injectable\":$INJ,\"started_utc\":\"$(date -u +%FT%TZ)\"}" > /out/run.json

@@ -87,7 +87,7 @@ jobs:
   - type: passiveScan-wait
     parameters: {maxDuration: 10}
   - type: activeScan
-    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 20, threadPerHost: 4, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
+    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 20, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
     policyDefinition:
       defaultStrength: high
       defaultThreshold: low
