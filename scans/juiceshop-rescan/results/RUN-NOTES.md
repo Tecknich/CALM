@@ -1,6 +1,8 @@
 # Juice Shop rescan: run notes (Docker host RawArch, 2026-12-09 UTC)
 
-Short version: no complete Juice Shop scan has the injection rules in it yet. The kit on this branch has every fix
+**Update: run 4 (X1E, `main/`, see the end of this file) is a complete scan with the injection rules: 27 alert types / 149 instances, target up throughout.**
+
+Earlier short version: no complete Juice Shop scan has the injection rules in it yet. The kit on this branch has every fix
 listed below, and the next run is meant to happen on another machine (John's laptop) with the disk safeguards at the end of this file.
 
 Versions (all runs):
@@ -86,3 +88,46 @@ That is an inference: the Docker log and overlay sizes under `/var/lib/docker` a
 5. Start the driver fully detached: `setsid nohup ./run_juiceshop.sh > run.out 2>&1 < /dev/null &`. On RawArch it ran inside the
    Claude app's process session, so closing the app could have killed the script. `docker run` forwards SIGTERM to the container, so ZAP could have stopped too.
 6. Keep `threadPerHost: 1` and `delayInMs: 8` on any machine. Faster hardware raises the request rate, and the crash depends on the rate.
+
+## Run 4: `main/` on X1E (2026-12-09 UTC). Complete, with injection rules
+
+Machine: John's laptop X1E (Arch Linux, kernel 7.2.15, 20 cores, 62 GB RAM, on AC power), Docker 29.9.3, data root `/var/lib/docker`
+on the same 1.9 TB filesystem as `/home` (1.5 TB free). It used the kit exactly as committed (same images as above: ZAP 2.17.1 `d0fa70b1…`, Juice Shop 20.5.0
+`4ad6595d…`), with no changes to the plan or the scripts. A `systemd-inhibit` block on sleep, idle and lid switch, tied to the driver's PID, kept the laptop awake.
+No permanent power settings were changed.
+
+| Job | Duration | Notes |
+|---|---|---|
+| requestor | 0:18 | 67 requests, user id 26 taken from register.json |
+| spider | 0:24 | 389 URLs |
+| spiderAjax | 0:30 | 270 URLs |
+| activeScan (core) | 2:36:13 (04:06 to 06:42 UTC) | under the 240 min cap. Thread-dump samples: External Redirect about 04:24, SQL Injection about 04:50, DOM XSS about 05:34, MS SQL timing about 06:04, command-injection timing about 06:34. ZAP does not log per-rule durations |
+| activeScan (persistent XSS: 40016, 40017, 40014) | 0:04:07 | |
+
+- ZAP exit code 2 = plan warnings only. The only warning was `Unrecognised active scan rule ID for job activeScan : 40024` (no such rule in 2.17.1). No plan errors.
+- Target: `health.log` 647/647 checks returned 200 (04:05:06 to 06:46:46 UTC), `restart_count` 0. Juice Shop memory was 200 to 310 MiB when sampled. No heap or ENOSPC lines in `juiceshop-tail.log`.
+- Disk: zap-home peaked at **235 MB** (vs 9.8 GB in 35 min on RawArch). Free space stayed at 1,520 GB. The watchdog never fired.
+- Session token: removed from `plan.yaml` and `zap.log` (0 matches for `eyJ0eXAi`). JWTs remain inside `alerts*.json` request headers (throwaway local user).
+
+Alert counts (instances). `alerts-core.json`: 26 types / 140. `alerts.json`: 27 types / 149 (the same plus 9 from 40014).
+
+| Rule | Alert | Risk (confidence) | Count |
+|---|---|---|---|
+| 40018 | SQL Injection | High (Low) | 54 |
+| 90022 | Application Error Disclosure | Low (Medium) | 18 |
+| 40012 | Cross Site Scripting Weakness (Reflected in JSON Response) | Low (Low) | 13 |
+| 40014 | Cross Site Scripting Weakness (Persistent in JSON Response) | Low (Low) | 9 (alerts.json only) |
+| 10055 | CSP (no-fallback 5, wildcard 2, unsafe-eval 2, unsafe-inline 2, notices 2) | Medium/Low (High) | 13 |
+| 10038 | CSP Header Not Set | Medium (High) | 5 |
+| 10098 | Cross-Domain Misconfiguration | Medium (Medium) | 5 |
+| 10096 | Timestamp Disclosure - Unix | Low (Low) | 5 |
+| 10109 | Modern Web Application | Info (Medium) | 5 |
+| 10202 | Absence of Anti-CSRF Tokens | Medium (Low) | 3 |
+| 10112 | Session Management Response Identified | Info (Medium) | 3 |
+| 6 | Path Traversal | High (Low) | 2 |
+| 10010 / 10054 / 10111 | Cookie No HttpOnly / Cookie without SameSite / Authentication Request Identified | Low/Info | 2 each |
+| 40012 | Cross Site Scripting (Reflected) | High (Medium) | 1 |
+| 20019 | External Redirect | High (Medium) | 1 |
+| 10028, 10062, 10003, 2, 10021, 10024 | Off-site Redirect, PII Disclosure, Vulnerable JS Library, Private IP Disclosure, X-Content-Type-Options Missing, Sensitive Info in URL | various | 1 each |
+
+These active rules ran but raised no alerts: 7, 40019, 40020, 40021, 40022, 40027, 40026, 90020, 90037, 90021, 10048, 40016, 40017.
