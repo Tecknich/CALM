@@ -6,7 +6,8 @@ engine.json; when unset, the built-in Claude path in providers.py is used.
 """
 import json, os, subprocess, threading, urllib.parse
 from pathlib import Path
-from providers import ProviderError
+from providers import ProviderError, credential
+import keystore
 from live_triage import redact
 
 RISK = ['Informational', 'Low', 'Medium', 'High']
@@ -37,7 +38,9 @@ def _run(config, payload, timeout):
     root = project(config)
     if root is None:
         raise ProviderError('Claude analyzer is not configured.')
-    env = {k: os.environ[k] for k in ('PATH', 'HOME', 'LANG', 'ANTHROPIC_API_KEY', 'ANTHROPIC_WORKSPACE_ID') if os.environ.get(k)}
+    env = {k: os.environ[k] for k in ('PATH', 'HOME', 'LANG', 'ANTHROPIC_WORKSPACE_ID') if os.environ.get(k)}
+    if keystore.get('ANTHROPIC_API_KEY'):  # environment, OS keyring or session key; the analyzer reads it from its env
+        env['ANTHROPIC_API_KEY'] = keystore.get('ANTHROPIC_API_KEY')
     try:
         done = subprocess.run([str(root / '.venv' / 'bin' / 'python'), '-I', '-B', str(root / 'calm_adapter.py')],
                               input=json.dumps(payload, ensure_ascii=False).encode('utf-8'), capture_output=True,
@@ -78,8 +81,8 @@ def apply_capabilities(config, available):
         return available
     anthropic = dict(available['Anthropic'])
     anthropic['model'] = info['model']
-    if os.environ.get('ANTHROPIC_API_KEY', '').strip():
-        anthropic['credential'] = 'available (process memory)'
+    if keystore.get('ANTHROPIC_API_KEY'):
+        anthropic['credential'] = credential('Anthropic')
     elif info.get('key_available'):
         anthropic['credential'] = 'available (CALM/.env)'
     anthropic['analyzer'] = info.get('analyzer')

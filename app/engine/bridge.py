@@ -12,12 +12,10 @@ if os.name != "nt": os.umask(0o077)
 DATA.mkdir(parents=True, exist_ok=True)
 if os.name != "nt": DATA.chmod(0o700)
 PORT = int(os.environ.get('CALM_PORT','8876'))
-from credential_store import load_credential
-for variable,filename in [('OPENAI_API_KEY','provider.dpapi'),('ANTHROPIC_API_KEY','anthropic.dpapi'),('GEMINI_API_KEY','gemini.dpapi')]:
-    if not os.environ.get(variable,'').strip():
-        credential=load_credential(DATA/filename)
-        if credential: os.environ[variable]=credential
-        del credential
+# Provider keys: environment, then the OS credential store, then session-only memory (keystore.py). Keys stay in
+# keystore's memory, not os.environ, so child processes do not inherit them.
+import keystore
+keystore.configure(DATA)
 sys.path.insert(0, CONFIG['prototype'])
 from prototype_core import normalize, features, advisory, hybrid, digest
 from phase2 import predict
@@ -110,6 +108,14 @@ def execute(path, d):
         result['verified_utc']=datetime.datetime.now(datetime.timezone.utc).isoformat()
         with LOCK,(LOG/'connection-tests.jsonl').open('a',encoding='utf-8') as out:out.write(json.dumps(result)+'\n')
         return result
+    if path=='/keys/status':return {'providers':keystore.all_status(),'backend':keystore.backend()}
+    if path=='/keys/set':
+        try:return {'provider':d.get('provider'),'status':keystore.set_key(d.get('provider'),d.get('key'),d.get('persist'))}
+        except keystore.KeyError_ as e:raise KeyRequestError(str(e)) from None
+        finally:d.pop('key',None)
+    if path=='/keys/forget':
+        try:return {'provider':d.get('provider'),'status':keystore.forget(d.get('provider'))}
+        except keystore.KeyError_ as e:raise KeyRequestError(str(e)) from None
     if path=='/batch/status':return BUDGETS.status(d.get('batch_id'))
     if path=='/batch/start':
         return BUDGETS.start(d.get('max_calls'),d.get('provider'),d.get('mode'))
@@ -202,6 +208,9 @@ def execute(path, d):
         result['explanation']='User omitted outbound evidence fields; retain for review. '+result.get('explanation','')
     log(result); return result
 
+class KeyRequestError(Exception):
+    """keystore's safe message (never contains the key) for the UI."""
+
 class LocalServer(HTTPServer):
     def get_request(self):
         connection,address=super().get_request();connection.settimeout(10);return connection,address
@@ -230,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
             d=json.loads(raw)
             if not isinstance(d,dict):raise ValueError('Expected object')
             result=execute(self.path,d); return self.send(200,result)
+        except KeyRequestError as e:
+            return self.send(400,{'error':str(e),'error_code':'KEY_REQUEST'})
         except BudgetLimitError as e:
             return self.send(429,{'error':str(e),'error_code':'BUDGET_LIMIT'})
         except ProviderError as e:

@@ -66,5 +66,5 @@ def main():
     (root/'installation.json').write_text(json.dumps({'version':'0.2.11','zap_home':str(zap),'package':str(target)},indent=2))
     print('Installed CALM. Start ZAP and open the CALM tab. Classifier mode requires no API key.')
     if analyzer: print('LLM mode with provider Anthropic uses your analyzer: '+str(analyzer/'claude_api_test.py'))
-    print('For LLM / Hybrid, launch ZAP using: python3 "'+str(root/'launch.py')+'" --ask-key')
+    print('For LLM / Hybrid, add your provider key in ZAP under Tools > Options > CALM > API keys (kept in your OS keyring).')
 if __name__=='__main__': main()

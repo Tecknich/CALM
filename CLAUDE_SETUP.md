@@ -4,7 +4,11 @@ Claude is wired into the ZAP panel's Provider selector for LLM and Hybrid. Class
 
 ## First use on Linux
 
-Install the 0.2.10 runtime package, or build the developer source following BUILD_LINUX.md. Start ZAP once to create its profile, then close all ZAP windows. From the runtime folder:
+Install the 0.2.10 runtime package, or build the developer source following BUILD_LINUX.md. Start ZAP once to create its profile, then close all ZAP windows, and run `sh install.sh --zap-closed` from the runtime folder.
+
+The simplest way to add a key is in ZAP: Tools > Options > CALM > API keys. Paste the key into the masked Anthropic field, leave "Remember" on to keep it in your OS keyring (or turn it off for this session only), click Save, then Test. Only the last 4 characters are shown afterwards. See SECURITY_AND_PRIVACY.md (API keys) for where keys are kept.
+
+Alternatively, supply the key for one run from a hidden terminal prompt (it takes precedence over a key saved in the panel):
 
 ```sh
 sh install.sh --zap-closed
