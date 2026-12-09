@@ -8,6 +8,7 @@
 package org.zaproxy.addon.calm;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 import org.zaproxy.addon.calm.EvidenceBundle;
@@ -16,9 +17,12 @@ final class ReportImporter {
     ReportImporter() {
     }
 
+    // Reports with requests and responses are much larger than alert-only reports.
+    static final long MAX_BYTES = 64000000L;
+
     static JSONObject parse(String text) {
-        if (text.getBytes(StandardCharsets.UTF_8).length > 4000000) {
-            throw new IllegalArgumentException("Report exceeds 4 MB");
+        if (text.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw new IllegalArgumentException("Report exceeds 64 MB");
         }
         int depth = 0;
         boolean quoted = false;
@@ -125,26 +129,58 @@ final class ReportImporter {
         a.put((Object)"alert", (Object)ReportImporter.text(row, "alert", "name"));
         a.put((Object)"cweid", (Object)row.optString("cweid", ""));
         a.put((Object)"url", (Object)(ReportImporter.text(instance, "uri", "url").isEmpty() ? ReportImporter.text(row, "url", "uri") : ReportImporter.text(instance, "uri", "url")));
-        for (String key : new String[]{"method", "param", "attack", "evidence", "other"}) {
+        for (String key : new String[]{"method", "param", "attack", "evidence"}) {
             a.put((Object)key, (Object)instance.optString(key, row.optString(key, "")));
         }
+        // The Traditional JSON templates call this field "otherinfo"; the alerts API calls it "other".
+        a.put((Object)"other", (Object)ReportImporter.text(instance, "other", "otherinfo"));
         a.put((Object)"risk", (Object)ReportImporter.text(row, "risk", "riskcode"));
         a.put((Object)"confidence", (Object)ReportImporter.text(row, "confidence", "confidencecode"));
-        a.put((Object)"messageId", (Object)"");
+        JSONArray messages = new JSONArray();
+        JSONObject message = ReportImporter.message(instance, "report-message-" + (output.size() + 1));
+        if (message != null) {
+            messages.add((Object)message);
+        }
+        a.put((Object)"messageId", (Object)(message == null ? "" : message.getString("id")));
         JSONObject provenance = new JSONObject();
-        provenance.put((Object)"source", (Object)"Imported ZAP JSON report; local row references");
+        provenance.put((Object)"source", (Object)(message == null ? "Imported ZAP JSON report; local row references" : "Imported ZAP JSON report with requests and responses; local row references"));
         provenance.put((Object)"chain_complete", (Object)false);
-        provenance.put((Object)"original_alert_id", (Object)row.optString("id", ""));
+        // Instance "id" is the ZAP alert ID in the Traditional JSON templates.
+        provenance.put((Object)"original_alert_id", (Object)instance.optString("id", row.optString("id", "")));
         provenance.put((Object)"original_message_id", (Object)row.optString("messageId", ""));
         provenance.put((Object)"report_row_reference", (Object)reference);
-        provenance.put((Object)"raw_http_evidence_available", (Object)false);
+        provenance.put((Object)"raw_http_evidence_available", (Object)(message != null));
         JSONObject envelope = new JSONObject();
         envelope.put((Object)"contract", (Object)"calm-zap/1");
         envelope.put((Object)"session_id", (Object)"imported-report");
         envelope.put((Object)"alert", (Object)a);
-        envelope.put((Object)"messages", (Object)new JSONArray());
+        envelope.put((Object)"messages", (Object)messages);
         envelope.put((Object)"provenance", (Object)provenance);
         output.add((Object)envelope);
+    }
+
+    /** The HTTP exchange from a "Traditional JSON Report with requests and responses" instance, or null. */
+    static JSONObject message(JSONObject instance, String id) {
+        String requestHeader = ReportImporter.text(instance, "request-header", "requestHeader");
+        if (requestHeader.isBlank()) {
+            return null;
+        }
+        String requestBody = ReportImporter.text(instance, "request-body", "requestBody");
+        String responseBody = ReportImporter.text(instance, "response-body", "responseBody");
+        JSONObject m = new JSONObject();
+        m.put((Object)"id", (Object)id);
+        m.put((Object)"requestHeader", (Object)requestHeader);
+        m.put((Object)"requestBody", (Object)requestBody);
+        m.put((Object)"responseHeader", (Object)ReportImporter.text(instance, "response-header", "responseHeader"));
+        m.put((Object)"responseBody", (Object)responseBody);
+        m.put((Object)"requestBodyBase64", (Object)Base64.getEncoder().encodeToString(requestBody.getBytes(StandardCharsets.UTF_8)));
+        m.put((Object)"responseBodyBase64", (Object)Base64.getEncoder().encodeToString(responseBody.getBytes(StandardCharsets.UTF_8)));
+        return m;
+    }
+
+    static boolean hasHttp(JSONObject envelope) {
+        JSONArray messages = envelope.optJSONArray("messages");
+        return messages != null && !messages.isEmpty();
     }
 }
 

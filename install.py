@@ -19,6 +19,10 @@ def main():
     zap=args.zap_home.expanduser().resolve()
     if not zap.is_dir(): raise SystemExit('ZAP home was not found. Start ZAP once, close it, then specify its home using --zap-home.')
     manifest=json.loads((HERE/'SHA256SUMS.json').read_text())
+    # build.sh pins the locally built add-on in a gitignored file, so builds leave tracked files alone.
+    local=HERE/'SHA256SUMS.local.json'
+    if local.is_file(): manifest.update(json.loads(local.read_text()))
+    if 'calm-alpha-0.2.11.zap' not in manifest: raise SystemExit('No hash for calm-alpha-0.2.11.zap. Run sh build.sh first, or use a release package.')
     for name,expected in manifest.items():
         p=HERE/name
         if not p.is_file() or digest(p)!=expected: raise SystemExit('Package integrity check failed: '+name)

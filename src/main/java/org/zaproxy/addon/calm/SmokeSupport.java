@@ -110,11 +110,11 @@ final class SmokeSupport {
                     } else if (step == 3) {
                         checks.put((Object)"llm_evidence_gate", (Object)p.verdict.getText().equals("Uncertain"));
                         savedAssessment = JSONObject.fromObject((Object)p.assessments.get(fixture.getAlertId()).toString());
-                        checks.put((Object)"chat_collapsed_default", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
+                        checks.put((Object)"review_collapsed_default", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
                         p.chatToggle.doClick();
-                        checks.put((Object)"chat_can_expand", (Object)p.chatDetails.isVisible());
+                        checks.put((Object)"review_can_expand", (Object)p.chatDetails.isVisible());
                         p.chatToggle.doClick();
-                        checks.put((Object)"chat_can_collapse", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
+                        checks.put((Object)"review_can_collapse", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
                         for (String verdict : new String[]{"TRUE_POSITIVE", "FALSE_POSITIVE", "UNCERTAIN"}) {
                             JSONObject preview = new JSONObject();
                             preview.put((Object)"verdict", (Object)verdict);
@@ -193,8 +193,12 @@ final class SmokeSupport {
                         ++step;
                     } else {
                         checks.put((Object)"review_saved_via_ui", (Object)p.status.getText().contains("Review saved to local append-only log"));
-                        checks.put((Object)"five_evidence_tabs", (Object)(p.tabs.getTabCount() == 5 ? 1 : 0));
+                        checks.put((Object)"three_evidence_tabs", (Object)(p.tabs.getTabCount() == 3 ? 1 : 0));
                         checks.put((Object)"alert_unchanged", (Object)(fixture.getRisk() == originalRisk && fixture.getConfidence() == originalConfidence && alerts.getAllAlerts().size() == count ? 1 : 0));
+                        p.tabs.setSelectedIndex(2);
+                        SmokeSupport.capture(p, 1200, "notes-tab.png");
+                        p.tabs.setSelectedIndex(0);
+                        SmokeSupport.importChecks(p);
                         for (int width : new int[]{1400, 1000}) {
                             SmokeSupport.capture(p, width, "calm-ui-" + width + ".png");
                         }
@@ -213,6 +217,52 @@ final class SmokeSupport {
         catch (Exception error) {
             SmokeSupport.fail(error);
         }
+    }
+
+    /** Report import, live-evidence matching, Clear Findings and the Alerts-tree selection, without dialogs. */
+    static void importChecks(ExtensionCalm.CalmPanel p) throws Exception {
+        String id = String.valueOf(fixture.getAlertId());
+        String report = "{\"@programName\": \"ZAP\", \"site\": [{\"@name\": \"http://127.0.0.1:1\", \"alerts\": ["
+            + "{\"pluginid\": \"90001\", \"alert\": \"CALM synthetic boolean SQL finding\", \"riskcode\": \"2\", \"confidence\": \"2\", \"cweid\": \"89\", \"instances\": ["
+            + "{\"id\": \"" + id + "\", \"uri\": \"http://127.0.0.1:1/calm-smoke?id=1%27\", \"method\": \"GET\", \"param\": \"id\", \"attack\": \"1'\", \"evidence\": \"SQL syntax error\", \"otherinfo\": \"synthetic other info\"}]},"
+            + "{\"pluginid\": \"40012\", \"alert\": \"CALM synthetic reflected finding\", \"riskcode\": \"3\", \"confidence\": \"2\", \"cweid\": \"79\", \"instances\": ["
+            + "{\"id\": \"999999\", \"uri\": \"http://127.0.0.1:1/calm-xss?q=x\", \"method\": \"GET\", \"param\": \"q\", \"attack\": \"<b>x</b>\", \"evidence\": \"<b>x</b>\", \"otherinfo\": \"\","
+            + " \"request-header\": \"GET http://127.0.0.1:1/calm-xss?q=%3Cb%3Ex%3C/b%3E HTTP/1.1\\r\\nHost: 127.0.0.1:1\\r\\n\\r\\n\", \"request-body\": \"\","
+            + " \"response-header\": \"HTTP/1.1 200 OK\\r\\nContent-Type: text/html\\r\\n\\r\\n\", \"response-body\": \"<html><b>x</b> (synthetic)</html>\"},"
+            + "{\"id\": \"999998\", \"uri\": \"http://127.0.0.1:1/calm-xss?q=y\", \"method\": \"GET\", \"param\": \"q\", \"attack\": \"y\", \"evidence\": \"y\", \"otherinfo\": \"\"}]}]}]}";
+        Path file = SmokeSupport.output().resolve("calm-smoke-report-plus.json");
+        Files.writeString(file, (CharSequence)report, new OpenOption[0]);
+        p.importReportFile(file, false);
+        int http = 0;
+        boolean matched = false;
+        boolean other = false;
+        for (JSONObject envelope : p.importedEnvelopes.values()) {
+            if (ReportImporter.hasHttp(envelope)) ++http;
+            matched |= envelope.getJSONObject("provenance").optString("matched_live_alert_id").equals(id);
+            other |= envelope.getJSONObject("alert").optString("other").equals("synthetic other info");
+        }
+        checks.put((Object)"report_replaces_live_list", (Object)(p.source.equals("report") && p.knownFindings.size() == 3 && !p.knownFindings.containsKey(fixture.getAlertId()) ? 1 : 0));
+        checks.put((Object)"report_plus_http_read", (Object)(http == 2 ? 1 : 0));
+        checks.put((Object)"report_row_matched_live_alert", (Object)(matched ? 1 : 0));
+        checks.put((Object)"report_otherinfo_read", (Object)(other ? 1 : 0));
+        checks.put((Object)"source_label_shows_report", (Object)(p.sourceLabel.getText().contains("calm-smoke-report-plus.json") && p.sourceLabel.getText().contains("2 of 3") ? 1 : 0));
+        checks.put((Object)"live_report_listed", (Object)(p.liveReports().stream().anyMatch(x -> x.getFileName().toString().equals("calm-smoke-report-plus.json")) && ExtensionCalm.hasRequests(file) ? 1 : 0));
+        SmokeSupport.capture(p, 1200, "imported-report.png");
+        p.clearFindings();
+        boolean cleared = p.knownFindings.isEmpty() && p.importedEnvelopes.isEmpty() && p.source.equals("none") && p.current == null;
+        checks.put((Object)"clear_findings_empties_list", (Object)(cleared ? 1 : 0));
+        SmokeSupport.capture(p, 1200, "cleared.png");
+        p.loadSessionAlerts();
+        checks.put((Object)"load_session_alerts_after_clear", (Object)(p.source.equals("session") && p.knownFindings.containsKey(fixture.getAlertId()) ? 1 : 0));
+        org.zaproxy.zap.extension.alert.AlertNode root = new org.zaproxy.zap.extension.alert.AlertNode(-1, "Alerts");
+        org.zaproxy.zap.extension.alert.AlertNode group = new org.zaproxy.zap.extension.alert.AlertNode(2, fixture.getName());
+        org.zaproxy.zap.extension.alert.AlertNode leaf = new org.zaproxy.zap.extension.alert.AlertNode(2, fixture.getUri());
+        leaf.setUserObject(fixture);
+        group.add(leaf);
+        root.add(group);
+        javax.swing.JTree tree = new javax.swing.JTree(root);
+        tree.setSelectionPath(new javax.swing.tree.TreePath(new Object[]{root, group}));
+        checks.put((Object)"alerts_tree_group_selection", (Object)(ExtensionCalm.selectedAlerts(tree).size() == 1 && ExtensionCalm.selectedAlerts(tree).get(0) == fixture ? 1 : 0));
     }
 
     static void capture(ExtensionCalm.CalmPanel p, int width, String file) throws Exception {

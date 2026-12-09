@@ -148,6 +148,7 @@ public class ExtensionCalm
 extends ExtensionAdaptor {
     CalmPanel panel;
     ExtensionPopupMenuItem alertPopup;
+    ExtensionPopupMenuItem analyzePopup;
     private String endpoint = "http://127.0.0.1:8876";
     private String provider = ExtensionCalm.knownProvider(System.getenv("CALM_PROVIDER")) ? System.getenv("CALM_PROVIDER") : "Anthropic";
     private String model = ExtensionCalm.defaultModel(this.provider);
@@ -305,7 +306,7 @@ extends ExtensionAdaptor {
         JButton toolbar = new JButton("CALM");
         toolbar.addActionListener(e -> this.panel.setTabFocus());
         hook.getHookView().addMainToolBarComponent((Component)toolbar);
-        this.alertPopup = new ExtensionPopupMenuItem("Import selected alert into CALM"){
+        this.alertPopup = new ExtensionPopupMenuItem("Show in CALM"){
             private Alert selected;
             {
                 this.addActionListener(e -> {
@@ -316,12 +317,8 @@ extends ExtensionAdaptor {
             }
 
             public boolean isEnableForComponent(Component c) {
-                AlertNode n;
-                TreePath p;
-                this.selected = null;
-                if (c instanceof JTree && (p = ((JTree)c).getSelectionPath()) != null && p.getLastPathComponent() instanceof AlertNode && (n = (AlertNode)p.getLastPathComponent()).isLeaf()) {
-                    this.selected = n.getAlert();
-                }
+                List<Alert> picked = ExtensionCalm.selectedAlerts(c);
+                this.selected = picked.size() == 1 ? picked.get(0) : null;
                 return this.selected != null;
             }
 
@@ -329,13 +326,64 @@ extends ExtensionAdaptor {
                 return true;
             }
         };
+        this.analyzePopup = new ExtensionPopupMenuItem("Analyze in CALM"){
+            private List<Alert> selected = List.of();
+            {
+                this.addActionListener(e -> {
+                    if (!this.selected.isEmpty()) {
+                        ExtensionCalm.this.panel.analyzeSelectedAlerts(this.selected);
+                    }
+                });
+            }
+
+            public boolean isEnableForComponent(Component c) {
+                this.selected = ExtensionCalm.selectedAlerts(c);
+                this.setText(this.selected.size() > 1 ? "Analyze " + this.selected.size() + " alerts in CALM" : "Analyze in CALM");
+                return !this.selected.isEmpty();
+            }
+
+            public boolean isSafe() {
+                return true;
+            }
+        };
+        hook.getHookMenu().addPopupMenuItem(this.analyzePopup);
         hook.getHookMenu().addPopupMenuItem(this.alertPopup);
     }
 
-    // Last report generated in this ZAP run, recorded by the Reports add-on hook below.
-    volatile long lastReportMillis = 0L;
-    volatile String lastReportTemplate = "";
-    volatile String lastReportDirectory = "";
+    /** Alerts selected in ZAP's Alerts tree; a selected group node stands for all of its instances. */
+    static List<Alert> selectedAlerts(Component c) {
+        ArrayList<Alert> out = new ArrayList<Alert>();
+        if (!(c instanceof JTree) || ((JTree)c).getSelectionPaths() == null) {
+            return out;
+        }
+        HashSet<Integer> seen = new HashSet<Integer>();
+        for (TreePath p : ((JTree)c).getSelectionPaths()) {
+            if (p.getLastPathComponent() instanceof AlertNode) {
+                ExtensionCalm.collectAlerts((AlertNode)p.getLastPathComponent(), out, seen);
+            }
+        }
+        return out;
+    }
+
+    private static void collectAlerts(AlertNode node, List<Alert> out, Set<Integer> seen) {
+        if (node.isLeaf()) {
+            Alert a = node.getAlert();
+            if (a != null && seen.add(a.getAlertId())) {
+                out.add(a);
+            }
+            return;
+        }
+        for (int i = 0; i < node.getChildCount(); ++i) {
+            if (node.getChildAt(i) instanceof AlertNode) {
+                ExtensionCalm.collectAlerts((AlertNode)node.getChildAt(i), out, seen);
+            }
+        }
+    }
+
+    // When this ZAP run started; reports written since then count as "live" reports.
+    final long startedMillis = System.currentTimeMillis();
+    // Reports generated in this ZAP run, recorded by the Reports add-on hook below: {millis, template, directory}.
+    final List<String[]> generatedReports = java.util.Collections.synchronizedList(new ArrayList<String[]>());
     private Object reportsExtension;
     private Object reportsHandler;
     private Class<?> reportsHandlerType;
@@ -373,7 +421,7 @@ extends ExtensionAdaptor {
             this.reportsHandlerType = type;
         }
         catch (Throwable ignored) {
-            // Reports add-on missing or changed; Import Last Report explains this when used.
+            // Reports add-on missing or changed; Import Report still lists JSON files in the report folders.
         }
     }
 
@@ -384,6 +432,29 @@ extends ExtensionAdaptor {
         }
         catch (Throwable e) {
             return "";
+        }
+    }
+
+    static boolean isZapReport(Path file) {
+        try (InputStream in = Files.newInputStream(file, new OpenOption[0]);){
+            String head = new String(in.readNBytes(4096), StandardCharsets.UTF_8);
+            return head.contains("\"@programName\"") || head.contains("\"calm-evidence/1\"");
+        }
+        catch (IOException e) {
+            return false;
+        }
+    }
+
+    static boolean hasRequests(Path file) {
+        try {
+            if (Files.size(file) > ReportImporter.MAX_BYTES) {
+                return false;
+            }
+            String text = Files.readString(file);
+            return text.contains("\"request-header\"") || text.contains("\"calm-evidence/1\"");
+        }
+        catch (IOException e) {
+            return false;
         }
     }
 
@@ -399,9 +470,7 @@ extends ExtensionAdaptor {
         if (template.isBlank()) {
             template = reflectString(param, "getTemplate");
         }
-        this.lastReportTemplate = template;
-        this.lastReportDirectory = reflectString(param, "getReportDirectory");
-        this.lastReportMillis = System.currentTimeMillis();
+        this.generatedReports.add(new String[]{String.valueOf(System.currentTimeMillis()), template, reflectString(param, "getReportDirectory")});
     }
 
     boolean reportsWatched() {
@@ -544,7 +613,6 @@ extends ExtensionAdaptor {
         JTextArea status = this.area();
         JTextArea notes = new JTextArea(3, 24);
         JTextArea controls = this.area();
-        JTextArea qualityFlags = this.area();
         JComboBox<String> providerChoice = new JComboBox<String>(new String[]{"Anthropic", "OpenAI", "Gemini"});
         JSONObject latestHealth;
         JComboBox<String> mode = new JComboBox<String>(new String[]{"LLM", "Classifier", "Hybrid"});
@@ -575,7 +643,6 @@ extends ExtensionAdaptor {
         JTextArea nextEvidence = this.area();
         JButton relatedFindings = new JButton("Related Findings");
         JButton readiness = new JButton("Readiness");
-        boolean readinessShown = false;
         boolean preparingPreview = false;
         volatile boolean previewStop = false;
         JButton stopPreview = new JButton("Cancel Preview");
@@ -592,6 +659,10 @@ extends ExtensionAdaptor {
         Map<Integer, JSONObject> importedEnvelopes = new HashMap<Integer, JSONObject>();
         Map<String, Integer> importedRefs = new HashMap<String, Integer>();
         String importedName = "";
+        // Where the findings list comes from: "session" (live ZAP alerts), "report" (an imported file) or "none" (cleared).
+        String source = "session";
+        JLabel sourceLabel = new JLabel(" ");
+        final Set<Path> reportFolders = new java.util.LinkedHashSet<Path>();
         int currentAlertId = 0;
         boolean filtering = false;
         String sourceScope = "";
@@ -622,10 +693,10 @@ extends ExtensionAdaptor {
             // ---- Toolbar: batch actions on the left, engine / provider / setup on the right
             JPanel actionsRow = this.row();
             this.primary(this.analyzeAll);
-            this.analyzeAll.setToolTipText("Analyze every finding in the list (ZAP session alerts or an opened report), one at a time. Advisory only: ZAP alerts are never changed.");
+            this.analyzeAll.setToolTipText("Analyze every finding in the list (live ZAP session alerts or the imported report), one at a time. Advisory only: ZAP alerts are never changed.");
             actionsRow.add(this.analyzeAll);
-            this.openReport.setText("Open Report...");
-            this.openReport.setToolTipText("Load findings from a saved ZAP JSON report or CALM evidence bundle. Nothing is analyzed until you choose.");
+            this.openReport.setText("Import Report...");
+            this.openReport.setToolTipText("Pick a ZAP JSON report written since ZAP started, or browse for any report or CALM evidence bundle. Nothing is analyzed until you choose.");
             actionsRow.add(this.openReport);
             JLabel limitLabel = new JLabel("Max provider attempts");
             String limitTip = "Upper limit on paid provider requests per batch; failed attempts count. Not used by the local Classifier.";
@@ -639,19 +710,16 @@ extends ExtensionAdaptor {
             actionsRow.add(limitLabel);
             actionsRow.add(this.callLimit);
             actionsRow.add(Box.createHorizontalStrut(4));
+            // One menu: results first, then the finding tools that earn their place.
             JPopupMenu resultsMenu = new JPopupMenu();
-            resultsMenu.add(this.mirror(this.viewBatch, "Batch Report", "View, filter, review and export the latest batch results."));
-            resultsMenu.add(this.mirror(this.resumeBatch, "Resume Batch", "Continue the latest batch, reusing results that were already completed."));
-            resultsMenu.add(this.mirror(this.savedResults, "Saved Results...", "Browse the latest 50 saved batches."));
-            actionsRow.add(this.menuButton("Results", "Batch reports, resume and saved results", resultsMenu));
-            JPopupMenu toolsMenu = new JPopupMenu();
+            resultsMenu.add(this.mirror(this.viewBatch, "Batch Report...", "View, filter, review and export the latest batch results."));
+            resultsMenu.add(this.mirror(this.savedResults, "Saved Results...", "Open or resume one of the latest 50 saved batches."));
+            resultsMenu.addSeparator();
             this.relatedFindings.addActionListener(e -> this.showRelatedFindings());
-            toolsMenu.add(this.mirror(this.relatedFindings, "Related Findings...", "Group findings by rule, origin, method and parameter. Nothing is merged."));
-            toolsMenu.add(this.mirror(this.compareReports, "Compare Reports...", "Compare an older and a newer ZAP report offline."));
-            toolsMenu.add(this.mirror(this.openReview, "Open Review Handoff...", "Open a review handoff file exported by a teammate."));
-            toolsMenu.addSeparator();
-            toolsMenu.add(this.mirror(this.exportEvidence, "Export Evidence Bundle...", "Save the raw HTTP evidence for all current findings. May contain passwords or cookies; keep it private."));
-            actionsRow.add(this.menuButton("Tools", "Related findings, report comparison, review handoff and evidence export", toolsMenu));
+            resultsMenu.add(this.mirror(this.relatedFindings, "Related Findings...", "Group findings by rule, origin, method and parameter. Nothing is merged."));
+            resultsMenu.add(this.mirror(this.compareReports, "Compare Reports...", "Compare an older and a newer ZAP report offline."));
+            resultsMenu.add(this.mirror(this.exportEvidence, "Export Evidence Bundle...", "Save the raw HTTP evidence for all current findings. May contain passwords or cookies; keep it private."));
+            actionsRow.add(this.menuButton("Results", "Batch results, related findings, report comparison and evidence export", resultsMenu));
 
             JPanel engineRow = this.row();
             this.engine.addPropertyChangeListener("text", e -> this.styleEngine());
@@ -675,18 +743,12 @@ extends ExtensionAdaptor {
             engineRow.add(this.providerChoice);
             JPopupMenu setupMenu = new JPopupMenu();
             this.readiness.addActionListener(e -> this.showReadiness());
-            setupMenu.add(this.mirror(this.readiness, "Readiness Checklist...", "Local checks for engine, provider key and modes."));
+            setupMenu.add(this.mirror(this.readiness, "Status...", "Engine, provider key and mode checks, and the current configuration."));
             setupMenu.add(this.mirror(this.action("Test Connection", () -> this.testProviderConnection()), "Test Provider Connection", "Send one synthetic request to verify the selected provider key."));
-            setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Refresh Engine Status", "Reconnect to the local CALM engine and reload ZAP alerts."));
+            setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Reconnect Engine", "Reconnect to the local CALM engine."));
             setupMenu.addSeparator();
             setupMenu.add(this.mirror(this.action("Setup", () -> ExtensionCalm.this.configure()), "Provider Key Setup...", "How to start ZAP with an Anthropic or OpenAI key."));
-            setupMenu.add(this.mirror(this.action("Settings", () -> {
-                JTextArea info = this.area();
-                info.setText(Readiness.describe(this.latestHealth, ExtensionCalm.this.provider, this.connectionStatus.getText()) + "\nTechnical configuration: Tools > Options > CALM");
-                info.setPreferredSize(new Dimension(580, 300));
-                JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(new JScrollPane(info)), "CALM Settings", -1);
-            }), "Configuration Summary...", "Show the current engine and provider configuration."));
-            engineRow.add(this.menuButton("Setup", "Readiness, connection test, refresh and provider setup", setupMenu, true));
+            engineRow.add(this.menuButton("Setup", "Status, connection test, engine reconnect and provider keys", setupMenu, true));
 
             JPanel toolbar = new JPanel(new BorderLayout(12, 0));
             toolbar.add((Component)actionsRow, "Center");
@@ -696,7 +758,7 @@ extends ExtensionAdaptor {
             this.compareReports.addActionListener(e -> this.compareSavedReports());
             this.openReview.addActionListener(e -> this.openReviewHandoff());
             this.analyzeAll.addActionListener(e -> this.analyzeAllFindings());
-            this.openReport.addActionListener(e -> this.openSavedReport());
+            this.openReport.addActionListener(e -> this.chooseLiveReport());
             this.cancelBatch.setEnabled(false);
             this.cancelBatch.addActionListener(e -> {
                 this.batchStop = true;
@@ -724,8 +786,6 @@ extends ExtensionAdaptor {
             JLabel dotSep = this.caption("  |  ");
             facts.add(dotSep);
             facts.add(this.connectionStatus);
-            JLabel flow = this.caption("  |  Select a finding > inspect evidence > analyze > review. Advisory only: ZAP alerts are never changed.");
-            facts.add(flow);
             JPanel running = this.row();
             this.batchProgress.setStringPainted(true);
             this.batchProgress.setString("No batch running");
@@ -752,6 +812,9 @@ extends ExtensionAdaptor {
             this.findingCount.setFont(this.small(this.findingCount.getFont()));
             this.findingCount.setForeground(this.subtle());
             listHead.add((Component)this.findingCount, "East");
+            this.sourceLabel.setFont(this.small(this.sourceLabel.getFont()));
+            this.sourceLabel.setForeground(this.subtle());
+            listHead.add((Component)this.sourceLabel, "South");
             JPanel filters = new JPanel(new GridLayout(0, 1, 0, 4));
             this.findingFilter.setToolTipText("Show only findings in this category");
             filters.add(this.findingFilter);
@@ -790,7 +853,7 @@ extends ExtensionAdaptor {
                 }
             });
             JScrollPane listScroll = new JScrollPane(this.list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-            JTextArea emptyText = this.prose("No findings loaded.\n\nCALM reads the alerts in the current ZAP session. Run a scan or browse through the ZAP proxy, then choose Load ZAP Alerts.\n\nTo use a report instead, choose Import Last Report (the last JSON report generated in this session) or Open Report.");
+            JTextArea emptyText = this.prose("No findings loaded.\n\nCALM reads the alerts in the current ZAP session, with the requests and responses ZAP recorded. Run a scan or browse through the ZAP proxy, then choose Load ZAP Alerts, or right-click alerts in ZAP's Alerts tab and choose Analyze in CALM.\n\nTo use a report instead, choose Import Report: it lists the JSON reports written since ZAP started and can browse for any other file. Use the \"Traditional JSON Report with requests and responses\" template so CALM can see the HTTP evidence.");
             emptyText.setRows(0);
             emptyText.setMaximumSize(null);
             emptyText.setForeground(this.subtle());
@@ -799,19 +862,18 @@ extends ExtensionAdaptor {
             emptyPanel.add((Component)emptyText, "Center");
             JPanel loadRow = new JPanel(new FlowLayout(0, 10, 0));
             loadRow.setOpaque(false);
-            JButton loadAlerts = this.action("Load ZAP Alerts", () -> this.refresh());
+            JButton loadAlerts = this.action("Load ZAP Alerts", () -> this.loadSessionAlerts());
             loadAlerts.setToolTipText("Read the alerts currently in this ZAP session. Read only.");
             loadRow.add(loadAlerts);
             emptyPanel.add((Component)loadRow, "South");
             emptyPanel.setBackground(emptyText.getBackground());
             emptyPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
-            JScrollPane emptyScroll = new JScrollPane(emptyPanel, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
             this.findingCards.add((Component)listScroll, "list");
-            this.findingCards.add((Component)emptyScroll, "empty");
+            this.findingCards.add((Component)emptyPanel, "empty");
             left.add(this.findingCards);
-            JPanel imp = new JPanel(new GridLayout(1, 1));
-            this.button(imp, "Import Last Report", () -> this.importLastReport());
-            this.actions.get(this.actions.size() - 1).setToolTipText("Load the most recent JSON report generated in this ZAP session (Report > Generate Report, Traditional JSON). Nothing is analyzed until you choose.");
+            JPanel imp = new JPanel(new GridLayout(0, 1, 0, 4));
+            this.button(imp, "Clear Findings", () -> this.clearFindings());
+            this.actions.get(this.actions.size() - 1).setToolTipText("Empty CALM's findings list and results. ZAP's own alerts and saved batch reports are not changed.");
             left.add((Component)imp, "South");
 
             // ---- Center: finding summary and raw evidence
@@ -822,14 +884,20 @@ extends ExtensionAdaptor {
             this.summary.setText("Select a finding on the left to see its details and the HTTP evidence ZAP recorded.");
             this.tabs.addTab("Request", new JScrollPane(this.request));
             this.tabs.addTab("Response", new JScrollPane(this.response));
-            this.tabs.addTab("Controls", new JScrollPane(this.controls));
-            this.tabs.addTab("Provenance", new JScrollPane(this.warnings));
-            this.tabs.addTab("Next Evidence", new JScrollPane(this.nextEvidence));
+            // One notes tab instead of Controls (always empty: no adapter supplies controls), Provenance and Next Evidence.
+            WidthPanel evidenceNotes = new WidthPanel();
+            evidenceNotes.setLayout(new BoxLayout(evidenceNotes, 1));
+            evidenceNotes.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+            JLabel nextHeading = this.caption("What to check next");
+            JLabel flagsHeading = this.caption("Evidence quality and source");
+            for (JComponent c : new JComponent[]{nextHeading, this.nextEvidence, (JComponent)Box.createVerticalStrut(10), flagsHeading, this.warnings}) {
+                c.setAlignmentX(0.0f);
+                evidenceNotes.add(c);
+            }
+            this.tabs.addTab("Notes", new JScrollPane(evidenceNotes, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER));
             this.tabs.setToolTipTextAt(0, "Raw HTTP request linked to this alert");
             this.tabs.setToolTipTextAt(1, "Raw HTTP response linked to this alert");
-            this.tabs.setToolTipTextAt(2, "Baseline/control exchanges available for comparison");
-            this.tabs.setToolTipTextAt(3, "Where the evidence came from and its quality flags");
-            this.tabs.setToolTipTextAt(4, "Suggested manual steps to collect stronger evidence");
+            this.tabs.setToolTipTextAt(2, "What to check next, evidence quality flags and where the evidence came from");
             JSplitPane evidenceSplit = new JSplitPane(0, new JScrollPane(this.summary), this.tabs);
             evidenceSplit.setResizeWeight(0.3);
             evidenceSplit.setBorder(BorderFactory.createEmptyBorder());
@@ -859,20 +927,13 @@ extends ExtensionAdaptor {
             this.modes[0].setSelected(true);
             segment.setMaximumSize(new Dimension(Integer.MAX_VALUE, segment.getPreferredSize().height));
             right.add(segment);
-            right.add(this.note("Classifier runs locally with no API key. Classifier and Hybrid are experimental and not independently validated."));
             this.analyzerInfo.setVisible(false);
             right.add(this.analyzerInfo);
+            right.add(Box.createVerticalStrut(6));
             JPanel primaryActions = new JPanel(new GridLayout(0, 1, 0, 4));
             this.button(primaryActions, "Analyze Finding", () -> this.analyze(this.mode.getSelectedIndex() == 0 ? "/analyze" : (this.mode.getSelectedIndex() == 1 ? "/classify" : "/hybrid")));
             this.analyze = this.actions.get(this.actions.size() - 1);
             this.primary(this.analyze);
-            this.button(primaryActions, "Preview Evidence...", () -> {
-                if (this.current != null) {
-                    JSONObject d = JSONObject.fromObject((Object)this.current.toString());
-                    this.reviewOutbound(List.of(d), "/analyze", null);
-                }
-            });
-            this.actions.get(this.actions.size() - 1).setToolTipText("See exactly which evidence would be sent to the provider. Nothing is sent from the preview.");
             primaryActions.setMaximumSize(new Dimension(Integer.MAX_VALUE, primaryActions.getPreferredSize().height));
             right.add(primaryActions);
 
@@ -885,8 +946,8 @@ extends ExtensionAdaptor {
             right.add(Box.createVerticalStrut(4));
             this.confidence.setStringPainted(true);
             this.confidence.setString("Model certainty: not available");
+            this.confidence.setToolTipText("Certainty is the model's confidence, not the chance the alert is safe to dismiss.");
             right.add(this.confidence);
-            right.add(this.note("Certainty is the model's confidence, not the chance the alert is safe to dismiss."));
             this.result.setFont(UIManager.getFont("Label.font"));
             this.result.setRows(7);
             this.result.setText("Select a finding, then choose Analyze Finding.");
@@ -896,20 +957,33 @@ extends ExtensionAdaptor {
             right.add(Box.createVerticalStrut(6));
             this.quality.setFont(this.quality.getFont().deriveFont(1));
             right.add(this.quality);
-            right.add(Box.createVerticalStrut(2));
-            this.qualityFlags.setFont(UIManager.getFont("Label.font"));
-            this.qualityFlags.setRows(4);
-            this.qualityFlags.setToolTipText("Flags supplied by the existing CALM normalizer; source references never establish a control.");
-            right.add(new JScrollPane(this.qualityFlags));
 
-            right.add(this.heading("Human review", true));
+            // Human review is optional, so it starts collapsed.
+            this.chatToggle = new JToggleButton("Human review >");
+            this.chatToggle.putClientProperty("JButton.buttonType", "borderless");
+            this.chatToggle.setHorizontalAlignment(2);
+            this.chatToggle.setFont(this.chatToggle.getFont().deriveFont(1));
+            this.chatToggle.setToolTipText("Record your own decision and notes in a local log. ZAP alerts are not changed.");
+            this.chatDetails = new JPanel();
+            this.chatDetails.setLayout(new BoxLayout(this.chatDetails, 1));
+            this.chatDetails.setVisible(false);
+            this.chatToggle.addActionListener(e -> {
+                boolean open = this.chatToggle.isSelected();
+                this.chatDetails.setVisible(open);
+                this.chatToggle.setText(open ? "Human review v" : "Human review >");
+                right.revalidate();
+                right.repaint();
+            });
+            right.add(Box.createVerticalStrut(10));
+            right.add(this.chatToggle);
+            right.add(this.chatDetails);
             this.review.setToolTipText("Your decision is saved to a local log only. It does not change or suppress the ZAP alert.");
-            right.add(this.review);
-            right.add(Box.createVerticalStrut(4));
-            right.add(this.caption("Notes (optional)"));
+            this.chatDetails.add(this.review);
+            this.chatDetails.add(Box.createVerticalStrut(4));
+            this.chatDetails.add(this.caption("Notes (optional)"));
             this.notes.setLineWrap(true);
             this.notes.setWrapStyleWord(true);
-            right.add(new JScrollPane(this.notes));
+            this.chatDetails.add(new JScrollPane(this.notes));
             JPanel save = new JPanel(new FlowLayout(2, 0, 4));
             this.button(save, "Save Review", () -> {
                 if (this.current == null) {
@@ -921,35 +995,11 @@ extends ExtensionAdaptor {
                 this.perform("/review", d, this.status);
             });
             save.setMaximumSize(new Dimension(Integer.MAX_VALUE, save.getPreferredSize().height));
-            right.add(save);
-            this.chatToggle = new JToggleButton("Ask CALM | unavailable >");
-            this.chatToggle.putClientProperty("JButton.buttonType", "borderless");
-            this.chatToggle.setHorizontalAlignment(2);
-            this.chatToggle.setForeground(this.subtle());
-            this.chatToggle.setToolTipText("Chat is not available in this version.");
-            this.chatDetails = new JPanel();
-            this.chatDetails.setLayout(new BoxLayout(this.chatDetails, 1));
-            this.chatDetails.add(this.prose("Chat is unavailable in this backend. Classification remains unchanged."));
-            JComboBox<String> prompts = new JComboBox<String>(new String[]{"Why this verdict?", "What evidence is missing?", "Explain the payload", "What should I verify manually?"});
-            prompts.setEnabled(false);
-            this.chatDetails.add(prompts);
-            JTextField chat = new JTextField("Chat unavailable");
-            chat.setEnabled(false);
-            this.chatDetails.add(chat);
-            JButton send = new JButton("Send");
-            send.setEnabled(false);
-            this.chatDetails.add(send);
-            this.chatDetails.setVisible(false);
-            this.chatToggle.addActionListener(e -> {
-                boolean open = this.chatToggle.isSelected();
-                this.chatDetails.setVisible(open);
-                this.chatToggle.setText(open ? "Ask CALM | unavailable v" : "Ask CALM | unavailable >");
-                right.revalidate();
-                right.repaint();
-            });
-            right.add(Box.createVerticalStrut(8));
-            right.add(this.chatToggle);
-            right.add(this.chatDetails);
+            this.chatDetails.add(save);
+            for (Component child : this.chatDetails.getComponents()) {
+                if (!(child instanceof JComponent)) continue;
+                ((JComponent)child).setAlignmentX(0.0f);
+            }
             for (Component child : right.getComponents()) {
                 if (!(child instanceof JComponent)) continue;
                 ((JComponent)child).setAlignmentX(0.0f);
@@ -1146,6 +1196,11 @@ extends ExtensionAdaptor {
             this.importedEnvelopes.clear();
             this.importedRefs.clear();
             this.importedName = name;
+            this.source = "report";
+            this.knownFindings.clear();
+            this.list.clearSelection();
+            this.resetDetails();
+            this.counts.setText("No findings analyzed in this report");
             int next = -1;
             for (Object item : envelopes) {
                 JSONObject envelope = (JSONObject)item;
@@ -1164,6 +1219,7 @@ extends ExtensionAdaptor {
                 this.importedRefs.put(a.optString("id"), id);
                 this.knownFindings.put(id, alert);
             }
+            this.assessments.keySet().retainAll(this.knownFindings.keySet());
             this.filterFindings();
         }
 
@@ -1190,6 +1246,21 @@ extends ExtensionAdaptor {
             int shown = this.findings.size();
             this.findingCount.setText(total == 0 ? " " : (shown == total ? total + (total == 1 ? " finding" : " findings") : shown + " of " + total + " shown"));
             ((CardLayout)this.findingCards.getLayout()).show(this.findingCards, total == 0 ? "empty" : "list");
+            this.sourceLabel.setText(this.sourceText());
+            this.sourceLabel.setToolTipText(PlainText.tip(this.sourceLabel.getText()));
+        }
+
+        String sourceText() {
+            if (this.source.equals("report")) {
+                int http = 0;
+                for (JSONObject envelope : this.importedEnvelopes.values()) {
+                    if (!ReportImporter.hasHttp(envelope)) continue;
+                    ++http;
+                }
+                int total = this.importedEnvelopes.size();
+                return "Report: " + this.importedName + (total == 0 ? "" : (http == total ? " (with requests/responses)" : (http == 0 ? " (no requests/responses)" : " (" + http + " of " + total + " with requests/responses)")));
+            }
+            return this.source.equals("session") ? "Live ZAP session alerts" : "Cleared. Load ZAP Alerts or import a report.";
         }
 
         class Dot
@@ -1314,11 +1385,11 @@ extends ExtensionAdaptor {
 
         void showReadiness() {
             JTextArea info = this.area();
-            info.setText(Readiness.describe(this.connected ? this.latestHealth : null, ExtensionCalm.this.provider, this.connectionStatus.getText()));
+            info.setText(Readiness.describe(this.connected ? this.latestHealth : null, ExtensionCalm.this.provider, this.connectionStatus.getText()) + "\nTechnical configuration: Tools > Options > CALM");
             info.setCaretPosition(0);
             JScrollPane scroll = new JScrollPane(info);
             scroll.setPreferredSize(new Dimension(560, 330));
-            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(scroll), "CALM readiness - local checks only", -1);
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(scroll), "CALM status - local checks only", -1);
         }
 
         void showRelatedFindings() {
@@ -1591,6 +1662,7 @@ extends ExtensionAdaptor {
                 this.importedEnvelopes.clear();
                 this.importedRefs.clear();
                 this.assessments.clear();
+                this.source = "session";
                 this.counts.setText("No findings analyzed in this session");
             }
         }
@@ -1600,15 +1672,83 @@ extends ExtensionAdaptor {
                 return;
             }
             this.ensureSession();
+            // Only the live source follows ZAP's alerts; an imported report or a cleared list stays as it is.
+            if (this.source.equals("session")) {
+                this.loadLiveAlerts();
+            }
+            this.assessments.keySet().retainAll(this.knownFindings.keySet());
+            this.filterFindings();
+            this.perform("/health", null, this.status);
+        }
+
+        void loadLiveAlerts() {
             ExtensionAlert ext = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
             this.knownFindings.clear();
             for (Alert a : ext.getAllAlerts()) {
                 this.knownFindings.put(a.getAlertId(), a);
             }
-            this.knownFindings.putAll(this.importedAlerts);
+        }
+
+        /** Switch the list to live ZAP session alerts, dropping an imported report. */
+        void useSessionSource() {
+            this.ensureSession();
+            if (!this.source.equals("session")) {
+                this.importedAlerts.clear();
+                this.importedEnvelopes.clear();
+                this.importedRefs.clear();
+                this.importedName = "";
+                this.source = "session";
+            }
+            this.loadLiveAlerts();
             this.assessments.keySet().retainAll(this.knownFindings.keySet());
+        }
+
+        void loadSessionAlerts() {
+            if (this.busy) {
+                return;
+            }
+            this.useSessionSource();
+            this.refresh();
+            this.status.setText("Loaded " + this.knownFindings.size() + " alerts from this ZAP session, with the requests and responses ZAP recorded. Nothing was analyzed or sent.");
+        }
+
+        /** Empty the evidence and assessment panes when the finding they showed is no longer listed. */
+        void resetDetails() {
+            this.current = null;
+            this.currentAlertId = 0;
+            this.summary.setText("Select a finding on the left to see its details and the HTTP evidence ZAP recorded.");
+            for (JTextArea area : new JTextArea[]{this.request, this.response, this.controls, this.warnings, this.nextEvidence, this.result}) {
+                area.setText("");
+            }
+            this.quality.setText("Evidence quality: awaiting evidence");
+            this.verdict.setText("Select a finding");
+            this.calmScore.setText(" ");
+            this.confidence.setValue(0);
+            this.confidence.setString("Model certainty: not available");
+        }
+
+        void clearFindings() {
+            if (this.busy) {
+                return;
+            }
+            if (!this.assessments.isEmpty() && JOptionPane.showConfirmDialog((Component)((Object)this), "Clear " + this.knownFindings.size() + " findings and " + this.assessments.size() + " results from CALM?\n\nZAP's alerts and saved batch reports are not changed. Results not in a batch report are lost.", "Clear Findings", 2) != 0) {
+                return;
+            }
+            ++this.revision;
+            this.current = null;
+            this.currentAlertId = 0;
+            this.knownFindings.clear();
+            this.importedAlerts.clear();
+            this.importedEnvelopes.clear();
+            this.importedRefs.clear();
+            this.importedName = "";
+            this.assessments.clear();
+            this.source = "none";
+            this.list.clearSelection();
+            this.resetDetails();
+            this.counts.setText("No findings loaded");
             this.filterFindings();
-            this.perform("/health", null, this.status);
+            this.status.setText("Cleared CALM's findings. ZAP's alerts are unchanged.");
         }
 
         void addFinding(Alert a) {
@@ -1699,7 +1839,7 @@ extends ExtensionAdaptor {
             if (this.busy) {
                 return;
             }
-            this.ensureSession();
+            this.useSessionSource();
             this.addFinding(a);
             if (this.list.getSelectedValue() == a) {
                 this.load(a);
@@ -1722,7 +1862,7 @@ extends ExtensionAdaptor {
                 this.request.setText(m.optString("requestHeader") + m.optString("requestBody"));
                 this.response.setText(m.optString("responseHeader") + m.optString("responseBody"));
                 if (imported != null && ms.isEmpty()) {
-                    String none = "No HTTP exchange: this finding came from " + this.importedName + ". Standard ZAP JSON reports do not include raw requests or responses (CALM evidence bundles do).";
+                    String none = "No HTTP exchange: this finding came from " + this.importedName + ", which has no requests or responses, so CALM can only score it UNCERTAIN.\nGenerate the report with the \"Traditional JSON Report with requests and responses\" template, or analyze the live alert from ZAP's Alerts tab.";
                     this.request.setText(none);
                     this.response.setText(none);
                 }
@@ -1767,24 +1907,32 @@ extends ExtensionAdaptor {
                 return;
             }
             this.ensureSession();
-            ExtensionAlert alerts = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
-            int live = alerts.getAllAlerts().size();
-            int report = this.importedEnvelopes.size();
-            if (report > 0 && live > 0) {
-                Object[] options = new Object[]{"ZAP session alerts (" + live + ")", "Opened report: " + this.importedName + " (" + report + ")", "Cancel"};
-                int choice = JOptionPane.showOptionDialog((Component)((Object)this), "Which findings should CALM analyze?", "Analyze All Findings", -1, 3, null, options, options[1]);
-                if (choice == 0) {
-                    this.analyzeSessionAlerts();
-                } else if (choice == 1) {
-                    this.analyzeImportedReport();
-                }
+            if (this.knownFindings.isEmpty()) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "No findings loaded. Choose Load ZAP Alerts or Import Report first.", "Analyze All Findings", 1);
                 return;
             }
-            if (report > 0) {
+            if (this.source.equals("report") && !this.importedEnvelopes.isEmpty()) {
                 this.analyzeImportedReport();
             } else {
                 this.analyzeSessionAlerts();
             }
+        }
+
+        /** Analyze alerts picked in ZAP's Alerts tree, with their live requests and responses. */
+        void analyzeSelectedAlerts(List<Alert> alerts) {
+            if (this.busy) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "CALM is busy. Try again when the current analysis finishes.", "Analyze in CALM", 1);
+                return;
+            }
+            this.useSessionSource();
+            ArrayList<BatchJob> jobs = new ArrayList<BatchJob>();
+            for (Alert a : alerts) {
+                this.knownFindings.put(a.getAlertId(), a);
+                jobs.add(new BatchJob(jobs.size(), a, null, String.valueOf(a.getAlertId()), a.getName(), a.getUri()));
+            }
+            this.filterFindings();
+            this.setTabFocus();
+            this.startBatch(jobs, "Current ZAP session");
         }
 
         void analyzeImportedReport() {
@@ -1801,7 +1949,7 @@ extends ExtensionAdaptor {
             if (this.busy) {
                 return;
             }
-            this.ensureSession();
+            this.useSessionSource();
             ExtensionAlert ext = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
             ArrayList<BatchJob> jobs = new ArrayList<BatchJob>();
             for (Alert a : ext.getAllAlerts()) {
@@ -1829,56 +1977,142 @@ extends ExtensionAdaptor {
             this.importReportFile(chooser.getSelectedFile().toPath(), analyze);
         }
 
-        void importLastReport() {
-            if (this.busy) {
-                return;
+        /** JSON reports written since ZAP started, newest first, from the report folders CALM knows about. */
+        List<Path> liveReports() {
+            java.util.LinkedHashSet<Path> folders = new java.util.LinkedHashSet<Path>();
+            synchronized (ExtensionCalm.this.generatedReports) {
+                for (String[] r : ExtensionCalm.this.generatedReports) {
+                    if (r[2].isBlank()) continue;
+                    folders.add(Path.of(r[2]));
+                }
             }
-            String title = "Import Last Report";
-            if (!ExtensionCalm.this.reportsWatched()) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "ZAP's Reports add-on is not available, so CALM cannot see generated reports. Use Open Report... to pick a file.", title, 2);
-                return;
-            }
-            if (ExtensionCalm.this.lastReportMillis == 0L) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "No report has been generated in this ZAP session yet.\n\nUse Report > Generate Report with the \"Traditional JSON Report\" template, then try again.\nTo load an older report file, use Open Report...", title, 1);
-                return;
-            }
-            String template = ExtensionCalm.this.lastReportTemplate;
-            if (!template.isBlank() && !template.toLowerCase(Locale.ROOT).startsWith("traditional-json")) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "The last report used the \"" + template + "\" template, which CALM cannot import.\n\nGenerate the report again with the \"Traditional JSON Report\" template, then try again.", title, 2);
-                return;
-            }
-            Path newest = null;
-            long since = ExtensionCalm.this.lastReportMillis - 5000L;
             try {
-                Path dir = Path.of(ExtensionCalm.this.lastReportDirectory, new String[0]);
+                Object param = ExtensionCalm.this.reportsExtension == null ? null : ExtensionCalm.this.reportsExtension.getClass().getMethod("getReportParam").invoke(ExtensionCalm.this.reportsExtension);
+                String dir = ExtensionCalm.reflectString(param, "getReportDirectory");
+                if (!dir.isBlank()) {
+                    folders.add(Path.of(dir));
+                }
+            }
+            catch (Throwable ignored) {
+                // Reports add-on missing; fall back to the other folders
+            }
+            folders.addAll(this.reportFolders);
+            folders.add(Path.of(System.getProperty("user.home")));
+            HashMap<Path, Long> found = new HashMap<Path, Long>();
+            for (Path dir : folders) {
                 try (java.util.stream.Stream<Path> files = Files.list(dir);){
-                    long best = Long.MIN_VALUE;
                     for (Path candidate : (Iterable<Path>)files::iterator) {
                         if (!Files.isRegularFile(candidate, new LinkOption[0]) || !candidate.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json")) continue;
                         long modified = Files.getLastModifiedTime(candidate, new LinkOption[0]).toMillis();
-                        if (modified < since || modified <= best) continue;
-                        best = modified;
-                        newest = candidate;
+                        if (modified < ExtensionCalm.this.startedMillis || !ExtensionCalm.isZapReport(candidate)) continue;
+                        found.put(candidate.toRealPath(new LinkOption[0]), modified);
                     }
                 }
+                catch (Exception ignored) {
+                    // unreadable or missing folder
+                }
             }
-            catch (Exception ignored) {
-                newest = null;
-            }
-            if (newest == null) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "CALM could not find the last generated JSON report in " + ExtensionCalm.this.lastReportDirectory + ".\nReports created by scripts or the automation framework may be saved elsewhere; use Open Report... for those.", title, 2);
+            ArrayList<Path> out = new ArrayList<Path>(found.keySet());
+            out.sort((x, y) -> Long.compare(found.get(y), found.get(x)));
+            return out.size() > 50 ? out.subList(0, 50) : out;
+        }
+
+        void chooseLiveReport() {
+            if (this.busy) {
                 return;
             }
-            this.importReportFile(newest, false);
+            String title = "Import Report";
+            List<Path> reports = this.liveReports();
+            if (reports.isEmpty()) {
+                // Nothing generated this run: go straight to the file chooser.
+                this.importReport(false);
+                return;
+            }
+            java.time.format.DateTimeFormatter clock = java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss").withZone(java.time.ZoneId.systemDefault());
+            DefaultListModel<String> rows = new DefaultListModel<String>();
+            for (Path report : reports) {
+                String time;
+                try {
+                    time = clock.format(Files.getLastModifiedTime(report, new LinkOption[0]).toInstant());
+                }
+                catch (IOException e) {
+                    time = "--:--:--";
+                }
+                rows.addElement(time + "   " + report.getFileName() + "   " + (ExtensionCalm.hasRequests(report) ? "with requests/responses" : "alerts only") + "   " + report.getParent());
+            }
+            JList<String> picker = new JList<String>(rows);
+            picker.setSelectionMode(0);
+            picker.setSelectedIndex(0);
+            picker.setVisibleRowCount(Math.min(10, rows.size()));
+            JScrollPane scroll = new JScrollPane(picker);
+            scroll.setPreferredSize(new Dimension(760, Math.min(260, 40 + rows.size() * 22)));
+            JPanel body = new JPanel(new BorderLayout(0, 8));
+            body.add((Component)new JLabel("Reports written since ZAP started (newest first). Use Browse... for older reports or evidence bundles. \"Alerts only\" reports score UNCERTAIN unless their alerts are still in this session."), "North");
+            body.add((Component)scroll, "Center");
+            Object[] options = new Object[]{"Import", "Browse...", "Cancel"};
+            int choice = JOptionPane.showOptionDialog((Component)((Object)this), PlainText.msg(body), title, -1, -1, null, options, options[0]);
+            if (choice == 1) {
+                this.importReport(false);
+            } else if (choice == 0 && picker.getSelectedIndex() >= 0) {
+                this.importReportFile(reports.get(picker.getSelectedIndex()), false);
+            }
+        }
+
+        /**
+         * Rows from a report generated in this ZAP session keep the alert's ID. When it names a live alert with the
+         * same rule name, URL and parameter, attach the request and response ZAP recorded for it.
+         */
+        int attachLiveEvidence(JSONArray envelopes) {
+            ExtensionAlert ext = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+            HashMap<String, Alert> live = new HashMap<String, Alert>();
+            for (Alert a : ext.getAllAlerts()) {
+                live.put(String.valueOf(a.getAlertId()), a);
+            }
+            int matched = 0;
+            for (Object item : envelopes) {
+                JSONObject envelope = (JSONObject)item;
+                JSONObject provenance = envelope.optJSONObject("provenance");
+                if (provenance == null || !provenance.has("report_row_reference") || ReportImporter.hasHttp(envelope)) continue;
+                JSONObject a = envelope.getJSONObject("alert");
+                Alert alert = live.get(provenance.optString("original_alert_id"));
+                if (alert == null || !a.optString("alert").equals(alert.getName()) || !a.optString("url").equals(alert.getUri()) || !a.optString("param").equals(alert.getParam() == null ? "" : alert.getParam())) continue;
+                try {
+                    JSONObject fresh = ExtensionCalm.this.envelope(alert);
+                    if (fresh.getJSONArray("messages").isEmpty()) continue;
+                    JSONObject freshAlert = fresh.getJSONObject("alert");
+                    envelope.put((Object)"messages", (Object)fresh.getJSONArray("messages"));
+                    a.put((Object)"messageId", (Object)freshAlert.optString("messageId"));
+                    if (freshAlert.has("sourceMessageId")) {
+                        a.put((Object)"sourceMessageId", (Object)freshAlert.optString("sourceMessageId"));
+                    }
+                    provenance.put((Object)"source", (Object)("Imported ZAP JSON report; requests and responses from live ZAP alert " + alert.getAlertId()));
+                    provenance.put((Object)"matched_live_alert_id", (Object)String.valueOf(alert.getAlertId()));
+                    provenance.put((Object)"raw_http_evidence_available", (Object)true);
+                    ++matched;
+                }
+                catch (Exception ignored) {
+                    // leave the row as the report gave it
+                }
+            }
+            return matched;
         }
 
         void importReportFile(Path file, boolean analyze) {
             try {
-                if (Files.size(file) > 4000000L) {
-                    throw new Exception("Report exceeds 4 MB; split it deliberately.");
+                if (Files.size(file) > ReportImporter.MAX_BYTES) {
+                    throw new Exception("Report exceeds 64 MB; split it deliberately.");
                 }
                 JSONObject report = ReportImporter.parse(Files.readString(file));
                 JSONArray imported = ReportImporter.envelopes(report);
+                int matched = this.attachLiveEvidence(imported);
+                int http = 0;
+                for (Object item : imported) {
+                    if (!ReportImporter.hasHttp((JSONObject)item)) continue;
+                    ++http;
+                }
+                if (file.getParent() != null) {
+                    this.reportFolders.add(file.getParent());
+                }
                 ArrayList<BatchJob> jobs = new ArrayList<BatchJob>();
                 for (Object item : imported) {
                     JSONObject envelope = (JSONObject)item;
@@ -1889,11 +2123,14 @@ extends ExtensionAdaptor {
                 if (analyze) {
                     this.startBatch(jobs, "Saved ZAP JSON report");
                 } else {
-                    this.status.setText("Loaded " + jobs.size() + " findings from " + this.importedName + ". Nothing was analyzed or sent. Select a finding and choose Analyze Finding, or use Analyze All Findings.");
+                    this.status.setText("Loaded " + jobs.size() + " findings from " + this.importedName + "; " + http + " have requests and responses" + (matched > 0 ? " (" + matched + " taken from live ZAP alerts)" : "") + ". Nothing was analyzed or sent. Select a finding and choose Analyze Finding, or use Analyze All Findings.");
+                    if (http == 0 && !jobs.isEmpty()) {
+                        JOptionPane.showMessageDialog((Component)((Object)this), this.importedName + " has no requests or responses, so CALM can only score its findings UNCERTAIN.\n\nFor scored results, generate the report with the \"Traditional JSON Report with requests and responses\" template,\nor analyze the alerts directly: Load ZAP Alerts, or right-click alerts in ZAP's Alerts tab and choose Analyze in CALM.", "Report has no HTTP evidence", 2);
+                    }
                 }
             }
             catch (Exception error) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "Cannot open this ZAP JSON report. Expected ZAP alerts/site JSON or a CALM evidence bundle, up to 4 MB and 10000 findings; evidence hashes must match. No analysis was started.", "Open Report", 0);
+                JOptionPane.showMessageDialog((Component)((Object)this), "Cannot open this ZAP JSON report. Expected ZAP alerts/site JSON or a CALM evidence bundle, up to 64 MB and 10000 findings; evidence hashes must match. No analysis was started.", "Import Report", 0);
             }
         }
 
@@ -2453,7 +2690,7 @@ extends ExtensionAdaptor {
                     Files.createFile(file, new FileAttribute[0]);
                 }
                 Files.writeString(file, (CharSequence)bundle.toString(), StandardOpenOption.WRITE);
-                this.status.setText("Evidence bundle saved locally. Open Report can import it; keep raw HTTP evidence private.");
+                this.status.setText("Evidence bundle saved locally. Import Report can load it; keep raw HTTP evidence private.");
             }
             catch (Exception error) {
                 JOptionPane.showMessageDialog((Component)((Object)this), "Could not export. Evidence bundles must fit 4 MB/10000 findings. Choose a new filename in a writable folder; existing files are not overwritten.");
@@ -2828,9 +3065,9 @@ extends ExtensionAdaptor {
                     b.append("- ").append(flag.toString().replace('_', ' ')).append("\n");
                 }
             }
-            b.append("\nSource: ZAP direct HistoryReference\nComplete causal exchange chain is not verified.");
-            this.qualityFlags.setText(b.toString());
-            this.qualityFlags.setCaretPosition(0);
+            JSONObject provenance = this.current == null ? null : this.current.optJSONObject("provenance");
+            b.append("\nSource: ").append(provenance == null ? "ZAP direct HistoryReference" : provenance.optString("source", "ZAP direct HistoryReference")).append("\nComplete causal exchange chain is not verified.");
+            this.quality.setToolTipText(PlainText.tip(b.toString()));
             this.warnings.setText(b.toString());
             this.warnings.setToolTipText(PlainText.tip(raw));
             this.warnings.setCaretPosition(0);
@@ -2839,7 +3076,7 @@ extends ExtensionAdaptor {
         void enabled() {
             boolean bulkAvailable = this.connected && (this.mode.getSelectedIndex() == 0 ? this.llm : (this.mode.getSelectedIndex() == 1 ? this.classifier : this.llm && this.classifier));
             this.analyzeAll.setEnabled(!this.busy && bulkAvailable);
-            this.openReport.setEnabled(!this.busy && bulkAvailable);
+            this.openReport.setEnabled(!this.busy);
             this.cancelBatch.setEnabled(this.batchRunning && !this.batchStop);
             this.compareReports.setEnabled(!this.busy);
             this.openReview.setEnabled(!this.busy);
@@ -2917,20 +3154,7 @@ extends ExtensionAdaptor {
                         }
                         if (route.equals("/health")) {
                             CalmPanel.this.applyHealth(r);
-                            if (!CalmPanel.this.readinessShown && !Boolean.getBoolean("calm.smoke") && ExtensionCalm.this.workspace.get("readiness-0.2.10") == null) {
-                                CalmPanel.this.readinessShown = true;
-                                SwingUtilities.invokeLater(() -> {
-                                    CalmPanel.this.showReadiness();
-                                    try {
-                                        JSONObject seen = new JSONObject();
-                                        seen.put((Object)"seen", (Object)true);
-                                        ExtensionCalm.this.workspace.put("readiness-0.2.10", seen);
-                                    }
-                                    catch (Exception exception) {
-                                        // empty catch block
-                                    }
-                                });
-                            }
+                            // The status checklist is on Setup > Status...; it no longer pops up when ZAP starts.
                         } else if (route.equals("/normalize")) {
                             CalmPanel.this.evidence(r);
                             JSONObject cached = r.optJSONObject("_saved_assessment");

@@ -52,31 +52,40 @@ analyzed or sent until you choose `Analyze Finding` or `Analyze All Findings`.
   search.
 - Before, they were analyzed and the results went only to the Batch Report.
 - Opening another report replaces the previous one.
-- `Analyze All Findings` asks whether to analyze the ZAP session alerts or the opened report when
-  both are loaded.
 - `Resume Batch` still re-opens a saved report and continues its batch.
-- Standard ZAP JSON reports carry no raw HTTP, so the Request/Response tabs say so. The
+- Alerts-only ZAP JSON reports carry no raw HTTP, so the Request/Response tabs say so. The
   Classifier returns Uncertain for those rows by design. Your LLM analyzer works from the alert
   data.
 - Fixed: analyzing a single report row used to fail with "CALM unavailable", because report IDs
   (`report-row-N`) were parsed as integers.
 
-## Import Last Report
+## Findings sources: live alerts, live reports, Clear
 
-The button under the Findings list is now **Import Last Report**. It loads the most recent JSON
-report generated in this ZAP session (Report > Generate Report, "Traditional JSON Report" or the
-"plus" variant). It works the same way as Open Report: findings only, nothing analyzed.
+The findings list now shows one source at a time, named under the "Findings" heading: live ZAP
+session alerts, one imported report, or nothing (after Clear). Live alerts and report rows are no
+longer mixed, so `Analyze All Findings` analyzes whatever the list shows without asking.
 
-- CALM watches report generation through ZAP's Reports add-on hook. It uses reflection, so there
-  is no hard dependency.
-- It records each report's template and the report folder ZAP saved it to, then imports the newest
-  `.json` written there since that generation.
-- If no report has been generated yet, or the last one was HTML/PDF/etc., it says so and explains
-  what to do.
-- Reports written by scripts or the automation framework to another folder are not found; use
-  Open Report for those.
-- Importing a single alert is still available through ZAP's alert right-click menu ("Import
-  selected alert into CALM") and Tools > "CALM: Import alert by ID...".
+- **Analyze in CALM** (right-click in ZAP's Alerts tab) analyzes the selected alerts with the
+  requests and responses ZAP recorded. Selecting a group node takes all of its instances.
+  **Show in CALM** (one alert) replaces "Import selected alert into CALM".
+- **Import Report...** (toolbar; replaces both Open Report and Import Last Report) lists every
+  JSON report written since ZAP started, newest first, with its time, folder and whether it carries
+  requests and responses. It looks in each folder the Reports add-on used this run, ZAP's report
+  folder, folders of reports opened earlier, and your home folder. Browse... opens any other file
+  or evidence bundle; with no reports from this run it goes straight to the file chooser.
+- **Clear Findings** empties CALM's list, results and evidence panes. ZAP's alerts and saved batch
+  reports are not touched. It asks first when there are results. `Load ZAP Alerts` (shown in the
+  empty list) brings the live alerts back.
+- Reports made with "Traditional JSON Report with requests and responses" now import their HTTP
+  exchanges, so those rows can be scored instead of always coming back UNCERTAIN. The report
+  size limit went from 4 MB to 64 MB because those reports are larger.
+- Rows from a report generated in this session keep their ZAP alert ID. When that ID still names a
+  live alert with the same rule, URL and parameter, CALM takes the request and response from ZAP
+  for that row, even from an alerts-only report.
+- Importing an alerts-only report with no HTTP evidence at all shows a warning that explains
+  which template or live route to use.
+- Fixed: imported rows lost ZAP's "other info", because the report calls it `otherinfo`.
+- Tools > "CALM: Import alert by ID..." is unchanged.
 
 ## LLM mode runs your Claude analyzer
 
@@ -136,8 +145,9 @@ sh build.sh            # compiles against /usr/share/zaproxy, writes build/calm-
 cp build/calm-alpha-0.2.11.zap .
 ```
 
-After replacing the `.zap`, regenerate its entry in `SHA256SUMS.json` or the installer will refuse
-to run. The version lives in `src/main/resources/ZapAddOn.xml`, and `install.py` refers to the
+`build.sh` copies the new `.zap` to this folder and pins its hash in `SHA256SUMS.local.json`
+(gitignored), which the installer reads alongside `SHA256SUMS.json`. Building no longer changes
+tracked files. The version lives in `src/main/resources/ZapAddOn.xml`, and `install.py` refers to the
 package filename.
 
 ## Verified
