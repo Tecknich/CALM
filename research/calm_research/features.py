@@ -27,6 +27,17 @@ META_FEATURES = (['plugin_id', 'risk_code', 'confidence_code', 'param_present', 
 CATEGORICAL = ['plugin_id']
 
 
+def code(value, names):
+    """ZAP risk/confidence as its numeric code. Labeled rows carry the code as a string ('3'), ZAP's API as an int
+    and ZAP reports as a name ('High'); all three map to the same number. Unknown -> -1."""
+    if value in names:
+        return names[value]
+    text = str(value).strip() if value is not None else ''
+    if text.isdigit() and int(text) <= max(names.values()):
+        return int(text)
+    return -1
+
+
 def _status(row):
     m = re.match(r'HTTP/\S+\s+(\d{3})', row.get('response_header', '') or '')
     return int(m.group(1)) if m else 0
@@ -41,7 +52,7 @@ def meta(row):
     plugin = int(rule) if rule.lstrip('-').isdigit() else -1
     cls = ALIAS.get(row.get('cwe_class'), row.get('cwe_class'))
     cls = cls if cls in CLASSES else CWE_CLASS.get(str(row.get('cwe', '')), 'none')
-    return ([plugin, RISK.get(row.get('risk'), -1), CONF.get(row.get('confidence'), -1), int(bool(param)),
+    return ([plugin, code(row.get('risk'), RISK), code(row.get('confidence'), CONF), int(bool(param)),
              int(bool(param) and (param + '=') in cookie), int(bool(param) and param.lower() in header_names),
              int(bool(re.search(r'sleep|waitfor|benchmark\(|pg_sleep', row.get('attack', '') or '', re.I))),
              len(row.get('other_info', row.get('other', '')) or ''), _status(row)]

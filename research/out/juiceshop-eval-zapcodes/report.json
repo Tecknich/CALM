@@ -1,0 +1,1393 @@
+{
+ "train_rows": 2092,
+ "test_rows": 73,
+ "test_tp": 6,
+ "test_fp": 67,
+ "test_cases": 50,
+ "llm_coverage": {
+  "opus": {
+   "answered": 73,
+   "rows": 73
+  },
+  "gpt": {
+   "answered": 73,
+   "rows": 73
+  },
+  "gemini": {
+   "answered": 72,
+   "rows": 73
+  }
+ },
+ "bands": [
+  0.3,
+  0.7
+ ],
+ "recal_n": 50,
+ "models": {
+  "zap_baseline": {
+   "ece": 0.4377903079815848,
+   "brier": 0.2783979938788525,
+   "bands": {
+    "low": {
+     "n": 19,
+     "tp_share": 0.053
+    },
+    "medium": {
+     "n": 44,
+     "tp_share": 0.023
+    },
+    "high": {
+     "n": 10,
+     "tp_share": 0.4
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.7388059701492538,
+   "auroc_ci95": [
+    0.194,
+    1.0
+   ],
+   "fp_removed_95": 0.1791044776119403,
+   "auroc_pattern_weighted": 0.759,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.994,
+     "min": 0.993,
+     "max": 0.995
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.76,
+     "min": 0.521,
+     "max": 0.998
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.814,
+     "min": 0.814,
+     "max": 0.814
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.118,
+     "min": 0.118,
+     "max": 0.118
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.475,
+     "min": 0.015,
+     "max": 0.935
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.577,
+     "min": 0.259,
+     "max": 0.833
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.061,
+     "min": 0.005,
+     "max": 0.338
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.111,
+     "p2_5": 0.023,
+     "p97_5": 0.171
+    },
+    "brier": {
+     "median": 0.049,
+     "p2_5": 0.012,
+     "p97_5": 0.126
+    },
+    "draws": 283,
+    "bands_pooled": {
+     "low": {
+      "n": 6086,
+      "tp_share": 0.047
+     },
+     "medium": {
+      "n": 212,
+      "tp_share": 0.599
+     },
+     "high": {
+      "n": 85,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "opus:raw_llm": {
+   "ece": 0.13595890410958905,
+   "brier": 0.03057020547945205,
+   "bands": {
+    "low": {
+     "n": 66,
+     "tp_share": 0.0
+    },
+    "medium": {
+     "n": 4,
+     "tp_share": 0.75
+    },
+    "high": {
+     "n": 3,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.996268656716418,
+   "auroc_ci95": [
+    0.987,
+    1.0
+   ],
+   "fp_removed_95": 0.9850746268656716,
+   "auroc_pattern_weighted": 0.969,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.725,
+     "min": 0.5,
+     "max": 0.95
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.84,
+     "min": 0.84,
+     "max": 0.84
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.985,
+     "min": 0.985,
+     "max": 0.985
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.32,
+     "min": 0.14,
+     "max": 0.5
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.125,
+     "min": 0.08,
+     "max": 0.16
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.16,
+     "min": 0.1,
+     "max": 0.2
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.036,
+     "p2_5": 0.012,
+     "p97_5": 0.104
+    },
+    "brier": {
+     "median": 0.016,
+     "p2_5": 0.0,
+     "p97_5": 0.064
+    },
+    "draws": 283,
+    "bands_pooled": {
+     "low": {
+      "n": 5781,
+      "tp_share": 0.004
+     },
+     "medium": {
+      "n": 311,
+      "tp_share": 0.756
+     },
+     "high": {
+      "n": 292,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "opus:llm_platt": {
+   "ece": 0.06040621464698734,
+   "brier": 0.017487408430775935,
+   "bands": {
+    "low": {
+     "n": 66,
+     "tp_share": 0.0
+    },
+    "medium": {
+     "n": 4,
+     "tp_share": 0.75
+    },
+    "high": {
+     "n": 3,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.996268656716418,
+   "auroc_ci95": [
+    0.987,
+    1.0
+   ],
+   "fp_removed_95": 0.9850746268656716,
+   "auroc_pattern_weighted": 0.969,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.454,
+     "min": 0.454,
+     "max": 0.454
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.72,
+     "min": 0.454,
+     "max": 0.986
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.911,
+     "min": 0.911,
+     "max": 0.911
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.998,
+     "min": 0.998,
+     "max": 0.998
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.252,
+     "min": 0.051,
+     "max": 0.454
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.043,
+     "min": 0.02,
+     "max": 0.063
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.065,
+     "min": 0.029,
+     "max": 0.093
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.03,
+     "p2_5": 0.005,
+     "p97_5": 0.097
+    },
+    "brier": {
+     "median": 0.016,
+     "p2_5": 0.0,
+     "p97_5": 0.065
+    },
+    "draws": 279,
+    "bands_pooled": {
+     "low": {
+      "n": 5653,
+      "tp_share": 0.0
+     },
+     "medium": {
+      "n": 349,
+      "tp_share": 0.802
+     },
+     "high": {
+      "n": 282,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "opus:constrained": {
+   "ece": 0.020126026908290153,
+   "brier": 0.008786298154912994,
+   "bands": {
+    "low": {
+     "n": 68,
+     "tp_share": 0.015
+    },
+    "medium": {
+     "n": 0,
+     "tp_share": null
+    },
+    "high": {
+     "n": 5,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 1.0,
+   "auroc_ci95": [
+    1.0,
+    1.0
+   ],
+   "fp_removed_95": 1.0,
+   "auroc_pattern_weighted": 1.0,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.785,
+     "min": 0.785,
+     "max": 0.785
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.634,
+     "min": 0.276,
+     "max": 0.993
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.852,
+     "min": 0.852,
+     "max": 0.852
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 1.0,
+     "min": 1.0,
+     "max": 1.0
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.035,
+     "min": 0.027,
+     "max": 0.044
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.002,
+     "min": 0.002,
+     "max": 0.002
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.001,
+     "min": 0.001,
+     "max": 0.001
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.011,
+     "p2_5": 0.001,
+     "p97_5": 0.054
+    },
+    "brier": {
+     "median": 0.001,
+     "p2_5": 0.0,
+     "p97_5": 0.029
+    },
+    "draws": 285,
+    "bands_pooled": {
+     "low": {
+      "n": 5985,
+      "tp_share": 0.016
+     },
+     "medium": {
+      "n": 0,
+      "tp_share": null
+     },
+     "high": {
+      "n": 448,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "opus:tree_current": {
+   "ece": 0.05799030195353859,
+   "brier": 0.008871281542942701,
+   "bands": {
+    "low": {
+     "n": 67,
+     "tp_share": 0.0
+    },
+    "medium": {
+     "n": 1,
+     "tp_share": 1.0
+    },
+    "high": {
+     "n": 5,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 1.0,
+   "auroc_ci95": [
+    1.0,
+    1.0
+   ],
+   "fp_removed_95": 1.0,
+   "auroc_pattern_weighted": 1.0,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.935,
+     "min": 0.913,
+     "max": 0.957
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.747,
+     "min": 0.495,
+     "max": 0.999
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.981,
+     "min": 0.981,
+     "max": 0.981
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.999,
+     "min": 0.999,
+     "max": 0.999
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.161,
+     "min": 0.092,
+     "max": 0.23
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.059,
+     "min": 0.026,
+     "max": 0.269
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.014,
+     "min": 0.003,
+     "max": 0.095
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.014,
+     "p2_5": 0.004,
+     "p97_5": 0.037
+    },
+    "brier": {
+     "median": 0.001,
+     "p2_5": 0.0,
+     "p97_5": 0.017
+    },
+    "draws": 285,
+    "bands_pooled": {
+     "low": {
+      "n": 5872,
+      "tp_share": 0.0
+     },
+     "medium": {
+      "n": 100,
+      "tp_share": 1.0
+     },
+     "high": {
+      "n": 457,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "gpt:raw_llm": {
+   "ece": 0.3434931506849315,
+   "brier": 0.19863527397260275,
+   "bands": {
+    "low": {
+     "n": 13,
+     "tp_share": 0.0
+    },
+    "medium": {
+     "n": 58,
+     "tp_share": 0.069
+    },
+    "high": {
+     "n": 2,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.7313432835820896,
+   "auroc_ci95": [
+    0.571,
+    1.0
+   ],
+   "fp_removed_95": 0.19402985074626866,
+   "auroc_pattern_weighted": 0.792,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.748,
+     "min": 0.5,
+     "max": 0.995
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.995,
+     "min": 0.995,
+     "max": 0.995
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.005,
+     "min": 0.005,
+     "max": 0.005
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.064,
+     "p2_5": 0.002,
+     "p97_5": 0.141
+    },
+    "brier": {
+     "median": 0.047,
+     "p2_5": 0.011,
+     "p97_5": 0.119
+    },
+    "draws": 281,
+    "bands_pooled": {
+     "low": {
+      "n": 6188,
+      "tp_share": 0.056
+     },
+     "medium": {
+      "n": 0,
+      "tp_share": null
+     },
+     "high": {
+      "n": 166,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "gpt:llm_platt": {
+   "ece": 0.3454815819287724,
+   "brier": 0.19306837806343083,
+   "bands": {
+    "low": {
+     "n": 13,
+     "tp_share": 0.0
+    },
+    "medium": {
+     "n": 58,
+     "tp_share": 0.069
+    },
+    "high": {
+     "n": 2,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.7313432835820896,
+   "auroc_ci95": [
+    0.571,
+    1.0
+   ],
+   "fp_removed_95": 0.19402985074626866,
+   "auroc_pattern_weighted": 0.792,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.491,
+     "min": 0.491,
+     "max": 0.491
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.719,
+     "min": 0.491,
+     "max": 0.948
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.491,
+     "min": 0.491,
+     "max": 0.491
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.948,
+     "min": 0.948,
+     "max": 0.948
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.491,
+     "min": 0.491,
+     "max": 0.491
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.491,
+     "min": 0.491,
+     "max": 0.491
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.049,
+     "min": 0.049,
+     "max": 0.049
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.07,
+     "p2_5": 0.006,
+     "p97_5": 0.144
+    },
+    "brier": {
+     "median": 0.047,
+     "p2_5": 0.013,
+     "p97_5": 0.154
+    },
+    "draws": 282,
+    "bands_pooled": {
+     "low": {
+      "n": 6208,
+      "tp_share": 0.058
+     },
+     "medium": {
+      "n": 6,
+      "tp_share": 1.0
+     },
+     "high": {
+      "n": 175,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "gpt:constrained": {
+   "ece": 0.0241573315371645,
+   "brier": 0.02796698289106233,
+   "bands": {
+    "low": {
+     "n": 68,
+     "tp_share": 0.029
+    },
+    "medium": {
+     "n": 0,
+     "tp_share": null
+    },
+    "high": {
+     "n": 5,
+     "tp_share": 0.8
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.9303482587064676,
+   "auroc_ci95": [
+    0.652,
+    1.0
+   ],
+   "fp_removed_95": 0.208955223880597,
+   "auroc_pattern_weighted": 0.896,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.884,
+     "min": 0.884,
+     "max": 0.884
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.61,
+     "min": 0.291,
+     "max": 0.928
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.019,
+     "min": 0.019,
+     "max": 0.019
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 1.0,
+     "min": 1.0,
+     "max": 1.0
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.363,
+     "min": 0.001,
+     "max": 0.725
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.019,
+     "min": 0.019,
+     "max": 0.019
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.0,
+     "min": 0.0,
+     "max": 0.0
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.054,
+     "p2_5": 0.018,
+     "p97_5": 0.112
+    },
+    "brier": {
+     "median": 0.032,
+     "p2_5": 0.001,
+     "p97_5": 0.1
+    },
+    "draws": 276,
+    "bands_pooled": {
+     "low": {
+      "n": 5808,
+      "tp_share": 0.028
+     },
+     "medium": {
+      "n": 16,
+      "tp_share": 1.0
+     },
+     "high": {
+      "n": 426,
+      "tp_share": 0.786
+     }
+    }
+   }
+  },
+  "gpt:tree_current": {
+   "ece": 0.23135790764540828,
+   "brier": 0.11186181928797638,
+   "bands": {
+    "low": {
+     "n": 30,
+     "tp_share": 0.067
+    },
+    "medium": {
+     "n": 38,
+     "tp_share": 0.0
+    },
+    "high": {
+     "n": 5,
+     "tp_share": 0.8
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.7437810945273632,
+   "auroc_ci95": [
+    0.265,
+    1.0
+   ],
+   "fp_removed_95": 0.16417910447761194,
+   "auroc_pattern_weighted": 0.76,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.868,
+     "min": 0.784,
+     "max": 0.952
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.585,
+     "min": 0.181,
+     "max": 0.988
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.132,
+     "min": 0.132,
+     "max": 0.132
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.888,
+     "min": 0.888,
+     "max": 0.888
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.447,
+     "min": 0.164,
+     "max": 0.729
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.32,
+     "min": 0.149,
+     "max": 0.607
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.083,
+     "min": 0.028,
+     "max": 0.395
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.081,
+     "p2_5": 0.017,
+     "p97_5": 0.142
+    },
+    "brier": {
+     "median": 0.045,
+     "p2_5": 0.009,
+     "p97_5": 0.105
+    },
+    "draws": 283,
+    "bands_pooled": {
+     "low": {
+      "n": 5902,
+      "tp_share": 0.03
+     },
+     "medium": {
+      "n": 274,
+      "tp_share": 0.515
+     },
+     "high": {
+      "n": 207,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "gemini:raw_llm": {
+   "ece": 0.3471917808219178,
+   "brier": 0.19874417808219177,
+   "bands": {
+    "low": {
+     "n": 13,
+     "tp_share": 0.0
+    },
+    "medium": {
+     "n": 58,
+     "tp_share": 0.069
+    },
+    "high": {
+     "n": 2,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.7313432835820896,
+   "auroc_ci95": [
+    0.571,
+    1.0
+   ],
+   "fp_removed_95": 0.19402985074626866,
+   "auroc_pattern_weighted": 0.792,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.738,
+     "min": 0.5,
+     "max": 0.975
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.99,
+     "min": 0.99,
+     "max": 0.99
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.5,
+     "min": 0.5,
+     "max": 0.5
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.024,
+     "min": 0.01,
+     "max": 0.025
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.063,
+     "p2_5": 0.003,
+     "p97_5": 0.138
+    },
+    "brier": {
+     "median": 0.047,
+     "p2_5": 0.011,
+     "p97_5": 0.155
+    },
+    "draws": 278,
+    "bands_pooled": {
+     "low": {
+      "n": 6106,
+      "tp_share": 0.059
+     },
+     "medium": {
+      "n": 0,
+      "tp_share": null
+     },
+     "high": {
+      "n": 188,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "gemini:llm_platt": {
+   "ece": 0.41343102038921475,
+   "brier": 0.2440282345438798,
+   "bands": {
+    "low": {
+     "n": 13,
+     "tp_share": 0.0
+    },
+    "medium": {
+     "n": 58,
+     "tp_share": 0.069
+    },
+    "high": {
+     "n": 2,
+     "tp_share": 1.0
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.7313432835820896,
+   "auroc_ci95": [
+    0.571,
+    1.0
+   ],
+   "fp_removed_95": 0.19402985074626866,
+   "auroc_pattern_weighted": 0.792,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.558,
+     "min": 0.558,
+     "max": 0.558
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.735,
+     "min": 0.558,
+     "max": 0.912
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.558,
+     "min": 0.558,
+     "max": 0.558
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.946,
+     "min": 0.946,
+     "max": 0.946
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.558,
+     "min": 0.558,
+     "max": 0.558
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.558,
+     "min": 0.558,
+     "max": 0.558
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.13,
+     "min": 0.083,
+     "max": 0.134
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.082,
+     "p2_5": 0.01,
+     "p97_5": 0.153
+    },
+    "brier": {
+     "median": 0.052,
+     "p2_5": 0.013,
+     "p97_5": 0.161
+    },
+    "draws": 280,
+    "bands_pooled": {
+     "low": {
+      "n": 6168,
+      "tp_share": 0.06
+     },
+     "medium": {
+      "n": 109,
+      "tp_share": 1.0
+     },
+     "high": {
+      "n": 52,
+      "tp_share": 1.0
+     }
+    }
+   }
+  },
+  "gemini:constrained": {
+   "ece": 0.02266992848387731,
+   "brier": 0.02572691466714524,
+   "bands": {
+    "low": {
+     "n": 67,
+     "tp_share": 0.015
+    },
+    "medium": {
+     "n": 2,
+     "tp_share": 1.0
+    },
+    "high": {
+     "n": 4,
+     "tp_share": 0.75
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.927860696517413,
+   "auroc_ci95": [
+    0.652,
+    1.0
+   ],
+   "fp_removed_95": 0.208955223880597,
+   "auroc_pattern_weighted": 0.875,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.67,
+     "min": 0.67,
+     "max": 0.67
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.891,
+     "min": 0.818,
+     "max": 0.965
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.011,
+     "min": 0.011,
+     "max": 0.011
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.999,
+     "min": 0.999,
+     "max": 0.999
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.402,
+     "min": 0.002,
+     "max": 0.801
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.011,
+     "min": 0.011,
+     "max": 0.011
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.005,
+     "min": 0.005,
+     "max": 0.005
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.052,
+     "p2_5": 0.018,
+     "p97_5": 0.103
+    },
+    "brier": {
+     "median": 0.034,
+     "p2_5": 0.0,
+     "p97_5": 0.083
+    },
+    "draws": 280,
+    "bands_pooled": {
+     "low": {
+      "n": 5790,
+      "tp_share": 0.014
+     },
+     "medium": {
+      "n": 125,
+      "tp_share": 1.0
+     },
+     "high": {
+      "n": 404,
+      "tp_share": 0.757
+     }
+    }
+   }
+  },
+  "gemini:tree_current": {
+   "ece": 0.3536797158432419,
+   "brier": 0.19203757683077674,
+   "bands": {
+    "low": {
+     "n": 19,
+     "tp_share": 0.053
+    },
+    "medium": {
+     "n": 46,
+     "tp_share": 0.022
+    },
+    "high": {
+     "n": 8,
+     "tp_share": 0.5
+    }
+   },
+   "n": 73,
+   "n_fp": 67,
+   "auroc": 0.8582089552238806,
+   "auroc_ci95": [
+    0.645,
+    1.0
+   ],
+   "fp_removed_95": 0.26865671641791045,
+   "auroc_pattern_weighted": 0.881,
+   "by_pattern": {
+    "cookie-flag-verified": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.936,
+     "min": 0.932,
+     "max": 0.941
+    },
+    "juiceshop-known-open-redirect": {
+     "n": 2,
+     "label": "TP",
+     "mean_p_tp": 0.599,
+     "min": 0.209,
+     "max": 0.989
+    },
+    "juiceshop-known-sqli-login": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.619,
+     "min": 0.619,
+     "max": 0.619
+    },
+    "juiceshop-known-sqli-search": {
+     "n": 1,
+     "label": "TP",
+     "mean_p_tp": 0.931,
+     "min": 0.931,
+     "max": 0.931
+    },
+    "juiceshop-path-own-name": {
+     "n": 2,
+     "label": "FP",
+     "mean_p_tp": 0.383,
+     "min": 0.032,
+     "max": 0.735
+    },
+    "juiceshop-unexpected-path-500": {
+     "n": 52,
+     "label": "FP",
+     "mean_p_tp": 0.457,
+     "min": 0.158,
+     "max": 0.752
+    },
+    "xss-non-html-nosniff": {
+     "n": 13,
+     "label": "FP",
+     "mean_p_tp": 0.145,
+     "min": 0.015,
+     "max": 0.61
+    }
+   },
+   "recal": {
+    "ece": {
+     "median": 0.088,
+     "p2_5": 0.03,
+     "p97_5": 0.15
+    },
+    "brier": {
+     "median": 0.043,
+     "p2_5": 0.011,
+     "p97_5": 0.089
+    },
+    "draws": 284,
+    "bands_pooled": {
+     "low": {
+      "n": 5914,
+      "tp_share": 0.028
+     },
+     "medium": {
+      "n": 341,
+      "tp_share": 0.622
+     },
+     "high": {
+      "n": 153,
+      "tp_share": 1.0
+     }
+    }
+   }
+  }
+ }
+}

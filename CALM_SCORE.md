@@ -43,7 +43,7 @@ The local Classifier mode (`prototype/data/model.json`) is separate and unchange
 - Calibration doesn't transfer perfectly across apps; on a new app the bands are a guide, not a guarantee. In-ZAP recalibration from your own review labels is not built yet.
 - The 0.3 / 0.7 cut points are defaults, not tuned.
 - On Juice Shop the Opus tree put the 2 cookie-flag true positives in the low band (every LLM answered UNCERTAIN on cookie alerts).
-- ZAP's risk and confidence reached training as numbers that the feature code didn't map, so those two features were constant and the trees don't use them.
+- The trees don't use ZAP's risk or confidence. Read correctly, ZAP confidence mostly says which rule fired (435 of 499 training false positives are "Low"), and a tree that used it overruled confident LLM "false positive" verdicts. Even a capped adjustment (1 logit per confidence level) pushed 36 real WAVSEP alerts into the low band and 352 into medium for Opus, because most real WAVSEP alerts are "Low" confidence. Details: `research/calm_research/weak_conf.py`, `research/out/weak-conf/`.
 
 ## Rebuilding the trees
 
