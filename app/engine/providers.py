@@ -21,6 +21,7 @@ def capabilities(config):
     return {
         'OpenAI': {'model':config['model'], 'credential':'available (process memory)' if os.environ.get('OPENAI_API_KEY','').strip() else missing_key('OpenAI')},
         'Anthropic': {'model':config['anthropic_model'], 'credential':'available (process memory)' if os.environ.get('ANTHROPIC_API_KEY','').strip() else missing_key('Anthropic')},
+        'Gemini': {'model':config['gemini_model'], 'credential':'available (process memory)' if os.environ.get('GEMINI_API_KEY','').strip() else missing_key('Gemini')},
     }
 
 def validate_prediction(value):
@@ -133,6 +134,25 @@ def connection_test(provider,model,transport=None):
             if not content or any(item.get('type')!='text' for item in content):raise ValueError()
             value=json.loads(''.join(item['text'] for item in content))
         except Exception:raise ProviderError('Connection response was refused, incomplete or invalid. Connection not verified; no retry was performed.') from None
+    elif provider=='Gemini':
+        import urllib.parse
+        key=os.environ.get('GEMINI_API_KEY','').strip()
+        if not key:raise ProviderError('Gemini key '+missing_key('Gemini')+'.')
+        request={'contents':[{'role':'user','parts':[{'text':prompt}]}],'generationConfig':{'maxOutputTokens':256,'responseMimeType':'application/json','responseJsonSchema':schema}}
+        if transport:raw=transport(request)
+        else:
+            req=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/models/'+urllib.parse.quote(model,safe='')+':generateContent',json.dumps(request).encode('utf-8'),headers={'x-goog-api-key':key,'Content-Type':'application/json'},method='POST')
+            try:
+                with urllib.request.build_opener(NoRedirect).open(req,timeout=60) as response:raw=json.loads(response.read(1_000_001))
+            except urllib.error.HTTPError as error:
+                error.close();raise ProviderError('Gemini API request failed; connection not verified. No retry was performed.') from None
+            except Exception:raise ProviderError('Gemini network/TLS/response failure; connection not verified.') from None
+        try:
+            first=raw['candidates'][0]
+            if first.get('finishReason')!='STOP':raise ValueError()
+            value=json.loads(''.join(p.get('text','') for p in first['content']['parts'] if not p.get('thought')))
+        except Exception:raise ProviderError('Connection response was refused, incomplete or invalid. Connection not verified; no retry was performed.') from None
+        raw={'model':raw.get('modelVersion',model)}
     else:raise ProviderError('Unsupported provider.')
     if value!={'ok':True} or type(value.get('ok')) is not bool:raise ProviderError('Connection response did not match the synthetic check. Connection not verified.')
     actual=raw.get('model',model)

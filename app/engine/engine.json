@@ -1,6 +1,7 @@
 {
   "prototype": "prototype",
-  "model": "gpt-4.1-2025-04-14",
-  "anthropic_model": "claude-sonnet-5-5",
-  "claude_analyzer_dir": ""
+  "model": "gpt-6.2-astra",
+  "anthropic_model": "claude-opus-5-5",
+  "claude_analyzer_dir": "",
+  "gemini_model": "gemini-3.8-flash"
 }

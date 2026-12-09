@@ -13,7 +13,7 @@ DATA.mkdir(parents=True, exist_ok=True)
 if os.name != "nt": DATA.chmod(0o700)
 PORT = int(os.environ.get('CALM_PORT','8876'))
 from credential_store import load_credential
-for variable,filename in [('OPENAI_API_KEY','provider.dpapi'),('ANTHROPIC_API_KEY','anthropic.dpapi')]:
+for variable,filename in [('OPENAI_API_KEY','provider.dpapi'),('ANTHROPIC_API_KEY','anthropic.dpapi'),('GEMINI_API_KEY','gemini.dpapi')]:
     if not os.environ.get(variable,'').strip():
         credential=load_credential(DATA/filename)
         if credential: os.environ[variable]=credential
@@ -28,9 +28,15 @@ from budgets import BudgetStore, BudgetLimitError
 from guidance import next_evidence
 from outbound import prepare,receipt
 import user_analyzer as UA
+import calm_score
+import calm_llm
+# One constrained tree per LLM (app/engine/calm_trees). The local classifier above (prototype/data/model.json) is
+# separate and unchanged, so the no-LLM fallback can be swapped on its own.
+TREES=calm_score.load()
 BUDGETS=BudgetStore(DATA/'batch-budgets')
-DEFAULT_PROVIDER = os.environ.get('CALM_PROVIDER','OpenAI')
-if DEFAULT_PROVIDER not in ('OpenAI','Anthropic'): DEFAULT_PROVIDER='OpenAI'
+PROVIDERS=('Anthropic','OpenAI','Gemini')
+DEFAULT_PROVIDER = os.environ.get('CALM_PROVIDER','Anthropic')
+if DEFAULT_PROVIDER not in PROVIDERS: DEFAULT_PROVIDER='Anthropic'
 TOKEN_PATH = DATA/'bridge.token'
 if not TOKEN_PATH.exists(): TOKEN_PATH.write_text(secrets.token_hex(32))
 if os.name != 'nt': TOKEN_PATH.chmod(0o600)
@@ -41,6 +47,21 @@ LOCK = threading.Lock()
 
 def caps():
     return UA.apply_capabilities(CONFIG,capabilities(CONFIG))
+
+def trained(provider,model):
+    """The CALM tree for this provider/model, if verdicts will be made the way its training verdicts were."""
+    if provider=='Anthropic' and UA.enabled(CONFIG):return None  # John's analyzer uses its own prompt
+    tree=calm_score.for_model(TREES,model)
+    if tree is None or {'anthropic':'Anthropic','openai':'OpenAI','gemini':'Gemini'}[tree['provider']]!=provider:return None
+    if tree['training'].get('system_prompt_sha256')!=calm_llm.prompt_sha256():return None
+    return tree
+
+def trained_prepare(tree,f,policy):
+    try:return calm_llm.prepare(tree,f,policy)
+    except calm_llm.LLMError as e:raise ProviderError(str(e)) from None
+
+def trees_health():
+    return {'default':calm_score.DEFAULT_LLM if calm_score.DEFAULT_LLM in TREES else None,'trees':[calm_score.describe(t) for t in TREES.values()]}
 
 def log(entry):
     entry['timestamp_utc'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -68,7 +89,7 @@ def finding(d):
 def execute(path, d):
     if path == '/health':
         available=caps()
-        return {'contract':'calm-zap/1','claude_analyzer':UA.health(CONFIG),'engine':'CALM local engine 0.2.10','credential':available[DEFAULT_PROVIDER]['credential'], 'provider':DEFAULT_PROVIDER, 'model':available[DEFAULT_PROVIDER]['model'], 'providers':available, 'analysis_signature':hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+b'\0'+p.read_bytes() for p in sorted(ROOT.rglob('*')) if p.is_file() and (p.suffix=='.py' or p.name in ('engine.json','model.json','prompt.txt')))).hexdigest(), 'classifier':'EXPLORATORY_ENGINEERING_ONLY; uncalibrated','advisory_only':True}
+        return {'contract':'calm-zap/1','claude_analyzer':UA.health(CONFIG),'engine':'CALM local engine 0.2.10','credential':available[DEFAULT_PROVIDER]['credential'], 'provider':DEFAULT_PROVIDER, 'model':available[DEFAULT_PROVIDER]['model'], 'providers':available, 'analysis_signature':hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+b'\0'+p.read_bytes() for p in sorted(ROOT.rglob('*')) if p.is_file() and (p.suffix=='.py' or p.name in ('engine.json','model.json','prompt.txt') or p.parent.name=='calm_trees'))).hexdigest(), 'classifier':'EXPLORATORY_ENGINEERING_ONLY; uncalibrated','calm_score':trees_health(),'advisory_only':True}
     if not isinstance(d,dict):raise ValueError('Expected JSON object')
     if path=='/provider/test':
         if d.get('confirm_external_call') is not True:raise ValueError('Explicit connection-test consent required')
@@ -96,6 +117,12 @@ def execute(path, d):
             if body.get('model')!=d['model']:raise ValueError('Analyzer model changed; refresh CALM')
             fetch=any(str(t.get('type','')).startswith('web_fetch') for t in body.get('tools',[]))
             return {'will_send':True,'provider':provider,'model':d['model'],'destination':'https://api.anthropic.com/v1/messages via CALM/claude_api_test.py'+(' (Claude may fetch pages from '+target+')' if fetch else ' (no live fetch: target is not a public host)'),'request':body,'request_sha256':request_hash,'input_modified':modified,'preview_receipt':receipt(TOKEN,d,d['analysis_route'],request_hash),'advisory_only':True}
+        tree=trained(provider,d['model'])
+        if tree:
+            # Built exactly like the tree's training requests (pipeline/llm_runner.py), so the CALM score applies.
+            if not (f.get('trigger') or {}).get('requestHeader'):return {'will_send':False,'reason':'No captured request for this alert: no provider request','advisory_only':True}
+            body,request_hash,modified=trained_prepare(tree,f,d.get('outbound_policy'))
+            return {'will_send':True,'provider':provider,'model':d['model'],'destination':calm_llm.destination(tree['request']),'request':body,'request_sha256':request_hash,'input_modified':modified,'preview_receipt':receipt(TOKEN,d,d['analysis_route'],request_hash),'calm_tree':calm_score.describe(tree),'advisory_only':True}
         if f['quality']!='reference_consistent':return {'will_send':False,'reason':'Evidence gate: no provider request','advisory_only':True}
         body,request_hash,modified=prepare(f,provider,d['model'],d.get('outbound_policy'))
         return {'will_send':True,'provider':provider,'model':d['model'],'destination':'https://api.anthropic.com/v1/messages' if provider=='Anthropic' else 'https://api.openai.com/v1/chat/completions','request':body,'request_sha256':request_hash,'input_modified':modified,'preview_receipt':receipt(TOKEN,d,d['analysis_route'],request_hash),'advisory_only':True}
@@ -113,8 +140,18 @@ def execute(path, d):
     model=d.get('model') or available[provider]['model']
     assert model==available[provider]['model'], 'Use the configured model shown in health for the selected provider'
     p2=predict(MODEL,features(f)) if path in ['/classify','/hybrid'] else None
-    p1=None
-    if path in ['/analyze','/hybrid']:
+    p1=None;tree=trained(provider,model) if path in ['/analyze','/hybrid'] else None
+    if tree:
+        if not (f.get('trigger') or {}).get('requestHeader'): p1=advisory(f,None)
+        else:
+            outbound,request_hash,modified=trained_prepare(tree,f,d.get('outbound_policy'))
+            if d.get('analysis_route')!=path or not isinstance(d.get('preview_receipt'),str) or not secrets.compare_digest(d['preview_receipt'],receipt(TOKEN,d,path,request_hash)):raise ValueError('Preview approval required for this exact evidence and selection')
+            common.update({'outbound_request_sha256':request_hash,'outbound_input_modified':modified})
+            reservation=BUDGETS.reserve(d['batch_id'],provider,path[1:]) if d.get('batch_id') else None
+            try:prediction,actual_model=calm_llm.analyze(tree,outbound)
+            except calm_llm.LLMError as e:raise ProviderError(str(e)) from None
+            p1={'verdict':prediction['verdict'],'source':'live_llm_advisory','confidence':prediction['confidence'],'explanation':prediction['explanation'],'evidence':prediction['evidence'],'actual_model':actual_model or model,'request_style':'calm_training'}
+    elif path in ['/analyze','/hybrid']:
         # Reuse the fixed prompt/schema and input budget; no research runner/ledger is executed.
         if provider=='Anthropic' and UA.enabled(CONFIG):
             outbound,request_hash,modified,_=UA.preview(CONFIG,f,d.get('outbound_policy'))
@@ -139,6 +176,12 @@ def execute(path, d):
         verdict=hybrid(p1['verdict'],p2['verdict'],f['quality'])
         result={'verdict':verdict,'confidence':None,'explanation':'Exploratory hybrid requires evidence consistency and agreement. No calibrated hybrid confidence.','evidence':p1.get('evidence',[]),'phase1':p1,'phase2':p2,'recommended_next_action':'Retain alert for human review.'}
     result={'confidence':None,'evidence':[],**common,**result,'mode':path[1:],'provider':provider if p1 else None,'model':model if p1 else None,'classifier_sha256':digest(MODEL) if p2 else None}
+    if p1 is not None:
+        answered=p1.get('source') in ('live_llm_advisory','claude_api_test')
+        if common.get('outbound_input_modified'):
+            result['calm_score']={'status':'not_comparable','reason':'Evidence fields were omitted from the request, so the tree does not apply.'}
+        else:
+            result['calm_score']=calm_score.score(TREES,f,p1 if answered else None,p1.get('actual_model') or model,same_prompt=tree is not None)
     if common.get('outbound_input_modified'):
         result['verdict']='UNCERTAIN';result['confidence']=None
         result['explanation']='User omitted outbound evidence fields; retain for review. '+result.get('explanation','')

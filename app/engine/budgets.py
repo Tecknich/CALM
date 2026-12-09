@@ -27,7 +27,7 @@ class BudgetStore:
 
     def start(self,limit,provider,mode):
         if type(limit) is not int or not 0<=limit<=1000:raise ValueError('Provider call limit must be 0 to 1000')
-        if provider not in ('OpenAI','Anthropic') or mode not in ('analyze','hybrid'):raise ValueError('Invalid batch provider/mode')
+        if provider not in ('OpenAI','Anthropic','Gemini') or mode not in ('analyze','hybrid'):raise ValueError('Invalid batch provider/mode')
         batch_id=secrets.token_hex(16)
         with self.lock:self._save(batch_id,{'batch_id':batch_id,'limit':limit,'reserved':0,'provider':provider,'mode':mode})
         return {'batch_id':batch_id,'limit':limit,'reserved':0}
