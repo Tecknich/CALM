@@ -193,8 +193,11 @@ final class SmokeSupport {
                         ++step;
                     } else {
                         checks.put((Object)"review_saved_via_ui", (Object)p.status.getText().contains("Review saved to local append-only log"));
-                        checks.put((Object)"five_evidence_tabs", (Object)(p.tabs.getTabCount() == 5 ? 1 : 0));
+                        checks.put((Object)"three_evidence_tabs", (Object)(p.tabs.getTabCount() == 3 ? 1 : 0));
                         checks.put((Object)"alert_unchanged", (Object)(fixture.getRisk() == originalRisk && fixture.getConfidence() == originalConfidence && alerts.getAllAlerts().size() == count ? 1 : 0));
+                        p.tabs.setSelectedIndex(2);
+                        SmokeSupport.capture(p, 1200, "notes-tab.png");
+                        p.tabs.setSelectedIndex(0);
                         SmokeSupport.importChecks(p);
                         SmokeSupport.keyChecks(ext);
                         for (int width : new int[]{1400, 1000}) {
