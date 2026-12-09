@@ -33,6 +33,14 @@ import calm_llm
 # One constrained tree per LLM (app/engine/calm_trees). The local classifier above (prototype/data/model.json) is
 # separate and unchanged, so the no-LLM fallback can be swapped on its own.
 TREES=calm_score.load()
+# No-LLM classifier for /classify and the classifier half of /hybrid: the frozen 528-row model (app/engine/calm_fallback)
+# by default; "no_llm_model": "prototype" in engine.json goes back to prototype/data/model.json.
+import calm_fallback
+FALLBACK=calm_fallback.load() if CONFIG.get('no_llm_model','calm_fallback')=='calm_fallback' else None
+def local_classify(f):
+    return calm_fallback.classify(FALLBACK,f) if FALLBACK else predict(MODEL,features(f))
+def local_classifier_sha256():
+    return FALLBACK['sha256']['model.json'] if FALLBACK else digest(MODEL)
 BUDGETS=BudgetStore(DATA/'batch-budgets')
 PROVIDERS=('Anthropic','OpenAI','Gemini')
 DEFAULT_PROVIDER = os.environ.get('CALM_PROVIDER','Anthropic')
@@ -89,7 +97,7 @@ def finding(d):
 def execute(path, d):
     if path == '/health':
         available=caps()
-        return {'contract':'calm-zap/1','claude_analyzer':UA.health(CONFIG),'engine':'CALM local engine 0.2.10','credential':available[DEFAULT_PROVIDER]['credential'], 'provider':DEFAULT_PROVIDER, 'model':available[DEFAULT_PROVIDER]['model'], 'providers':available, 'analysis_signature':hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+b'\0'+p.read_bytes() for p in sorted(ROOT.rglob('*')) if p.is_file() and (p.suffix=='.py' or p.name in ('engine.json','model.json','prompt.txt') or p.parent.name=='calm_trees'))).hexdigest(), 'classifier':'EXPLORATORY_ENGINEERING_ONLY; uncalibrated','calm_score':trees_health(),'advisory_only':True}
+        return {'contract':'calm-zap/1','claude_analyzer':UA.health(CONFIG),'engine':'CALM local engine 0.2.10','credential':available[DEFAULT_PROVIDER]['credential'], 'provider':DEFAULT_PROVIDER, 'model':available[DEFAULT_PROVIDER]['model'], 'providers':available, 'analysis_signature':hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+b'\0'+p.read_bytes() for p in sorted(ROOT.rglob('*')) if p.is_file() and (p.suffix=='.py' or p.name in ('engine.json','model.json','prompt.txt','fallback.json') or p.parent.name=='calm_trees'))).hexdigest(), 'classifier':'EXPLORATORY_ENGINEERING_ONLY; uncalibrated','no_llm_classifier':calm_fallback.describe(FALLBACK) if FALLBACK else {'model':'prototype','display_name':'Prototype classifier'},'calm_score':trees_health(),'advisory_only':True}
     if not isinstance(d,dict):raise ValueError('Expected JSON object')
     if path=='/provider/test':
         if d.get('confirm_external_call') is not True:raise ValueError('Explicit connection-test consent required')
@@ -139,8 +147,10 @@ def execute(path, d):
     assert provider in available, 'Unsupported provider'
     model=d.get('model') or available[provider]['model']
     assert model==available[provider]['model'], 'Use the configured model shown in health for the selected provider'
-    p2=predict(MODEL,features(f)) if path in ['/classify','/hybrid'] else None
     p1=None;tree=trained(provider,model) if path in ['/analyze','/hybrid'] else None
+    # With a CALM tree, /hybrid is already LLM + ZAP features in one model, so its verdict follows the CALM score and no
+    # second classifier votes. Without one (untrained model, John's analyzer), the original agreement rule applies.
+    p2=local_classify(f) if path=='/classify' or (path=='/hybrid' and tree is None) else None
     if tree:
         if not (f.get('trigger') or {}).get('requestHeader'): p1=advisory(f,None)
         else:
@@ -169,19 +179,24 @@ def execute(path, d):
             prediction,actual_model=provider_analyze(f,provider,model,request=outbound)
             p1=advisory(f,prediction); p1['source']='live_llm_advisory'; p1['actual_model']=actual_model
     if path=='/classify':
-        result={**p2,'confidence':None,'explanation':'Exploratory classifier score; not a calibrated confidence or independently validated result.','evidence':[], 'recommended_next_action':'Review exact evidence and obtain missing comparison controls.'}
+        result={**p2,'confidence':None,'explanation':('No-LLM fallback (frozen 528-row model): low/medium/high band of its score. ' if FALLBACK else '')+'Exploratory classifier score; not a calibrated confidence or independently validated result.','evidence':[], 'recommended_next_action':'Review exact evidence and obtain missing comparison controls.'}
         if f['quality']!='reference_consistent': result['verdict']='UNCERTAIN'; result['explanation']='Evidence gate: '+result['explanation']
     elif path=='/analyze': result={**p1,'recommended_next_action':p1.get('next_action') or 'Human review required; retain alert and resolve evidence warnings.'}
     else:
-        verdict=hybrid(p1['verdict'],p2['verdict'],f['quality'])
+        verdict=hybrid(p1['verdict'],p2['verdict'],f['quality']) if p2 else 'UNCERTAIN'  # with a tree: set from the CALM score below
         result={'verdict':verdict,'confidence':None,'explanation':'Exploratory hybrid requires evidence consistency and agreement. No calibrated hybrid confidence.','evidence':p1.get('evidence',[]),'phase1':p1,'phase2':p2,'recommended_next_action':'Retain alert for human review.'}
-    result={'confidence':None,'evidence':[],**common,**result,'mode':path[1:],'provider':provider if p1 else None,'model':model if p1 else None,'classifier_sha256':digest(MODEL) if p2 else None}
+    result={'confidence':None,'evidence':[],**common,**result,'mode':path[1:],'provider':provider if p1 else None,'model':model if p1 else None,'classifier_sha256':local_classifier_sha256() if p2 else None}
     if p1 is not None:
         answered=p1.get('source') in ('live_llm_advisory','claude_api_test')
         if common.get('outbound_input_modified'):
             result['calm_score']={'status':'not_comparable','reason':'Evidence fields were omitted from the request, so the tree does not apply.'}
         else:
             result['calm_score']=calm_score.score(TREES,f,p1 if answered else None,p1.get('actual_model') or model,same_prompt=tree is not None)
+    if path=='/hybrid' and tree is not None:
+        sc=result.get('calm_score') or {}
+        scored=sc.get('status')=='scored'
+        result['verdict']=calm_fallback.VERDICT[sc['band']] if scored else 'UNCERTAIN'
+        result['explanation']=('Hybrid verdict follows the CALM score of the %s tree (LLM verdict plus ZAP evidence features): %s.'%(sc.get('display_name'),sc['band']) if scored else 'No CALM score for this alert ('+str(sc.get('reason') or sc.get('status'))+'); retain for review.')
     if common.get('outbound_input_modified'):
         result['verdict']='UNCERTAIN';result['confidence']=None
         result['explanation']='User omitted outbound evidence fields; retain for review. '+result.get('explanation','')

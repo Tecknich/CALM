@@ -1,0 +1,67 @@
+{
+ "format": "calm-no-llm-fallback/1",
+ "model_name": "calm-extra-trees-528-v1",
+ "display_name": "No-LLM 528-row",
+ "experimental": true,
+ "note": "Teammate's frozen ExtraTrees model (200 trees, depth 5, 38 HTTP-evidence features), used when no LLM is. On apps it never trained on it is level with the prototype classifier it replaces and well ahead on Juice Shop. Probabilities are not calibrated.",
+ "sha256": {
+  "features_v2.py": "185c90196f908e519c1dac053642bca383607dc3d47136031354524f94c78767",
+  "predict_candidate.py": "24a34d383350056630744774330e8d4c3111becc805d55ce518017c3cb58f23b",
+  "model.json": "27367fd64203520ab463f7c77444e025f4638dbcd91c6f978f7db9b382e0977d"
+ },
+ "calibration": {
+  "method": "identity",
+  "note": "No pooled calibrator beat the raw score on held-out apps (ECE, leave-one-app-out over 5 CALM apps plus Juice Shop), so none is applied. Refit per app from a labeled sample before trusting the percentages."
+ },
+ "bands": {
+  "low_below": 0.3,
+  "high_above": 0.7,
+  "note": "Same cut points as the CALM trees. medium gives verdict UNCERTAIN."
+ },
+ "training": {
+  "rows": 528,
+  "sources": [
+   "OWASP Benchmark (428, 17 negatives)",
+   "BRAHMASTRA Suite A synthetic (100)"
+  ],
+  "algorithm": "extra_trees",
+  "origin": "CALM-Local-Model-528-Installer-v2.1 payload/, research export; installer not used"
+ },
+ "evaluation": {
+  "date": "2026-12-09",
+  "metric": "AUROC on apps neither model trained on (research/calm_research/eval_fallback.py)",
+  "columns": [
+   "this model",
+   "prototype classifier it replaces",
+   "pipeline ZAP-only tree (leave-one-app-out)"
+  ],
+  "results": {
+   "juiceshop": [
+    0.71,
+    0.43,
+    0.74
+   ],
+   "wavsep": [
+    0.77,
+    0.74,
+    0.45
+   ],
+   "dvwa": [
+    0.93,
+    0.96,
+    0.51
+   ],
+   "bwapp": [
+    0.94,
+    0.96,
+    0.91
+   ],
+   "mutillidae": [
+    0.98,
+    0.99,
+    0.92
+   ]
+  },
+  "benchmark": "not measurable: both this model and the prototype trained on Benchmark cases"
+ }
+}
