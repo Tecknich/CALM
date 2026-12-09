@@ -26,6 +26,7 @@ def main(argv=None):
     ap.add_argument('--rows', required=True)
     ap.add_argument('--test', required=True)
     ap.add_argument('--llm-dir', required=True)
+    ap.add_argument('--test-llm-dir', help='folder with the test rows\' predictions, if kept apart from --llm-dir')
     ap.add_argument('--research', required=True, help="folder holding calm_research/ (constrained.py, recalibrate.py)")
     ap.add_argument('--out', required=True)
     ap.add_argument('--recal-n', type=int, default=50)
@@ -54,6 +55,8 @@ def main(argv=None):
     coverage = {}
     for llm in C.LLMS:
         preds = {p['record_id']: p for p in C.load_jsonl(Path(a.llm_dir) / llm / 'predictions.jsonl')}
+        if a.test_llm_dir:
+            preds.update({p['record_id']: p for p in C.load_jsonl(Path(a.test_llm_dir) / llm / 'predictions.jsonl')})
         coverage[llm] = {'answered': int(sum(C.signed(preds.get(r['record_id']))[2] == 0 for r in test)), 'rows': len(test)}
         Xtr, Xte = C.curated_matrix(train, preds), C.curated_matrix(test, preds)
         i = C.CURATED.index('llm_signed')
@@ -67,6 +70,9 @@ def main(argv=None):
                                                   for b, r in zip(base_te, test)])
         print('  %s done' % llm, flush=True)
 
+    from sklearn.metrics import roc_auc_score
+    rules = np.array([r.get('label_rule') or '' for r in test])
+    pw = np.array([1.0 / (rules == k).sum() for k in rules])
     lo, hi = [float(x) for x in a.bands.split(',')]
     rng = np.random.default_rng(20261209)
     two = len(set(y.tolist())) == 2
@@ -85,6 +91,11 @@ def main(argv=None):
         e = {'ece': round(R.ece(p, y), 3), 'brier': round(float(np.mean((p - y) ** 2)), 3), 'bands': band_table(p, y)}
         if two:
             e.update(C.metrics(p, y, units))
+            # Each labeling pattern counted once: rows weighted 1 / (rows sharing the label_rule).
+            e['auroc_pattern_weighted'] = round(float(roc_auc_score(y, p, sample_weight=pw)), 3)
+        e['by_pattern'] = {k: {'n': int((rules == k).sum()), 'label': test[int(np.where(rules == k)[0][0])]['label'],
+                               'mean_p_tp': round(float(p[rules == k].mean()), 3), 'min': round(float(p[rules == k].min()), 3),
+                               'max': round(float(p[rules == k].max()), 3)} for k in sorted(set(rules.tolist()))}
         if len(y) - a.recal_n >= a.min_test:
             eces, briers, pooled_p, pooled_y = [], [], [], []
             for _ in range(R.REPS):
@@ -108,8 +119,8 @@ def main(argv=None):
     (out / 'report.json').write_text(json.dumps(report, indent=1), encoding='utf-8')
     print(json.dumps({k: report[k] for k in ('train_rows', 'test_rows', 'test_tp', 'test_fp', 'test_cases', 'llm_coverage')}))
     for name, e in report['models'].items():
-        print('%-20s AUROC %s %s | FP removed@95 %s | ECE %.2f -> %s | bands %s' % (
-            name, e.get('auroc'), e.get('auroc_ci95'), e.get('fp_removed_95'), e['ece'],
+        print('%-20s AUROC %s %s w=%s | FP removed@95 %s | ECE %.2f -> %s | bands %s' % (
+            name, e.get('auroc') and round(e['auroc'], 3), e.get('auroc_ci95'), e.get('auroc_pattern_weighted'), e.get('fp_removed_95'), e['ece'],
             e.get('recal', {}).get('ece', {}).get('median'), {k: (v['n'], v['tp_share']) for k, v in e['bands'].items()}))
 
 
