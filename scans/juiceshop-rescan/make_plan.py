@@ -41,6 +41,22 @@ EXCLUDE = ['.*/api/Challenges.*', '.*score-board.*', '.*/socket.io/.*', '.*/rest
            '^http://juiceshop:3000/assets/(.*/)?assets/.*', '^http://juiceshop:3000/(profile|b2b|support)/(.*/)?assets/.*',
            '^http://juiceshop:3000/juice-shop/.*']
 q = json.dumps
+
+
+# Active rules. Only rules whose alerts the model handles are on (as in the Benchmark plan); alerts of other rules were
+# never labeled in any app. CORE runs first and is reported (alerts-core) before PERSISTENT starts, because the
+# persistent-XSS spider (40016) filled a 96 GB disk with ZAP session data on 2026-12-09.
+CORE = [40018, 40019, 40020, 40021, 40022, 40024, 40027, 40012, 40026, 6, 7, 20019, 90020, 90037, 90021, 10048]
+PERSISTENT = [40016, 40017, 40014]
+
+
+def ascan(rules, minutes, rule_minutes):
+    out = ['  - type: activeScan',
+           '    parameters: {context: "juiceshop", maxScanDurationInMins: %d, maxRuleDurationInMins: %d, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}' % (minutes, rule_minutes),
+           '    policyDefinition:', '      defaultStrength: high', '      defaultThreshold: "off"', '      rules:']
+    return out + ['        - {id: %d, strength: high, threshold: low}' % r for r in rules]
+
+
 L = ['env:', '  contexts:', '    - name: "juiceshop"', '      urls: ["%s/"]' % B, '      includePaths: ["%s.*"]' % B,
      '      excludePaths: [%s]' % ', '.join(q(x) for x in EXCLUDE),
      '  parameters: {failOnError: false, failOnWarning: false, progressToStdout: true}', 'jobs:',
@@ -59,9 +75,11 @@ for m, p, body, h in BODY:
 L += ['  - type: spider', '    parameters: {context: "juiceshop", maxDuration: 10, maxDepth: 10, maxChildren: 0, postForm: true}',
       '  - type: spiderAjax', '    parameters: {context: "juiceshop", maxDuration: 8, browserId: firefox-headless, numberOfBrowsers: 2}',
       '  - type: passiveScan-wait', '    parameters: {maxDuration: 10}',
-      '  - type: activeScan',
-      '    parameters: {context: "juiceshop", maxScanDurationInMins: 240, maxRuleDurationInMins: 40, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}',
-      '    policyDefinition:', '      defaultStrength: high', '      defaultThreshold: low',
+      ] + ascan(CORE, 240, 40) + [
+      '  - type: passiveScan-wait', '    parameters: {maxDuration: 10}',
+      '  - type: report', '    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts-core}',
+      '  - type: report', '    parameters: {template: traditional-json, reportDir: /out, reportFile: alerts-core-plain}',
+      ] + ascan(PERSISTENT, 60, 30) + [
       '  - type: passiveScan-wait', '    parameters: {maxDuration: 10}',
       '  - type: report', '    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts}',
       '  - type: report', '    parameters: {template: traditional-json, reportDir: /out, reportFile: alerts-plain}']

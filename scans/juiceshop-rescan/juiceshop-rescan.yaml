@@ -90,7 +90,39 @@ jobs:
     parameters: {context: "juiceshop", maxScanDurationInMins: 240, maxRuleDurationInMins: 40, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
     policyDefinition:
       defaultStrength: high
-      defaultThreshold: low
+      defaultThreshold: "off"
+      rules:
+        - {id: 40018, strength: high, threshold: low}
+        - {id: 40019, strength: high, threshold: low}
+        - {id: 40020, strength: high, threshold: low}
+        - {id: 40021, strength: high, threshold: low}
+        - {id: 40022, strength: high, threshold: low}
+        - {id: 40024, strength: high, threshold: low}
+        - {id: 40027, strength: high, threshold: low}
+        - {id: 40012, strength: high, threshold: low}
+        - {id: 40026, strength: high, threshold: low}
+        - {id: 6, strength: high, threshold: low}
+        - {id: 7, strength: high, threshold: low}
+        - {id: 20019, strength: high, threshold: low}
+        - {id: 90020, strength: high, threshold: low}
+        - {id: 90037, strength: high, threshold: low}
+        - {id: 90021, strength: high, threshold: low}
+        - {id: 10048, strength: high, threshold: low}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 10}
+  - type: report
+    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts-core}
+  - type: report
+    parameters: {template: traditional-json, reportDir: /out, reportFile: alerts-core-plain}
+  - type: activeScan
+    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 30, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
+    policyDefinition:
+      defaultStrength: high
+      defaultThreshold: "off"
+      rules:
+        - {id: 40016, strength: high, threshold: low}
+        - {id: 40017, strength: high, threshold: low}
+        - {id: 40014, strength: high, threshold: low}
   - type: passiveScan-wait
     parameters: {maxDuration: 10}
   - type: report
