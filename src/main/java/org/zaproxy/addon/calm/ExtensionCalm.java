@@ -149,8 +149,8 @@ extends ExtensionAdaptor {
     CalmPanel panel;
     ExtensionPopupMenuItem alertPopup;
     private String endpoint = "http://127.0.0.1:8876";
-    private String provider = "Anthropic".equals(System.getenv("CALM_PROVIDER")) ? "Anthropic" : "OpenAI";
-    private String model = this.provider.equals("Anthropic") ? "claude-sonnet-5-5" : "gpt-4.1-2025-04-14";
+    private String provider = ExtensionCalm.knownProvider(System.getenv("CALM_PROVIDER")) ? System.getenv("CALM_PROVIDER") : "Anthropic";
+    private String model = ExtensionCalm.defaultModel(this.provider);
     private String tokenFile;
     private final Path installRoot;
     private final int enginePort;
@@ -158,6 +158,19 @@ extends ExtensionAdaptor {
     private final String ephemeralSession = UUID.randomUUID().toString();
     private final WorkspaceState workspace;
     private final boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
+
+    /** Models the CALM trees were trained on. Claude Opus 5.5 is the default; the other two are experimental. */
+    static String defaultModel(String provider) {
+        return "OpenAI".equals(provider) ? "gpt-6.2-astra" : ("Gemini".equals(provider) ? "gemini-3.8-flash" : "claude-opus-5-5");
+    }
+
+    static boolean knownProvider(String provider) {
+        return "Anthropic".equals(provider) || "OpenAI".equals(provider) || "Gemini".equals(provider);
+    }
+
+    static boolean experimentalProvider(String provider) {
+        return "OpenAI".equals(provider) || "Gemini".equals(provider);
+    }
 
     private String sessionScope() {
         String file = this.getModel().getSession().getFileName();
@@ -180,10 +193,10 @@ extends ExtensionAdaptor {
             // empty catch block
         }
         String savedProvider = settings.getProperty("provider", this.provider);
-        if (savedProvider.equals("Anthropic") || savedProvider.equals("OpenAI")) {
+        if (ExtensionCalm.knownProvider(savedProvider)) {
             this.provider = savedProvider;
         }
-        this.model = this.provider.equals("Anthropic") ? "claude-sonnet-5-5" : "gpt-4.1-2025-04-14";
+        this.model = ExtensionCalm.defaultModel(this.provider);
         int configured = 8876;
         try {
             configured = Integer.parseInt(settings.getProperty("port", "8876"));
@@ -259,7 +272,7 @@ extends ExtensionAdaptor {
 
     private void configure() {
         if (!this.windows) {
-            JOptionPane.showMessageDialog((Component)((Object)this.panel), "Local classifier: ready without an API key.\nFor LLM / Hybrid, close ZAP and run the package launcher:\npython3 launch.py --provider Anthropic --ask-key\npython3 launch.py --provider OpenAI --ask-key\nThe key stays in process memory; it is never saved.\nSee the Linux package README for custom ZAP launch commands.", "CALM Setup", 1);
+            JOptionPane.showMessageDialog((Component)((Object)this.panel), "Local classifier: ready without an API key.\nFor LLM / Hybrid, close ZAP and run the package launcher:\npython3 launch.py --provider Anthropic --ask-key\npython3 launch.py --provider OpenAI --ask-key\npython3 launch.py --provider Gemini --ask-key\nThe key stays in process memory; it is never saved.\nSee the Linux package README for custom ZAP launch commands.", "CALM Setup", 1);
             return;
         }
         Path setup = this.installRoot.resolve("CALM-Setup.exe");
@@ -532,7 +545,7 @@ extends ExtensionAdaptor {
         JTextArea notes = new JTextArea(3, 24);
         JTextArea controls = this.area();
         JTextArea qualityFlags = this.area();
-        JComboBox<String> providerChoice = new JComboBox<String>(new String[]{"OpenAI", "Anthropic"});
+        JComboBox<String> providerChoice = new JComboBox<String>(new String[]{"Anthropic", "OpenAI", "Gemini"});
         JSONObject latestHealth;
         JComboBox<String> mode = new JComboBox<String>(new String[]{"LLM", "Classifier", "Hybrid"});
         JComboBox<String> review = new JComboBox<String>(new String[]{"Agree with CALM", "Disagree", "Needs More Review"});
@@ -548,6 +561,7 @@ extends ExtensionAdaptor {
         Map<Integer, JSONObject> assessments = new HashMap<Integer, JSONObject>();
         JLabel engine = new JLabel("Engine: checking");
         JLabel verdict = new JLabel("Select a finding");
+        JLabel calmScore = new JLabel(" ");
         JLabel quality = new JLabel("Evidence quality: awaiting evidence");
         JLabel counts = new JLabel("No findings imported");
         JProgressBar confidence = new JProgressBar(0, 100);
@@ -648,7 +662,15 @@ extends ExtensionAdaptor {
             providerLabel.setLabelFor(this.providerChoice);
             engineRow.add(providerLabel);
             this.providerChoice.setSelectedItem(ExtensionCalm.this.provider);
-            this.providerChoice.setToolTipText("LLM provider used by the LLM and Hybrid modes.");
+            this.providerChoice.setToolTipText("LLM provider used by the LLM and Hybrid modes. Claude Opus 5.5 is the default; the CALM score for OpenAI and Gemini is experimental.");
+            this.providerChoice.setRenderer(new javax.swing.DefaultListCellRenderer(){
+
+                @Override
+                public Component getListCellRendererComponent(JList<?> l, Object value, int index, boolean selected, boolean focus) {
+                    String name = String.valueOf(value);
+                    return super.getListCellRendererComponent(l, name + (ExtensionCalm.experimentalProvider(name) ? " (experimental)" : ""), index, selected, focus);
+                }
+            });
             this.providerChoice.addActionListener(e -> this.selectProvider(String.valueOf(this.providerChoice.getSelectedItem())));
             engineRow.add(this.providerChoice);
             JPopupMenu setupMenu = new JPopupMenu();
@@ -830,6 +852,7 @@ extends ExtensionAdaptor {
                     this.assessments.clear();
                     this.filterFindings();
                     this.verdict.setText("Not analyzed in this mode");
+                    this.calmScore.setText(" ");
                     this.enabled();
                 });
             }
@@ -856,6 +879,9 @@ extends ExtensionAdaptor {
             right.add(this.heading("Assessment", true));
             this.verdict.setFont(this.verdict.getFont().deriveFont(1, 18.0f));
             right.add(this.verdict);
+            this.calmScore.setFont(this.calmScore.getFont().deriveFont(1, 14.0f));
+            this.calmScore.setToolTipText("CALM score: the LLM verdict run through a calibrated tree trained for that LLM. Low = likely false positive, high = likely real. * = experimental (OpenAI, Gemini).");
+            right.add(this.calmScore);
             right.add(Box.createVerticalStrut(4));
             this.confidence.setStringPainted(true);
             this.confidence.setString("Model certainty: not available");
@@ -1224,6 +1250,7 @@ extends ExtensionAdaptor {
             final JLabel url = new JLabel();
             final JLabel meta = new JLabel();
             final JLabel verdictTag = new JLabel();
+            final JLabel calmTag = new JLabel();
 
             FindingCell() {
                 super(new BorderLayout(8, 0));
@@ -1238,6 +1265,8 @@ extends ExtensionAdaptor {
                 metaRow.setOpaque(false);
                 metaRow.add(this.meta);
                 metaRow.add(this.verdictTag);
+                this.calmTag.setFont(this.meta.getFont().deriveFont(1));
+                metaRow.add(this.calmTag);
                 text.add(this.title);
                 text.add(this.url);
                 text.add(metaRow);
@@ -1268,7 +1297,11 @@ extends ExtensionAdaptor {
                     this.verdictTag.setText(v.equals("TRUE_POSITIVE") ? "Likely true positive" : (v.equals("FALSE_POSITIVE") ? "Likely false positive" : "Uncertain"));
                     this.verdictTag.setForeground(selected ? fg : CalmPanel.this.verdictColor(v));
                 }
-                this.setToolTipText(PlainText.tip(a.getName() + "  |  " + a.getUri() + "  |  " + (a.getAlertId() < 0 ? "From " + CalmPanel.this.importedName + ", row " + -a.getAlertId() : "Alert ID " + a.getAlertId())));
+                JSONObject score = assessment == null ? null : assessment.optJSONObject("calm_score");
+                String band = CalmPanel.calmBand(score);
+                this.calmTag.setText(band == null ? "" : "  |  CALM " + band + (score.optBoolean("experimental") ? "*" : ""));
+                this.calmTag.setForeground(selected || band == null ? fg : CalmPanel.this.bandColor(band));
+                this.setToolTipText(PlainText.tip(a.getName() + "  |  " + a.getUri() + "  |  " + (a.getAlertId() < 0 ? "From " + CalmPanel.this.importedName + ", row " + -a.getAlertId() : "Alert ID " + a.getAlertId()) + (band == null ? "" : "  |  " + CalmPanel.calmSummary(score))));
                 return this;
             }
 
@@ -1614,6 +1647,7 @@ extends ExtensionAdaptor {
                 if (selected != null && this.list.getSelectedValue() == null) {
                     this.current = null;
                     this.verdict.setText("Select a visible finding");
+                    this.calmScore.setText(" ");
                 }
             }
             finally {
@@ -1699,6 +1733,7 @@ extends ExtensionAdaptor {
                 this.notes.setText("");
                 this.review.setSelectedIndex(2);
                 this.verdict.setText("Not analyzed");
+                this.calmScore.setText(" ");
                 this.result.setText("Inspect the linked evidence, then select Analyze Finding.");
                 this.confidence.setValue(0);
                 this.confidence.setString("Model certainty: not available");
@@ -1937,6 +1972,7 @@ extends ExtensionAdaptor {
                 this.assessments.remove(job.live().getAlertId());
             }
             this.verdict.setText("Batch running");
+            this.calmScore.setText(" ");
             this.result.setText("Inspect the Batch Report when analysis finishes.");
             this.confidence.setValue(0);
             this.confidence.setString("Model certainty: not available");
@@ -2484,7 +2520,7 @@ extends ExtensionAdaptor {
             JSONObject snapshot = JSONObject.fromObject((Object)this.batchReport.toString());
             snapshot.put((Object)"totals", (Object)BatchReportState.totals(snapshot));
             final JSONArray rows = snapshot.getJSONArray("findings");
-            DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Reference", "Finding", "URL", "Status", "Verdict", "Risk"}, 0){
+            DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Reference", "Finding", "URL", "Status", "Verdict", "Risk", "CALM"}, 0){
 
                 @Override
                 public boolean isCellEditable(int row, int column) {
@@ -2494,7 +2530,7 @@ extends ExtensionAdaptor {
             for (Object item : rows) {
                 JSONObject row = (JSONObject)item;
                 JSONObject assessment = row.optJSONObject("assessment");
-                tableModel.addRow(new Object[]{row.optString("reference"), row.optString("name"), row.optString("url"), row.optString("status"), assessment == null ? "" : assessment.optString("verdict"), row.optInt("risk", 0)});
+                tableModel.addRow(new Object[]{row.optString("reference"), row.optString("name"), row.optString("url"), row.optString("status"), assessment == null ? "" : assessment.optString("verdict"), row.optInt("risk", 0), CalmPanel.calmBandLabel(assessment)});
             }
             JTable table = new JTable(tableModel);
             PlainTextTable.configure(table);
@@ -2626,6 +2662,37 @@ extends ExtensionAdaptor {
             JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(content), "CALM Batch Report - advisory only", -1);
         }
 
+        /** "low", "medium" or "high" when the engine scored this result with a CALM tree, else null. */
+        static String calmBand(JSONObject score) {
+            if (score == null || !"scored".equals(score.optString("status"))) {
+                return null;
+            }
+            String band = score.optString("band");
+            return band.equals("low") || band.equals("medium") || band.equals("high") ? band : null;
+        }
+
+        static String calmBandLabel(JSONObject assessment) {
+            JSONObject score = assessment == null ? null : assessment.optJSONObject("calm_score");
+            String band = CalmPanel.calmBand(score);
+            return band == null ? "" : band + (score.optBoolean("experimental") ? "*" : "");
+        }
+
+        static String calmSummary(JSONObject score) {
+            if (score == null) {
+                return "CALM score: not available for this mode.";
+            }
+            String band = CalmPanel.calmBand(score);
+            if (band == null) {
+                return "CALM score: none. " + score.optString("reason", "Not scored.");
+            }
+            String who = score.optString("display_name", score.optString("model"));
+            return "CALM score: " + band + " (P(real) " + Math.round(score.optDouble("p_true_positive", 0.0) * 100.0) + "%, " + who + " tree" + (score.optBoolean("experimental") ? ", experimental" : "") + "). Low = likely false positive, high = likely real. Advisory only.";
+        }
+
+        Color bandColor(String band) {
+            return this.verdictColor(band.equals("high") ? "TRUE_POSITIVE" : (band.equals("low") ? "FALSE_POSITIVE" : "UNCERTAIN"));
+        }
+
         Color verdictColor(String v) {
             boolean dark;
             Color bg = UIManager.getColor("Panel.background");
@@ -2637,7 +2704,7 @@ extends ExtensionAdaptor {
             JSONObject capability;
             JSONObject providers = this.latestHealth == null ? null : this.latestHealth.optJSONObject("providers");
             JSONObject jSONObject = capability = providers == null ? null : providers.optJSONObject(selected);
-            return capability == null ? (selected.equals("Anthropic") ? "claude-sonnet-5-5" : "gpt-4.1-2025-04-14") : capability.optString("model");
+            return capability == null ? ExtensionCalm.defaultModel(selected) : capability.optString("model");
         }
 
         void selectProvider(String selected) {
@@ -2653,6 +2720,7 @@ extends ExtensionAdaptor {
                 this.providerChoice.setSelectedItem(selected);
             }
             this.verdict.setText("Not analyzed");
+            this.calmScore.setText(" ");
             this.result.setText("Provider changed. Inspect evidence and analyze again.");
             this.confidence.setValue(0);
             this.confidence.setString("Model certainty: not available");
@@ -2709,6 +2777,10 @@ extends ExtensionAdaptor {
             this.verdict.setText((v = r.optString("verdict", "UNCERTAIN")).equals("TRUE_POSITIVE") ? "Likely true positive" : (v.equals("FALSE_POSITIVE") ? "Likely false positive" : "Uncertain"));
             Color c = this.verdictColor(v);
             this.verdict.setForeground(c);
+            JSONObject score = r.optJSONObject("calm_score");
+            String band = CalmPanel.calmBand(score);
+            this.calmScore.setText(band == null ? (score == null ? " " : "CALM score: none") : "CALM score: " + band + (score.optBoolean("experimental") ? " (experimental)" : ""));
+            this.calmScore.setForeground(band == null ? this.subtle() : this.bandColor(band));
             this.confidence.setForeground(c);
             boolean has = r.has("confidence") && !r.get("confidence").equals(JSONNull.getInstance());
             int n = has ? Math.max(0, Math.min(100, (int)Math.round(r.optDouble("confidence", 0.0) * 100.0))) : 0;
@@ -2722,6 +2794,9 @@ extends ExtensionAdaptor {
                 }
             }
             b.append("\n\nNext action\n").append(r.optString("recommended_next_action"));
+            if (score != null) {
+                b.append("\n\n").append(CalmPanel.calmSummary(score));
+            }
             this.result.setText(b.toString());
             this.result.setCaretPosition(0);
         }
@@ -2919,7 +2994,7 @@ extends ExtensionAdaptor {
             this.ep = new JTextField(ExtensionCalm.this.endpoint, 38);
             this.mo = new JTextField(ExtensionCalm.this.model, 30);
             this.tf = new JTextField(ExtensionCalm.this.tokenFile, 50);
-            this.pr = new JComboBox<String>(new String[]{"OpenAI", "Anthropic"});
+            this.pr = new JComboBox<String>(new String[]{"Anthropic", "OpenAI", "Gemini"});
             this.setName("CALM");
             this.setLayout(new GridLayout(0, 1, 6, 6));
             this.ep.setEditable(false);

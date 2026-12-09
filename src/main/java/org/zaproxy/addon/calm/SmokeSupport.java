@@ -121,7 +121,16 @@ final class SmokeSupport {
                             preview.put((Object)"confidence", verdict.equals("UNCERTAIN") ? JSONNull.getInstance() : Double.valueOf(verdict.equals("TRUE_POSITIVE") ? 0.91 : 0.73));
                             preview.put((Object)"explanation", (Object)"DISPLAY TEST ONLY \u2014 synthetic presentation preview; not an engine assessment or study result.");
                             preview.put((Object)"recommended_next_action", (Object)"Retain the alert and verify the underlying evidence manually.");
+                            JSONObject score = new JSONObject();
+                            score.put((Object)"status", (Object)(verdict.equals("UNCERTAIN") ? "no_tree_for_model" : "scored"));
+                            score.put((Object)"band", (Object)(verdict.equals("TRUE_POSITIVE") ? "high" : "low"));
+                            score.put((Object)"p_true_positive", (Object)Double.valueOf(verdict.equals("TRUE_POSITIVE") ? 0.93 : 0.04));
+                            score.put((Object)"display_name", (Object)"Claude Opus 5.5");
+                            score.put((Object)"experimental", (Object)Boolean.FALSE);
+                            score.put((Object)"reason", (Object)"DISPLAY TEST ONLY: no tree for this model.");
+                            preview.put((Object)"calm_score", (Object)score);
                             p.render(preview);
+                            checks.put((Object)("calm_score_label_" + verdict.toLowerCase()), (Object)(p.calmScore.getText().equals(verdict.equals("TRUE_POSITIVE") ? "CALM score: high" : (verdict.equals("FALSE_POSITIVE") ? "CALM score: low" : "CALM score: none")) ? 1 : 0));
                             Color color = p.verdict.getForeground();
                             if (verdict.equals("TRUE_POSITIVE")) {
                                 checks.put((Object)"tp_preview_red_and_91_percent", (Object)(color.getRed() > color.getBlue() && p.confidence.getValue() == 91 && p.verdict.getText().equals("Likely true positive") ? 1 : 0));
