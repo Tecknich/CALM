@@ -36,7 +36,10 @@ from phase2 import validate_groups  # noqa: E402
 from train_per_llm import weights as pipeline_weights  # noqa: E402
 
 LLMS = ['opus', 'gpt', 'gemini']
-CURATED = ['llm_signed', 'llm_uncertain', 'llm_no_answer', 'confidence_code', 'risk_code', 'evidence_in_response',
+# ZAP risk and confidence are left out: until features.code() (2026-12-09) they were read as -1 for every row, so
+# the trees never used them, and putting confidence in properly made the trees lean on it as a rule-type shortcut
+# (see weak_conf.py and research/out/weak-conf). Leaving them out reproduces the shipped trees exactly.
+CURATED = ['llm_signed', 'llm_uncertain', 'llm_no_answer', 'evidence_in_response',
            'attack_in_response', 'attack_in_request', 'attack_is_timing', 'trigger_missing', 'quality_ok']
 CURATED += ['class_' + c for c in F.CLASSES]
 MONOTONE = {'llm_signed': 1}
