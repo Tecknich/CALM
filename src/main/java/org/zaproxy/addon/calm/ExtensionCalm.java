@@ -3004,7 +3004,7 @@ extends ExtensionAdaptor {
             boolean custom = analyzer != null && analyzer.optBoolean("enabled") && ExtensionCalm.this.provider.equals("Anthropic");
             this.analyzerInfo.setText(custom ? "LLM uses your " + analyzer.optString("analyzer", "analyzer") + " (" + analyzer.optString("model") + ")" + (analyzer.optBoolean("web_fetch") ? ", which may fetch pages from the target site." : ".") : "");
             this.analyzerInfo.setVisible(custom);
-            this.status.setText("Provider: " + ExtensionCalm.this.provider + " | Credential " + (this.llm ? "configured" : "not configured") + " | Advisory Mode | Write-back disabled");
+            this.status.setText("Provider: " + ExtensionCalm.this.provider + " | Credential " + (this.llm ? "configured" : "not configured") + " | Advisory Mode | Write-back disabled" + (r.optBoolean("key_entry") ? "" : " | Engine is older than this add-on: open Setup > API Keys... or re-run install.py"));
         }
 
         void engineUnavailable() {
@@ -3277,9 +3277,10 @@ extends ExtensionAdaptor {
         }
 
         JPanel keysPanel() {
-            JPanel keys = new JPanel(new GridLayout(0, 1, 2, 2));
+            JPanel keys = new JPanel();
+            keys.setLayout(new BoxLayout(keys, BoxLayout.Y_AXIS));
             keys.setBorder(BorderFactory.createTitledBorder("API keys"));
-            keys.add(this.keyBackend);
+            keys.add(ExtensionCalm.leftLine(this.keyBackend));
             for (String provider : PROVIDERS) {
                 JPanel head = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
                 JLabel name = new JLabel(provider + (ExtensionCalm.experimentalProvider(provider) ? " *" : ""));
@@ -3288,8 +3289,10 @@ extends ExtensionAdaptor {
                 JLabel state = new JLabel("Checking...");
                 head.add(name);
                 head.add(state);
-                JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
-                JPasswordField field = new JPasswordField(28);
+                // Field and buttons on their own lines so nothing is cut off in a narrow Options dialog.
+                JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+                JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+                JPasswordField field = new JPasswordField(34);
                 field.setToolTipText("Paste the " + provider + " API key. It is masked, never logged, and cleared from this field once saved.");
                 field.putClientProperty("JPasswordField.cutCopyAllowed", Boolean.FALSE);
                 field.putClientProperty("FlatLaf.style", "showRevealButton: false");  // no on-screen reveal of a pasted key
@@ -3303,24 +3306,29 @@ extends ExtensionAdaptor {
                 forget.addActionListener(e -> this.forgetKey(provider));
                 row.add(Box.createHorizontalStrut(90));
                 row.add(field);
-                row.add(remember);
-                row.add(save);
-                row.add(test);
-                row.add(forget);
+                controls.add(Box.createHorizontalStrut(90));
+                controls.add(remember);
+                controls.add(save);
+                controls.add(test);
+                controls.add(forget);
                 this.keyField.put(provider, field);
                 this.keyRemember.put(provider, remember);
                 this.keyState.put(provider, state);
                 this.keyButtons.put(provider, List.of(save, test, forget));
-                keys.add(head);
-                keys.add(row);
+                keys.add(ExtensionCalm.leftLine(head));
+                keys.add(ExtensionCalm.leftLine(row));
+                keys.add(ExtensionCalm.leftLine(controls));
+                keys.add(Box.createVerticalStrut(6));
             }
-            keys.add(new JLabel("Keys set in the environment ZAP was started from take precedence. A program running as your OS user can still read a key while CALM uses it."));
+            keys.add(ExtensionCalm.leftLine(new JLabel("Save stores the key now; OK also stores any key still typed here.")));
+            keys.add(ExtensionCalm.leftLine(new JLabel("Keys set in the environment ZAP was started from take precedence.")));
+            keys.add(ExtensionCalm.leftLine(new JLabel("A program running as your OS user can still read a key while CALM uses it.")));
             return keys;
         }
 
         /** Blocking bridge call for the key routes; starts the engine if needed. Never called with a key in a log path. */
         JSONObject keyCall(String route, JSONObject body) throws Exception {
-            ExtensionCalm.this.ensureEngine();
+            ExtensionCalm.this.ensureKeyEngine();
             return ExtensionCalm.this.call(route, body);
         }
 
@@ -3453,6 +3461,47 @@ extends ExtensionAdaptor {
             });
         }
 
+        void submitOnOk(List<JSONObject> typed) {
+            ExtensionCalm.this.panel.status.setText("Saving API key...");
+            new SwingWorker<String, Void>(){
+
+                @Override
+                protected String doInBackground() throws Exception {
+                    ArrayList<String> done = new ArrayList<String>();
+                    for (JSONObject d : typed) {
+                        String provider = d.optString("provider");
+                        try {
+                            JSONObject r = Settings.this.keyCall("/keys/set", d);
+                            done.add(provider + " key saved (" + ExtensionCalm.describeKey(r.optJSONObject("status")) + ")");
+                        }
+                        catch (Exception failure) {
+                            done.add(provider + " key NOT saved: " + ExtensionCalm.safeMessage(failure));
+                        }
+                        finally {
+                            d.remove("key");
+                        }
+                    }
+                    return String.join(" | ", done);
+                }
+
+                @Override
+                protected void done() {
+                    String outcome;
+                    try {
+                        outcome = (String)this.get();
+                    }
+                    catch (Exception failure) {
+                        outcome = "API key not saved: " + ExtensionCalm.safeMessage(failure);
+                    }
+                    ExtensionCalm.this.panel.refresh();
+                    ExtensionCalm.this.panel.status.setText(outcome);
+                    if (outcome.contains("NOT saved") || outcome.startsWith("API key not saved")) {
+                        JOptionPane.showMessageDialog((Component)((Object)ExtensionCalm.this.panel), PlainText.msg(outcome), "CALM API keys", 2);
+                    }
+                }
+            }.execute();
+        }
+
         void forgetKey(String provider) {
             if (JOptionPane.showConfirmDialog((Component)((Object)this), "Remove the " + provider + " key from CALM and from the OS keyring?", "Forget API key", 2) != 0) {
                 return;
@@ -3521,13 +3570,80 @@ extends ExtensionAdaptor {
         }
 
         public void saveParam(Object o) {
-            // Keys are not options: they were sent to the engine by Save and are never part of ZAP's saved options.
+            // Keys are not options and never go into ZAP's saved options. A key still typed when OK is pressed is sent
+            // to the engine now (pressing OK without Save used to drop it silently).
+            ArrayList<JSONObject> typed = new ArrayList<JSONObject>();
+            for (String provider : PROVIDERS) {
+                if (this.keyField.get(provider).isEnabled() && this.keyField.get(provider).getPassword().length > 0) {
+                    typed.add(this.takeKey(provider));
+                }
+            }
             this.keyField.values().forEach(f -> f.setText(""));
+            if (!typed.isEmpty()) {
+                this.submitOnOk(typed);
+            }
             ExtensionCalm.this.endpoint = this.ep.getText();
             ExtensionCalm.this.model = this.mo.getText();
             ExtensionCalm.this.tokenFile = this.tf.getText();
             ExtensionCalm.this.panel.selectProvider(String.valueOf(this.pr.getSelectedItem()));
         }
+    }
+
+    static JPanel leftLine(Component c) {
+        JPanel line = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        line.add(c);
+        line.setAlignmentX(0.0f);
+        line.setMaximumSize(new Dimension(Integer.MAX_VALUE, line.getPreferredSize().height));
+        return line;
+    }
+
+    static final String STALE_ENGINE = "The CALM engine on this computer is older than this add-on and has no API key support. Close ZAP, run python3 install.py --zap-closed from the CALM folder again, then start ZAP.";
+
+    /**
+     * Starts the engine if needed and makes sure it is one that supports key entry. An engine left running from an
+     * earlier install (for example after ZAP was killed) keeps the port and answers with old code, so it is stopped
+     * and the installed engine started again. If that one is old too, the installed files need updating.
+     */
+    synchronized void ensureKeyEngine() throws Exception {
+        this.ensureEngine();
+        if (this.call("/health", null).optBoolean("key_entry")) {
+            return;
+        }
+        this.stopStaleEngine();
+        this.ensureEngine();
+        if (!this.call("/health", null).optBoolean("key_entry")) {
+            throw new Exception(STALE_ENGINE);
+        }
+    }
+
+    private void stopStaleEngine() throws Exception {
+        if (this.startedEngine != null && this.startedEngine.isAlive()) {
+            this.startedEngine.destroy();
+            this.startedEngine.waitFor(5L, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        Path pidFile = this.installRoot.resolve("data/runtime.pid");
+        try {
+            long pid = Long.parseLong(Files.readString(pidFile).trim());
+            java.util.Optional<ProcessHandle> handle = ProcessHandle.of(pid);
+            // Only a CALM engine (bridge.py) of this user is stopped, never an unrelated process that reused the PID.
+            if (handle.isPresent() && handle.get().info().commandLine().orElse("").contains("bridge.py")) {
+                handle.get().destroy();
+                handle.get().onExit().get(5L, java.util.concurrent.TimeUnit.SECONDS);
+            }
+        }
+        catch (Exception ignored) {
+            // no PID file or process already gone
+        }
+        for (int attempt = 0; attempt < 30; ++attempt) {
+            try (Socket socket = new Socket();){
+                socket.connect(new InetSocketAddress("127.0.0.1", this.enginePort), 100);
+            }
+            catch (IOException closed) {
+                return;
+            }
+            Thread.sleep(100L);
+        }
+        throw new Exception("An old CALM engine is still using port " + this.enginePort + ". Close ZAP, stop it (pkill -f calm/app/engine/bridge.py), run install.py again, then start ZAP.");
     }
 
     /** One line for a provider's key: where it is kept and its last 4 characters, never the key. */

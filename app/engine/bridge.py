@@ -95,7 +95,7 @@ def finding(d):
 def execute(path, d):
     if path == '/health':
         available=caps()
-        return {'contract':'calm-zap/1','claude_analyzer':UA.health(CONFIG),'engine':'CALM local engine 0.2.10','credential':available[DEFAULT_PROVIDER]['credential'], 'provider':DEFAULT_PROVIDER, 'model':available[DEFAULT_PROVIDER]['model'], 'providers':available, 'analysis_signature':hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+b'\0'+p.read_bytes() for p in sorted(ROOT.rglob('*')) if p.is_file() and (p.suffix=='.py' or p.name in ('engine.json','model.json','prompt.txt','fallback.json') or p.parent.name=='calm_trees'))).hexdigest(), 'classifier':'EXPLORATORY_ENGINEERING_ONLY; uncalibrated','no_llm_classifier':calm_fallback.describe(FALLBACK) if FALLBACK else {'model':'prototype','display_name':'Prototype classifier'},'calm_score':trees_health(),'advisory_only':True}
+        return {'contract':'calm-zap/1','claude_analyzer':UA.health(CONFIG),'engine':'CALM local engine 0.2.10','credential':available[DEFAULT_PROVIDER]['credential'], 'provider':DEFAULT_PROVIDER, 'model':available[DEFAULT_PROVIDER]['model'], 'providers':available, 'analysis_signature':hashlib.sha256(b''.join(p.relative_to(ROOT).as_posix().encode()+b'\0'+p.read_bytes() for p in sorted(ROOT.rglob('*')) if p.is_file() and (p.suffix=='.py' or p.name in ('engine.json','model.json','prompt.txt','fallback.json') or p.parent.name=='calm_trees'))).hexdigest(), 'classifier':'EXPLORATORY_ENGINEERING_ONLY; uncalibrated','no_llm_classifier':calm_fallback.describe(FALLBACK) if FALLBACK else {'model':'prototype','display_name':'Prototype classifier'},'calm_score':trees_health(),'key_entry':True,'advisory_only':True}
     if not isinstance(d,dict):raise ValueError('Expected JSON object')
     if path=='/provider/test':
         if d.get('confirm_external_call') is not True:raise ValueError('Explicit connection-test consent required')
@@ -245,7 +245,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(429,{'error':str(e),'error_code':'BUDGET_LIMIT'})
         except ProviderError as e:
             return self.send(503,{'error':str(e)})
-        except (AssertionError,ValueError,KeyError) as e:
+        except ValueError as e:
+            if str(e)=='Unsupported endpoint':return self.send(404,{'error':'Unknown endpoint'})
+            return self.send(400,{'error':'Invalid contract or provider output; no decision recorded'})
+        except (AssertionError,KeyError) as e:
             return self.send(400,{'error':str(e)[:180] if isinstance(e,AssertionError) else 'Invalid contract or provider output; no decision recorded'})
         except Exception:
             return self.send(503,{'error':'Engine/provider unavailable. Check protected credential, network and configured model; no retry was performed.'})
