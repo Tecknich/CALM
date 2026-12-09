@@ -725,19 +725,16 @@ extends ExtensionAdaptor {
             actionsRow.add(limitLabel);
             actionsRow.add(this.callLimit);
             actionsRow.add(Box.createHorizontalStrut(4));
+            // One menu: results first, then the finding tools that earn their place.
             JPopupMenu resultsMenu = new JPopupMenu();
-            resultsMenu.add(this.mirror(this.viewBatch, "Batch Report", "View, filter, review and export the latest batch results."));
-            resultsMenu.add(this.mirror(this.resumeBatch, "Resume Batch", "Continue the latest batch, reusing results that were already completed."));
-            resultsMenu.add(this.mirror(this.savedResults, "Saved Results...", "Browse the latest 50 saved batches."));
-            actionsRow.add(this.menuButton("Results", "Batch reports, resume and saved results", resultsMenu));
-            JPopupMenu toolsMenu = new JPopupMenu();
+            resultsMenu.add(this.mirror(this.viewBatch, "Batch Report...", "View, filter, review and export the latest batch results."));
+            resultsMenu.add(this.mirror(this.savedResults, "Saved Results...", "Open or resume one of the latest 50 saved batches."));
+            resultsMenu.addSeparator();
             this.relatedFindings.addActionListener(e -> this.showRelatedFindings());
-            toolsMenu.add(this.mirror(this.relatedFindings, "Related Findings...", "Group findings by rule, origin, method and parameter. Nothing is merged."));
-            toolsMenu.add(this.mirror(this.compareReports, "Compare Reports...", "Compare an older and a newer ZAP report offline."));
-            toolsMenu.add(this.mirror(this.openReview, "Open Review Handoff...", "Open a review handoff file exported by a teammate."));
-            toolsMenu.addSeparator();
-            toolsMenu.add(this.mirror(this.exportEvidence, "Export Evidence Bundle...", "Save the raw HTTP evidence for all current findings. May contain passwords or cookies; keep it private."));
-            actionsRow.add(this.menuButton("Tools", "Related findings, report comparison, review handoff and evidence export", toolsMenu));
+            resultsMenu.add(this.mirror(this.relatedFindings, "Related Findings...", "Group findings by rule, origin, method and parameter. Nothing is merged."));
+            resultsMenu.add(this.mirror(this.compareReports, "Compare Reports...", "Compare an older and a newer ZAP report offline."));
+            resultsMenu.add(this.mirror(this.exportEvidence, "Export Evidence Bundle...", "Save the raw HTTP evidence for all current findings. May contain passwords or cookies; keep it private."));
+            actionsRow.add(this.menuButton("Results", "Batch results, related findings, report comparison and evidence export", resultsMenu));
 
             JPanel engineRow = this.row();
             this.engine.addPropertyChangeListener("text", e -> this.styleEngine());
