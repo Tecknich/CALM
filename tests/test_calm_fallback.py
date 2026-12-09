@@ -112,5 +112,31 @@ class Route(unittest.TestCase):
         self.assertEqual(r['status'], 'EXPLORATORY_ENGINEERING_ONLY')
 
 
+class Hybrid(unittest.TestCase):
+    """With a CALM tree, /hybrid's verdict follows the tree's band and no no-LLM classifier votes."""
+    def run_hybrid(self, verdict, confidence):
+        import calm_llm
+        d = dict(REFLECTED, provider='Anthropic', model='claude-opus-5-5', analysis_route='/hybrid')
+        d['preview_receipt'] = bridge.execute('/preview', d)['preview_receipt']
+        text = json.dumps({'verdict': verdict, 'confidence': confidence, 'explanation': 'x', 'evidence': []})
+        answer = {'model': 'claude-opus-5-5', 'stop_reason': 'end_turn', 'content': [{'type': 'text', 'text': text}]}
+        original = calm_llm.transport
+        calm_llm.transport = lambda spec, request: answer
+        try:
+            return bridge.execute('/hybrid', d)
+        finally:
+            calm_llm.transport = original
+
+    def test_verdict_follows_tree(self):
+        for verdict in ('TRUE_POSITIVE', 'FALSE_POSITIVE'):
+            r = self.run_hybrid(verdict, 0.95)
+            self.assertEqual(r['calm_score']['llm'], 'opus')
+            self.assertEqual(r['verdict'], calm_fallback.VERDICT[r['calm_score']['band']])
+            self.assertIsNone(r['phase2'])
+            self.assertIsNone(r['classifier_sha256'])
+        self.assertEqual(self.run_hybrid('TRUE_POSITIVE', 0.95)['verdict'], 'TRUE_POSITIVE')
+        self.assertEqual(self.run_hybrid('FALSE_POSITIVE', 0.95)['verdict'], 'FALSE_POSITIVE')
+
+
 if __name__ == '__main__':
     unittest.main()

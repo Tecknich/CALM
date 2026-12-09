@@ -147,8 +147,10 @@ def execute(path, d):
     assert provider in available, 'Unsupported provider'
     model=d.get('model') or available[provider]['model']
     assert model==available[provider]['model'], 'Use the configured model shown in health for the selected provider'
-    p2=local_classify(f) if path in ['/classify','/hybrid'] else None
     p1=None;tree=trained(provider,model) if path in ['/analyze','/hybrid'] else None
+    # With a CALM tree, /hybrid is already LLM + ZAP features in one model, so its verdict follows the CALM score and no
+    # second classifier votes. Without one (untrained model, John's analyzer), the original agreement rule applies.
+    p2=local_classify(f) if path=='/classify' or (path=='/hybrid' and tree is None) else None
     if tree:
         if not (f.get('trigger') or {}).get('requestHeader'): p1=advisory(f,None)
         else:
@@ -181,7 +183,7 @@ def execute(path, d):
         if f['quality']!='reference_consistent': result['verdict']='UNCERTAIN'; result['explanation']='Evidence gate: '+result['explanation']
     elif path=='/analyze': result={**p1,'recommended_next_action':p1.get('next_action') or 'Human review required; retain alert and resolve evidence warnings.'}
     else:
-        verdict=hybrid(p1['verdict'],p2['verdict'],f['quality'])
+        verdict=hybrid(p1['verdict'],p2['verdict'],f['quality']) if p2 else 'UNCERTAIN'  # with a tree: set from the CALM score below
         result={'verdict':verdict,'confidence':None,'explanation':'Exploratory hybrid requires evidence consistency and agreement. No calibrated hybrid confidence.','evidence':p1.get('evidence',[]),'phase1':p1,'phase2':p2,'recommended_next_action':'Retain alert for human review.'}
     result={'confidence':None,'evidence':[],**common,**result,'mode':path[1:],'provider':provider if p1 else None,'model':model if p1 else None,'classifier_sha256':local_classifier_sha256() if p2 else None}
     if p1 is not None:
@@ -190,6 +192,11 @@ def execute(path, d):
             result['calm_score']={'status':'not_comparable','reason':'Evidence fields were omitted from the request, so the tree does not apply.'}
         else:
             result['calm_score']=calm_score.score(TREES,f,p1 if answered else None,p1.get('actual_model') or model,same_prompt=tree is not None)
+    if path=='/hybrid' and tree is not None:
+        sc=result.get('calm_score') or {}
+        scored=sc.get('status')=='scored'
+        result['verdict']=calm_fallback.VERDICT[sc['band']] if scored else 'UNCERTAIN'
+        result['explanation']=('Hybrid verdict follows the CALM score of the %s tree (LLM verdict plus ZAP evidence features): %s.'%(sc.get('display_name'),sc['band']) if scored else 'No CALM score for this alert ('+str(sc.get('reason') or sc.get('status'))+'); retain for review.')
     if common.get('outbound_input_modified'):
         result['verdict']='UNCERTAIN';result['confidence']=None
         result['explanation']='User omitted outbound evidence fields; retain for review. '+result.get('explanation','')

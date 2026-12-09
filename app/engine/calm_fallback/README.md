@@ -1,6 +1,6 @@
 # No-LLM fallback: the 528-row model
 
-CALM uses this model when no LLM is involved: the `/classify` route (Local Analysis), and the classifier half of `/hybrid`. It replaces the prototype classifier (`prototype/data/model.json`), which is still in the package, unchanged. To go back to it, set `"no_llm_model": "prototype"` in `engine.json`.
+CALM uses this model when no LLM is involved: the `/classify` route (Local Analysis). `/hybrid` uses it only for an LLM without a CALM tree, as the second vote in the original agreement rule. With a tree, the hybrid verdict follows the tree's CALM score. It replaces the prototype classifier (`prototype/data/model.json`), which is still in the package, unchanged. To go back to it, set `"no_llm_model": "prototype"` in `engine.json`.
 
 ## What it is
 
