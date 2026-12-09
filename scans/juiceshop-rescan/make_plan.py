@@ -36,7 +36,10 @@ BODY = [('POST', '/rest/user/login', {'email': 'calm@example.com', 'password': '
         ('POST', '/profile/image/url', 'imageUrl=http%3A%2F%2Fjuiceshop%3A3000%2Fassets%2Fpublic%2Fimages%2Fuploads%2Fdefault.svg', F),
         ('POST', '/profile', 'username=calm', F)]
 EXCLUDE = ['.*/api/Challenges.*', '.*score-board.*', '.*/socket.io/.*', '.*/rest/user/change-password.*',
-           '.*/rest/user/erasure-request.*', '.*/rest/user/reset-password.*', '.*/dataerasure.*', '.*/rest/2fa/(setup|disable).*']
+           '.*/rest/user/erasure-request.*', '.*/rest/user/reset-password.*', '.*/dataerasure.*', '.*/rest/2fa/(setup|disable).*',
+           # Recursive spider junk (relative asset links resolved under SPA fallback routes, and file paths from stack traces)
+           '^http://juiceshop:3000/assets/(.*/)?assets/.*', '^http://juiceshop:3000/(profile|b2b|support)/(.*/)?assets/.*',
+           '^http://juiceshop:3000/juice-shop/.*']
 q = json.dumps
 L = ['env:', '  contexts:', '    - name: "juiceshop"', '      urls: ["%s/"]' % B, '      includePaths: ["%s.*"]' % B,
      '      excludePaths: [%s]' % ', '.join(q(x) for x in EXCLUDE),
@@ -57,7 +60,7 @@ L += ['  - type: spider', '    parameters: {context: "juiceshop", maxDuration: 1
       '  - type: spiderAjax', '    parameters: {context: "juiceshop", maxDuration: 8, browserId: firefox-headless, numberOfBrowsers: 2}',
       '  - type: passiveScan-wait', '    parameters: {maxDuration: 10}',
       '  - type: activeScan',
-      '    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 20, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}',
+      '    parameters: {context: "juiceshop", maxScanDurationInMins: 240, maxRuleDurationInMins: 40, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}',
       '    policyDefinition:', '      defaultStrength: high', '      defaultThreshold: low',
       '  - type: passiveScan-wait', '    parameters: {maxDuration: 10}',
       '  - type: report', '    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts}',

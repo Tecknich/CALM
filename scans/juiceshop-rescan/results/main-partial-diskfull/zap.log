@@ -1,0 +1,501 @@
+Found Java version 17.0.21.1
+Available memory: 31278 MB
+Using JVM args: -Xmx2048m
+178 [main] INFO  org.parosproxy.paros.Constant - Copying default configuration to /home/zap/.ZAP/config.xml
+224 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/session
+224 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/dirbuster
+224 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/fuzzers
+224 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/plugin
+Dec 09, 2026 3:09:23 AM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Job replacer set deleteAllRules = true
+Job replacer set description = calm-auth
+Job replacer set matchType = req_header
+Job replacer set matchString = Authorization
+Job replacer set matchRegex = false
+Job replacer set replacementString = Bearer [session value removed]
+Job replacer set tokenProcessing = false
+Job replacer set description = calm-cookie
+Job replacer set matchType = req_header
+Job replacer set matchString = Cookie
+Job replacer set matchRegex = false
+Job replacer set replacementString = token=[session value removed]
+Job replacer set tokenProcessing = false
+Job requestor set url = http://juiceshop:3000/rest/products/search?q=apple
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/whoami
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/basket/6
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/BasketItems
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Products
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Products/1
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/products/1/reviews
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Feedbacks
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/captcha
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Quantitys
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Deliverys
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Deliverys/1
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Addresss
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Cards
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Recycles
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/SecurityQuestions
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Complaints
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/security-question?email=calm@example.com
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/languages
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/memories
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/order-history
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/wallet/balance
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/admin/application-version
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/admin/application-configuration
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/country-mapping
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/saveLoginIp
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/repeat-notification?challenge=Score%20Board
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/continue-code
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/chatbot/status
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/image-captcha
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/2fa/status
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/authentication-details
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/deluxe-membership
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/track-order/5267-f73dcd000abcc353
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/redirect?to=https://github.com/juice-shop/juice-shop
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/ftp
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/ftp/legal.md
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/promotion
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/video
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/snippets
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/snippets/loginAdminChallenge
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/profile
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/metrics
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/support/logs
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/encryptionkeys
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api-docs
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/robots.txt
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/.well-known/security.txt
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/products/1/reviews
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Users/26
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/assets/public/images/uploads/default.svg
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/data-export
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/login
+Job requestor set method = POST
+Job requestor set data = {"email": "calm@example.com", "password": "CalmScan#2026"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Users
+Job requestor set method = POST
+Job requestor set data = {"email": "calm2@example.com", "password": "CalmScan#2026", "passwordRepeat": "CalmScan#2026", "securityQuestion": {"id": 1, "question": "Your eldest siblings middle name?"}, "securityAnswer": "calm"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/BasketItems
+Job requestor set method = POST
+Job requestor set data = {"ProductId": 1, "BasketId": "6", "quantity": 1}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/products/1/reviews
+Job requestor set method = PUT
+Job requestor set data = {"message": "Tasty", "author": "calm@example.com"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/products/reviews
+Job requestor set method = PATCH
+Job requestor set data = {"id": "none", "message": "Tasty"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/products/reviews
+Job requestor set method = POST
+Job requestor set data = {"id": "none"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Complaints
+Job requestor set method = POST
+Job requestor set data = {"UserId": "26", "message": "Late delivery"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Addresss
+Job requestor set method = POST
+Job requestor set data = {"country": "US", "fullName": "Calm Scan", "mobileNum": 5551234567, "zipCode": "21218", "streetAddress": "1 Main St", "city": "Baltimore", "state": "MD"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Cards
+Job requestor set method = POST
+Job requestor set data = {"fullName": "Calm Scan", "cardNum": 4111111111111111, "expMonth": "1", "expYear": "2090"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/chatbot/respond
+Job requestor set method = POST
+Job requestor set data = {"action": "query", "query": "hello"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/user/data-export
+Job requestor set method = POST
+Job requestor set data = {"format": "1"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/b2b/v2/orders
+Job requestor set method = POST
+Job requestor set data = {"cid": "calm", "orderLinesData": "[]"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/memories
+Job requestor set method = POST
+Job requestor set url = http://juiceshop:3000/profile/image/url
+Job requestor set method = POST
+Job requestor set data = imageUrl=http%3A%2F%2Fjuiceshop%3A3000%2Fassets%2Fpublic%2Fimages%2Fuploads%2Fdefault.svg
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job requestor set url = http://juiceshop:3000/profile
+Job requestor set method = POST
+Job requestor set data = username=calm
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job spider set context = juiceshop
+Job spider set maxDuration = 10
+Job spider set maxDepth = 10
+Job spider set maxChildren = 0
+Job spider set postForm = true
+Job spiderAjax set context = juiceshop
+Job spiderAjax set maxDuration = 8
+Job spiderAjax set browserId = firefox-headless
+Job spiderAjax set numberOfBrowsers = 2
+Job passiveScan-wait set maxDuration = 10
+Job activeScan set context = juiceshop
+Job activeScan set maxScanDurationInMins = 240
+Job activeScan set maxRuleDurationInMins = 40
+Job activeScan set threadPerHost = 1
+Job activeScan set delayInMs = 8
+Job activeScan set handleAntiCSRFTokens = true
+Job activeScan set scanHeadersAllRequests = false
+Job activeScan set defaultStrength = high
+Job activeScan set defaultThreshold = low
+Job passiveScan-wait set maxDuration = 10
+Job report set template = traditional-json-plus
+Job report set reportDir = /out
+Job report set reportFile = alerts
+Job report set template = traditional-json
+Job report set reportDir = /out
+Job report set reportFile = alerts-plain
+Job replacer set deleteAllRules = true
+Job replacer started
+Existing Replace rules deleted
+Job replacer finished, time taken: 00:00:00
+Job requestor started
+Job requestor requesting URL http://juiceshop:3000/rest/products/search?q=apple
+Job requestor requesting URL http://juiceshop:3000/rest/user/whoami
+Job requestor requesting URL http://juiceshop:3000/rest/basket/6
+Job requestor requesting URL http://juiceshop:3000/api/BasketItems
+Job requestor requesting URL http://juiceshop:3000/api/Products
+Job requestor requesting URL http://juiceshop:3000/api/Products/1
+Job requestor requesting URL http://juiceshop:3000/rest/products/1/reviews
+Job requestor requesting URL http://juiceshop:3000/api/Feedbacks
+Job requestor requesting URL http://juiceshop:3000/rest/captcha
+Job requestor requesting URL http://juiceshop:3000/api/Quantitys
+Job requestor requesting URL http://juiceshop:3000/api/Deliverys
+Job requestor requesting URL http://juiceshop:3000/api/Deliverys/1
+Job requestor requesting URL http://juiceshop:3000/api/Addresss
+Job requestor requesting URL http://juiceshop:3000/api/Cards
+Job requestor requesting URL http://juiceshop:3000/api/Recycles
+Job requestor requesting URL http://juiceshop:3000/api/SecurityQuestions
+Job requestor requesting URL http://juiceshop:3000/api/Complaints
+Job requestor requesting URL http://juiceshop:3000/rest/user/security-question?email=calm@example.com
+Job requestor requesting URL http://juiceshop:3000/rest/languages
+Job requestor requesting URL http://juiceshop:3000/rest/memories
+Job requestor requesting URL http://juiceshop:3000/rest/order-history
+Job requestor requesting URL http://juiceshop:3000/rest/wallet/balance
+Job requestor requesting URL http://juiceshop:3000/rest/admin/application-version
+Job requestor requesting URL http://juiceshop:3000/rest/admin/application-configuration
+Job requestor requesting URL http://juiceshop:3000/rest/country-mapping
+Job requestor requesting URL http://juiceshop:3000/rest/saveLoginIp
+Job requestor requesting URL http://juiceshop:3000/rest/repeat-notification?challenge=Score%20Board
+Job requestor requesting URL http://juiceshop:3000/rest/continue-code
+Job requestor requesting URL http://juiceshop:3000/rest/chatbot/status
+Job requestor requesting URL http://juiceshop:3000/rest/image-captcha
+Job requestor requesting URL http://juiceshop:3000/rest/2fa/status
+Job requestor requesting URL http://juiceshop:3000/rest/user/authentication-details
+Job requestor requesting URL http://juiceshop:3000/rest/deluxe-membership
+Job requestor requesting URL http://juiceshop:3000/rest/track-order/5267-f73dcd000abcc353
+Job requestor requesting URL http://juiceshop:3000/redirect?to=https://github.com/juice-shop/juice-shop
+Job requestor requesting URL http://juiceshop:3000/ftp
+Job requestor requesting URL http://juiceshop:3000/ftp/legal.md
+Job requestor requesting URL http://juiceshop:3000/promotion
+Job requestor requesting URL http://juiceshop:3000/video
+Job requestor requesting URL http://juiceshop:3000/snippets
+Job requestor requesting URL http://juiceshop:3000/snippets/loginAdminChallenge
+Job requestor requesting URL http://juiceshop:3000/profile
+Job requestor requesting URL http://juiceshop:3000/metrics
+Job requestor requesting URL http://juiceshop:3000/support/logs
+Job requestor requesting URL http://juiceshop:3000/encryptionkeys
+Job requestor requesting URL http://juiceshop:3000/api-docs
+Job requestor requesting URL http://juiceshop:3000/robots.txt
+Job requestor requesting URL http://juiceshop:3000/.well-known/security.txt
+Job requestor requesting URL http://juiceshop:3000/rest/products/1/reviews
+Job requestor requesting URL http://juiceshop:3000/api/Users/26
+Job requestor requesting URL http://juiceshop:3000/assets/public/images/uploads/default.svg
+Job requestor requesting URL http://juiceshop:3000/rest/user/data-export
+Job requestor requesting URL http://juiceshop:3000/rest/user/login
+Job requestor requesting URL http://juiceshop:3000/api/Users
+Job requestor requesting URL http://juiceshop:3000/api/BasketItems
+Job requestor requesting URL http://juiceshop:3000/rest/products/1/reviews
+Job requestor requesting URL http://juiceshop:3000/rest/products/reviews
+Job requestor requesting URL http://juiceshop:3000/rest/products/reviews
+Job requestor requesting URL http://juiceshop:3000/api/Complaints
+Job requestor requesting URL http://juiceshop:3000/api/Addresss
+Job requestor requesting URL http://juiceshop:3000/api/Cards
+Job requestor requesting URL http://juiceshop:3000/rest/chatbot/respond
+Job requestor requesting URL http://juiceshop:3000/rest/user/data-export
+Job requestor requesting URL http://juiceshop:3000/b2b/v2/orders
+Job requestor requesting URL http://juiceshop:3000/rest/memories
+Job requestor requesting URL http://juiceshop:3000/profile/image/url
+Job requestor requesting URL http://juiceshop:3000/profile
+Job requestor finished, time taken: 00:00:18
+Job spider started
+Job spider requesting URL http://juiceshop:3000/
+Job spider found 389 URLs
+Job spider finished, time taken: 00:00:24
+Job spiderAjax started
+Job spiderAjax found 270 URLs
+Job spiderAjax finished, time taken: 00:00:29
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:00
+Job activeScan started
+Job activeScan set default strength to HIGH
+Job activeScan set default threshold to LOW
+2026-12-09T03:44:45.483166795Z ZAP-ActiveScanner-0 ERROR Unable to write to stream /home/zap/.ZAP//zap.log for appender RollingFile
+org.apache.logging.log4j.core.appender.AppenderLoggingException: Error writing to stream /home/zap/.ZAP//zap.log
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:265)
+	at org.apache.logging.log4j.core.appender.FileManager.writeToDestination(FileManager.java:351)
+	at org.apache.logging.log4j.core.appender.rolling.RollingFileManager.writeToDestination(RollingFileManager.java:422)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flushBuffer(OutputStreamManager.java:296)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flush(OutputStreamManager.java:307)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.directEncodeEvent(AbstractOutputStreamAppender.java:229)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.tryAppend(AbstractOutputStreamAppender.java:220)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.append(AbstractOutputStreamAppender.java:211)
+	at org.apache.logging.log4j.core.appender.RollingFileAppender.append(RollingFileAppender.java:481)
+	at org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+	at org.apache.logging.log4j.core.config.LoggerConfig.callAppenders(LoggerConfig.java:807)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:765)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.logParent(LoggerConfig.java:798)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:767)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:685)
+	at org.apache.logging.log4j.core.config.AwaitCompletionReliabilityStrategy.log(AwaitCompletionReliabilityStrategy.java:92)
+	at org.apache.logging.log4j.core.Logger.log(Logger.java:187)
+	at org.apache.logging.log4j.spi.AbstractLogger.tryLogMessage(AbstractLogger.java:2970)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageTrackRecursion(AbstractLogger.java:2922)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageSafely(AbstractLogger.java:2904)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessage(AbstractLogger.java:2648)
+	at org.apache.logging.log4j.spi.AbstractLogger.logIfEnabled(AbstractLogger.java:2587)
+	at org.apache.logging.log4j.spi.AbstractLogger.warn(AbstractLogger.java:3543)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.setSinkForSource(SourceSinkUtils.java:133)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.testForSink(SourceSinkUtils.java:100)
+	at org.zaproxy.zap.extension.ascanrules.PersistentXssSpiderScanRule.scan(PersistentXssSpiderScanRule.java:105)
+	at org.parosproxy.paros.core.scanner.AbstractPlugin.run(AbstractPlugin.java:402)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.io.IOException: No space left on device
+	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+	at java.base/java.io.FileOutputStream.write(FileOutputStream.java:349)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:263)
+	... 32 more
+
+2026-12-09T03:44:45.485929791Z ZAP-ActiveScanner-0 ERROR An exception occurred processing Appender RollingFile
+org.apache.logging.log4j.core.appender.AppenderLoggingException: Error writing to stream /home/zap/.ZAP//zap.log
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:265)
+	at org.apache.logging.log4j.core.appender.FileManager.writeToDestination(FileManager.java:351)
+	at org.apache.logging.log4j.core.appender.rolling.RollingFileManager.writeToDestination(RollingFileManager.java:422)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flushBuffer(OutputStreamManager.java:296)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flush(OutputStreamManager.java:307)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.directEncodeEvent(AbstractOutputStreamAppender.java:229)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.tryAppend(AbstractOutputStreamAppender.java:220)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.append(AbstractOutputStreamAppender.java:211)
+	at org.apache.logging.log4j.core.appender.RollingFileAppender.append(RollingFileAppender.java:481)
+	at org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+	at org.apache.logging.log4j.core.config.LoggerConfig.callAppenders(LoggerConfig.java:807)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:765)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.logParent(LoggerConfig.java:798)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:767)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:685)
+	at org.apache.logging.log4j.core.config.AwaitCompletionReliabilityStrategy.log(AwaitCompletionReliabilityStrategy.java:92)
+	at org.apache.logging.log4j.core.Logger.log(Logger.java:187)
+	at org.apache.logging.log4j.spi.AbstractLogger.tryLogMessage(AbstractLogger.java:2970)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageTrackRecursion(AbstractLogger.java:2922)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageSafely(AbstractLogger.java:2904)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessage(AbstractLogger.java:2648)
+	at org.apache.logging.log4j.spi.AbstractLogger.logIfEnabled(AbstractLogger.java:2587)
+	at org.apache.logging.log4j.spi.AbstractLogger.warn(AbstractLogger.java:3543)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.setSinkForSource(SourceSinkUtils.java:133)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.testForSink(SourceSinkUtils.java:100)
+	at org.zaproxy.zap.extension.ascanrules.PersistentXssSpiderScanRule.scan(PersistentXssSpiderScanRule.java:105)
+	at org.parosproxy.paros.core.scanner.AbstractPlugin.run(AbstractPlugin.java:402)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.io.IOException: No space left on device
+	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+	at java.base/java.io.FileOutputStream.write(FileOutputStream.java:349)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:263)
+	... 32 more
+
+2026-12-09T03:44:45.586948262Z ZAP-ActiveScanner-0 ERROR Unable to write to stream /home/zap/.ZAP//zap.log for appender RollingFile
+org.apache.logging.log4j.core.appender.AppenderLoggingException: Error writing to stream /home/zap/.ZAP//zap.log
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:265)
+	at org.apache.logging.log4j.core.appender.FileManager.writeToDestination(FileManager.java:351)
+	at org.apache.logging.log4j.core.appender.rolling.RollingFileManager.writeToDestination(RollingFileManager.java:422)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flushBuffer(OutputStreamManager.java:296)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flush(OutputStreamManager.java:307)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.directEncodeEvent(AbstractOutputStreamAppender.java:229)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.tryAppend(AbstractOutputStreamAppender.java:220)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.append(AbstractOutputStreamAppender.java:211)
+	at org.apache.logging.log4j.core.appender.RollingFileAppender.append(RollingFileAppender.java:481)
+	at org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+	at org.apache.logging.log4j.core.config.LoggerConfig.callAppenders(LoggerConfig.java:807)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:765)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.logParent(LoggerConfig.java:798)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:767)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:685)
+	at org.apache.logging.log4j.core.config.AwaitCompletionReliabilityStrategy.log(AwaitCompletionReliabilityStrategy.java:92)
+	at org.apache.logging.log4j.core.Logger.log(Logger.java:187)
+	at org.apache.logging.log4j.spi.AbstractLogger.tryLogMessage(AbstractLogger.java:2970)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageTrackRecursion(AbstractLogger.java:2922)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageSafely(AbstractLogger.java:2904)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessage(AbstractLogger.java:2648)
+	at org.apache.logging.log4j.spi.AbstractLogger.logIfEnabled(AbstractLogger.java:2587)
+	at org.apache.logging.log4j.spi.AbstractLogger.warn(AbstractLogger.java:3543)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.setSinkForSource(SourceSinkUtils.java:133)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.testForSink(SourceSinkUtils.java:100)
+	at org.zaproxy.zap.extension.ascanrules.PersistentXssSpiderScanRule.scan(PersistentXssSpiderScanRule.java:105)
+	at org.parosproxy.paros.core.scanner.AbstractPlugin.run(AbstractPlugin.java:402)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.io.IOException: No space left on device
+	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+	at java.base/java.io.FileOutputStream.write(FileOutputStream.java:349)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:263)
+	... 32 more
+
+2026-12-09T03:44:45.587089995Z ZAP-ActiveScanner-0 ERROR An exception occurred processing Appender RollingFile
+org.apache.logging.log4j.core.appender.AppenderLoggingException: Error writing to stream /home/zap/.ZAP//zap.log
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:265)
+	at org.apache.logging.log4j.core.appender.FileManager.writeToDestination(FileManager.java:351)
+	at org.apache.logging.log4j.core.appender.rolling.RollingFileManager.writeToDestination(RollingFileManager.java:422)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flushBuffer(OutputStreamManager.java:296)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flush(OutputStreamManager.java:307)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.directEncodeEvent(AbstractOutputStreamAppender.java:229)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.tryAppend(AbstractOutputStreamAppender.java:220)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.append(AbstractOutputStreamAppender.java:211)
+	at org.apache.logging.log4j.core.appender.RollingFileAppender.append(RollingFileAppender.java:481)
+	at org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+	at org.apache.logging.log4j.core.config.LoggerConfig.callAppenders(LoggerConfig.java:807)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:765)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.logParent(LoggerConfig.java:798)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:767)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:685)
+	at org.apache.logging.log4j.core.config.AwaitCompletionReliabilityStrategy.log(AwaitCompletionReliabilityStrategy.java:92)
+	at org.apache.logging.log4j.core.Logger.log(Logger.java:187)
+	at org.apache.logging.log4j.spi.AbstractLogger.tryLogMessage(AbstractLogger.java:2970)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageTrackRecursion(AbstractLogger.java:2922)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageSafely(AbstractLogger.java:2904)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessage(AbstractLogger.java:2648)
+	at org.apache.logging.log4j.spi.AbstractLogger.logIfEnabled(AbstractLogger.java:2587)
+	at org.apache.logging.log4j.spi.AbstractLogger.warn(AbstractLogger.java:3543)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.setSinkForSource(SourceSinkUtils.java:133)
+	at org.zaproxy.addon.commonlib.SourceSinkUtils.testForSink(SourceSinkUtils.java:100)
+	at org.zaproxy.zap.extension.ascanrules.PersistentXssSpiderScanRule.scan(PersistentXssSpiderScanRule.java:105)
+	at org.parosproxy.paros.core.scanner.AbstractPlugin.run(AbstractPlugin.java:402)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.io.IOException: No space left on device
+	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+	at java.base/java.io.FileOutputStream.write(FileOutputStream.java:349)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:263)
+	... 32 more
+
+2026-12-09T03:50:13.608325137Z ZAP-Scanner-0 ERROR Unable to write to stream /home/zap/.ZAP//zap.log for appender RollingFile
+org.apache.logging.log4j.core.appender.AppenderLoggingException: Error writing to stream /home/zap/.ZAP//zap.log
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:265)
+	at org.apache.logging.log4j.core.appender.FileManager.writeToDestination(FileManager.java:351)
+	at org.apache.logging.log4j.core.appender.rolling.RollingFileManager.writeToDestination(RollingFileManager.java:422)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flushBuffer(OutputStreamManager.java:296)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.flush(OutputStreamManager.java:307)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.directEncodeEvent(AbstractOutputStreamAppender.java:229)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.tryAppend(AbstractOutputStreamAppender.java:220)
+	at org.apache.logging.log4j.core.appender.AbstractOutputStreamAppender.append(AbstractOutputStreamAppender.java:211)
+	at org.apache.logging.log4j.core.appender.RollingFileAppender.append(RollingFileAppender.java:481)
+	at org.apache.logging.log4j.core.config.AppenderControl.tryCallAppender(AppenderControl.java:160)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender0(AppenderControl.java:133)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppenderPreventRecursion(AppenderControl.java:124)
+	at org.apache.logging.log4j.core.config.AppenderControl.callAppender(AppenderControl.java:88)
+	at org.apache.logging.log4j.core.config.LoggerConfig.callAppenders(LoggerConfig.java:807)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:765)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.logParent(LoggerConfig.java:798)
+	at org.apache.logging.log4j.core.config.LoggerConfig.processLogEvent(LoggerConfig.java:767)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:741)
+	at org.apache.logging.log4j.core.config.LoggerConfig.log(LoggerConfig.java:685)
+	at org.apache.logging.log4j.core.config.AwaitCompletionReliabilityStrategy.log(AwaitCompletionReliabilityStrategy.java:92)
+	at org.apache.logging.log4j.core.Logger.log(Logger.java:187)
+	at org.apache.logging.log4j.spi.AbstractLogger.tryLogMessage(AbstractLogger.java:2970)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageTrackRecursion(AbstractLogger.java:2922)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessageSafely(AbstractLogger.java:2904)
+	at org.apache.logging.log4j.spi.AbstractLogger.logMessage(AbstractLogger.java:2713)
+	at org.apache.logging.log4j.spi.AbstractLogger.logIfEnabled(AbstractLogger.java:2464)
+	at org.apache.logging.log4j.spi.AbstractLogger.warn(AbstractLogger.java:3732)
+	at org.parosproxy.paros.core.scanner.HostProcess.obtainResponse(HostProcess.java:711)
+	at org.parosproxy.paros.core.scanner.HostProcess.scanMessage(HostProcess.java:647)
+	at org.parosproxy.paros.core.scanner.HostProcess.processPlugin(HostProcess.java:526)
+	at org.parosproxy.paros.core.scanner.HostProcess.run(HostProcess.java:403)
+	at java.base/java.lang.Thread.run(Thread.java:840)
+Caused by: java.io.IOException: No space left on device
+	at java.base/java.io.FileOutputStream.writeBytes(Native Method)
+	at java.base/java.io.FileOutputStream.write(FileOutputStream.java:349)
+	at org.apache.logging.log4j.core.appender.OutputStreamManager.writeToDestination(OutputStreamManager.java:263)
+	... 32 more
+

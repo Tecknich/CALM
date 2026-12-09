@@ -3,7 +3,7 @@ env:
     - name: "juiceshop"
       urls: ["http://juiceshop:3000/"]
       includePaths: ["http://juiceshop:3000.*"]
-      excludePaths: [".*/api/Challenges.*", ".*score-board.*", ".*/socket.io/.*", ".*/rest/user/change-password.*", ".*/rest/user/erasure-request.*", ".*/rest/user/reset-password.*", ".*/dataerasure.*", ".*/rest/2fa/(setup|disable).*"]
+      excludePaths: [".*/api/Challenges.*", ".*score-board.*", ".*/socket.io/.*", ".*/rest/user/change-password.*", ".*/rest/user/erasure-request.*", ".*/rest/user/reset-password.*", ".*/dataerasure.*", ".*/rest/2fa/(setup|disable).*", "^http://juiceshop:3000/assets/(.*/)?assets/.*", "^http://juiceshop:3000/(profile|b2b|support)/(.*/)?assets/.*", "^http://juiceshop:3000/juice-shop/.*"]
   parameters: {failOnError: false, failOnWarning: false, progressToStdout: true}
 jobs:
   - type: replacer
@@ -87,7 +87,7 @@ jobs:
   - type: passiveScan-wait
     parameters: {maxDuration: 10}
   - type: activeScan
-    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 20, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
+    parameters: {context: "juiceshop", maxScanDurationInMins: 240, maxRuleDurationInMins: 40, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
     policyDefinition:
       defaultStrength: high
       defaultThreshold: low
