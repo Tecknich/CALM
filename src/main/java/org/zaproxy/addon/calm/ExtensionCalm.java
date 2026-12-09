@@ -643,7 +643,6 @@ extends ExtensionAdaptor {
         JTextArea nextEvidence = this.area();
         JButton relatedFindings = new JButton("Related Findings");
         JButton readiness = new JButton("Readiness");
-        boolean readinessShown = false;
         boolean preparingPreview = false;
         volatile boolean previewStop = false;
         JButton stopPreview = new JButton("Cancel Preview");
@@ -744,18 +743,12 @@ extends ExtensionAdaptor {
             engineRow.add(this.providerChoice);
             JPopupMenu setupMenu = new JPopupMenu();
             this.readiness.addActionListener(e -> this.showReadiness());
-            setupMenu.add(this.mirror(this.readiness, "Readiness Checklist...", "Local checks for engine, provider key and modes."));
+            setupMenu.add(this.mirror(this.readiness, "Status...", "Engine, provider key and mode checks, and the current configuration."));
             setupMenu.add(this.mirror(this.action("Test Connection", () -> this.testProviderConnection()), "Test Provider Connection", "Send one synthetic request to verify the selected provider key."));
-            setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Refresh Engine Status", "Reconnect to the local CALM engine and reload ZAP alerts."));
+            setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Reconnect Engine", "Reconnect to the local CALM engine."));
             setupMenu.addSeparator();
             setupMenu.add(this.mirror(this.action("Setup", () -> ExtensionCalm.this.configure()), "Provider Key Setup...", "How to start ZAP with an Anthropic or OpenAI key."));
-            setupMenu.add(this.mirror(this.action("Settings", () -> {
-                JTextArea info = this.area();
-                info.setText(Readiness.describe(this.latestHealth, ExtensionCalm.this.provider, this.connectionStatus.getText()) + "\nTechnical configuration: Tools > Options > CALM");
-                info.setPreferredSize(new Dimension(580, 300));
-                JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(new JScrollPane(info)), "CALM Settings", -1);
-            }), "Configuration Summary...", "Show the current engine and provider configuration."));
-            engineRow.add(this.menuButton("Setup", "Readiness, connection test, refresh and provider setup", setupMenu, true));
+            engineRow.add(this.menuButton("Setup", "Status, connection test, engine reconnect and provider keys", setupMenu, true));
 
             JPanel toolbar = new JPanel(new BorderLayout(12, 0));
             toolbar.add((Component)actionsRow, "Center");
@@ -1392,11 +1385,11 @@ extends ExtensionAdaptor {
 
         void showReadiness() {
             JTextArea info = this.area();
-            info.setText(Readiness.describe(this.connected ? this.latestHealth : null, ExtensionCalm.this.provider, this.connectionStatus.getText()));
+            info.setText(Readiness.describe(this.connected ? this.latestHealth : null, ExtensionCalm.this.provider, this.connectionStatus.getText()) + "\nTechnical configuration: Tools > Options > CALM");
             info.setCaretPosition(0);
             JScrollPane scroll = new JScrollPane(info);
             scroll.setPreferredSize(new Dimension(560, 330));
-            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(scroll), "CALM readiness - local checks only", -1);
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(scroll), "CALM status - local checks only", -1);
         }
 
         void showRelatedFindings() {
@@ -3161,20 +3154,7 @@ extends ExtensionAdaptor {
                         }
                         if (route.equals("/health")) {
                             CalmPanel.this.applyHealth(r);
-                            if (!CalmPanel.this.readinessShown && !Boolean.getBoolean("calm.smoke") && ExtensionCalm.this.workspace.get("readiness-0.2.10") == null) {
-                                CalmPanel.this.readinessShown = true;
-                                SwingUtilities.invokeLater(() -> {
-                                    CalmPanel.this.showReadiness();
-                                    try {
-                                        JSONObject seen = new JSONObject();
-                                        seen.put((Object)"seen", (Object)true);
-                                        ExtensionCalm.this.workspace.put("readiness-0.2.10", seen);
-                                    }
-                                    catch (Exception exception) {
-                                        // empty catch block
-                                    }
-                                });
-                            }
+                            // The status checklist is on Setup > Status...; it no longer pops up when ZAP starts.
                         } else if (route.equals("/normalize")) {
                             CalmPanel.this.evidence(r);
                             JSONObject cached = r.optJSONObject("_saved_assessment");
