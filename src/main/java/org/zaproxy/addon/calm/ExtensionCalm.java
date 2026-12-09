@@ -1,0 +1,3094 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  net.sf.json.JSONArray
+ *  net.sf.json.JSONNull
+ *  net.sf.json.JSONObject
+ *  org.parosproxy.paros.control.Control
+ *  org.parosproxy.paros.core.scanner.Alert
+ *  org.parosproxy.paros.extension.AbstractPanel
+ *  org.parosproxy.paros.extension.ExtensionAdaptor
+ *  org.parosproxy.paros.extension.ExtensionHook
+ *  org.parosproxy.paros.extension.ExtensionPopupMenuItem
+ *  org.parosproxy.paros.model.HistoryReference
+ *  org.parosproxy.paros.network.HttpMessage
+ *  org.parosproxy.paros.view.AbstractParamPanel
+ *  org.zaproxy.zap.extension.alert.AlertNode
+ *  org.zaproxy.zap.extension.alert.ExtensionAlert
+ */
+package org.zaproxy.addon.calm;
+
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import javax.swing.Icon;
+import javax.swing.JPopupMenu;
+import javax.swing.ListCellRenderer;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.ToolTipManager;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
+import java.awt.Insets;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
+import java.awt.event.HierarchyEvent;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.net.ProxySelector;
+import java.net.Socket;
+import java.net.SocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.OpenOption;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.FileAttribute;
+import java.nio.file.attribute.PosixFilePermissions;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CancellationException;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JFileChooser;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JProgressBar;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JSplitPane;
+import javax.swing.JTabbedPane;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.JToggleButton;
+import javax.swing.JTree;
+import javax.swing.RowFilter;
+import javax.swing.RowSorter;
+import javax.swing.Scrollable;
+import javax.swing.SortOrder;
+import javax.swing.SpinnerNumberModel;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
+import javax.swing.Timer;
+import javax.swing.UIManager;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
+import javax.swing.text.DefaultCaret;
+import javax.swing.filechooser.FileNameExtensionFilter;
+import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableRowSorter;
+import javax.swing.tree.TreePath;
+import net.sf.json.JSONArray;
+import net.sf.json.JSONNull;
+import net.sf.json.JSONObject;
+import org.parosproxy.paros.control.Control;
+import org.parosproxy.paros.core.scanner.Alert;
+import org.parosproxy.paros.extension.AbstractPanel;
+import org.parosproxy.paros.extension.ExtensionAdaptor;
+import org.parosproxy.paros.extension.ExtensionHook;
+import org.parosproxy.paros.extension.ExtensionPopupMenuItem;
+import org.parosproxy.paros.model.HistoryReference;
+import org.parosproxy.paros.network.HttpMessage;
+import org.parosproxy.paros.view.AbstractParamPanel;
+import org.zaproxy.addon.calm.BatchReportState;
+import org.zaproxy.addon.calm.BatchRunner;
+import org.zaproxy.addon.calm.EvidenceBundle;
+import org.zaproxy.addon.calm.FindingFilters;
+import org.zaproxy.addon.calm.FindingGroups;
+import org.zaproxy.addon.calm.PlainTextTable;
+import org.zaproxy.addon.calm.Readiness;
+import org.zaproxy.addon.calm.ReportComparison;
+import org.zaproxy.addon.calm.ReportImporter;
+import org.zaproxy.addon.calm.ReviewHandoff;
+import org.zaproxy.addon.calm.SmokeSupport;
+import org.zaproxy.addon.calm.WorkspaceState;
+import org.zaproxy.zap.extension.alert.AlertNode;
+import org.zaproxy.zap.extension.alert.ExtensionAlert;
+
+public class ExtensionCalm
+extends ExtensionAdaptor {
+    CalmPanel panel;
+    ExtensionPopupMenuItem alertPopup;
+    private String endpoint = "http://127.0.0.1:8876";
+    private String provider = ExtensionCalm.knownProvider(System.getenv("CALM_PROVIDER")) ? System.getenv("CALM_PROVIDER") : "Anthropic";
+    private String model = ExtensionCalm.defaultModel(this.provider);
+    private String tokenFile;
+    private final Path installRoot;
+    private final int enginePort;
+    private Process startedEngine;
+    private final String ephemeralSession = UUID.randomUUID().toString();
+    private final WorkspaceState workspace;
+    private final boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
+
+    /** Models the CALM trees were trained on. Claude Opus 5.5 is the default; the other two are experimental. */
+    static String defaultModel(String provider) {
+        return "OpenAI".equals(provider) ? "gpt-6.2-astra" : ("Gemini".equals(provider) ? "gemini-3.8-flash" : "claude-opus-5-5");
+    }
+
+    static boolean knownProvider(String provider) {
+        return "Anthropic".equals(provider) || "OpenAI".equals(provider) || "Gemini".equals(provider);
+    }
+
+    static boolean experimentalProvider(String provider) {
+        return "OpenAI".equals(provider) || "Gemini".equals(provider);
+    }
+
+    private String sessionScope() {
+        String file = this.getModel().getSession().getFileName();
+        String identity = file == null || file.isBlank() ? this.ephemeralSession + ":" + System.identityHashCode(this.getModel().getSession()) : Path.of(file, new String[0]).toAbsolutePath().normalize().toString();
+        return WorkspaceState.hash(identity + ":" + this.getModel().getSession().getSessionId());
+    }
+
+    public ExtensionCalm() {
+        super("ExtensionCalm");
+        this.setI18nPrefix("calm");
+        String local = System.getenv("LOCALAPPDATA");
+        String xdg = System.getenv("XDG_DATA_HOME");
+        Path defaultRoot = this.windows ? Path.of(local == null ? System.getProperty("user.home") : local, "CALM") : Path.of((String)(xdg == null || xdg.isBlank() ? System.getProperty("user.home") + "/.local/share" : xdg), "calm");
+        this.installRoot = Path.of(System.getProperty("calm.install", defaultRoot.toString()), new String[0]).toAbsolutePath().normalize();
+        Properties settings = new Properties();
+        try (InputStream in2 = Files.newInputStream(this.installRoot.resolve("settings.properties"), new OpenOption[0]);){
+            settings.load(in2);
+        }
+        catch (Exception in2) {
+            // empty catch block
+        }
+        String savedProvider = settings.getProperty("provider", this.provider);
+        if (ExtensionCalm.knownProvider(savedProvider)) {
+            this.provider = savedProvider;
+        }
+        this.model = ExtensionCalm.defaultModel(this.provider);
+        int configured = 8876;
+        try {
+            configured = Integer.parseInt(settings.getProperty("port", "8876"));
+        }
+        catch (Exception exception) {
+            // empty catch block
+        }
+        this.enginePort = configured >= 1024 && configured <= 65535 ? configured : 8876;
+        this.endpoint = "http://127.0.0.1:" + this.enginePort;
+        this.tokenFile = this.installRoot.resolve("data/bridge.token").toString();
+        this.workspace = new WorkspaceState(this.installRoot.resolve("data/workspace"));
+    }
+
+    private synchronized void ensureEngine() throws Exception {
+        try (Socket socket2 = new Socket();){
+            socket2.connect(new InetSocketAddress("127.0.0.1", this.enginePort), 250);
+            return;
+        }
+        catch (IOException socket2) {
+            Path runtime = this.installRoot.resolve("app/runtime/pythonw.exe");
+            Path script = this.installRoot.resolve("app/engine/bridge.py");
+            if (this.windows && !Files.isRegularFile(runtime, new LinkOption[0]) || !Files.isRegularFile(script, new LinkOption[0])) {
+                throw new Exception("Run CALM Setup to install the local engine.");
+            }
+            Files.createDirectories(this.installRoot.resolve("data"), new FileAttribute[0]);
+            if (!this.windows) {
+                Files.setPosixFilePermissions(this.installRoot.resolve("data"), PosixFilePermissions.fromString("rwx------"));
+            }
+            if (this.startedEngine == null || !this.startedEngine.isAlive()) {
+                ProcessBuilder process = new ProcessBuilder(this.windows ? runtime.toString() : "python3", "-I", "-B", script.toString());
+                process.directory(script.getParent().toFile());
+                process.environment().put("CALM_DATA", this.installRoot.resolve("data").toString());
+                process.environment().put("CALM_PORT", String.valueOf(this.enginePort));
+                process.environment().put("CALM_PROVIDER", this.provider);
+                process.redirectErrorStream(true);
+                process.redirectOutput(ProcessBuilder.Redirect.appendTo(this.installRoot.resolve("data/engine.log").toFile()));
+                this.startedEngine = process.start();
+            }
+            for (int attempt = 0; attempt < 50; ++attempt) {
+                try (Socket socket3 = new Socket();){
+                    socket3.connect(new InetSocketAddress("127.0.0.1", this.enginePort), 150);
+                    return;
+                }
+                catch (IOException iOException) {
+                    if (!this.startedEngine.isAlive()) {
+                        throw new Exception("Local engine could not start. Run CALM Setup / Check Installation.");
+                    }
+                    Thread.sleep(100L);
+                    continue;
+                }
+            }
+            throw new Exception("Local engine startup timed out. Run CALM Setup / Check Installation.");
+        }
+    }
+
+    public void destroy() {
+        if (this.reportsExtension != null && this.reportsHandler != null) {
+            try {
+                this.reportsExtension.getClass().getMethod("removeReportDataHandler", this.reportsHandlerType).invoke(this.reportsExtension, this.reportsHandler);
+            }
+            catch (Throwable ignored) {
+                // ZAP is shutting down
+            }
+        }
+        if (this.panel != null) {
+            this.panel.batchStop = true;
+        }
+        if (this.startedEngine != null && this.startedEngine.isAlive()) {
+            this.startedEngine.destroy();
+        }
+        super.destroy();
+    }
+
+    private void configure() {
+        if (!this.windows) {
+            JOptionPane.showMessageDialog((Component)((Object)this.panel), "Local classifier: ready without an API key.\nFor LLM / Hybrid, close ZAP and run the package launcher:\npython3 launch.py --provider Anthropic --ask-key\npython3 launch.py --provider OpenAI --ask-key\npython3 launch.py --provider Gemini --ask-key\nThe key stays in process memory; it is never saved.\nSee the Linux package README for custom ZAP launch commands.", "CALM Setup", 1);
+            return;
+        }
+        Path setup = this.installRoot.resolve("CALM-Setup.exe");
+        try {
+            if (!Files.isRegularFile(setup, new LinkOption[0])) {
+                throw new Exception("Run CALM-Setup.exe from your installer package.");
+            }
+            new ProcessBuilder(setup.toString(), "--configure", "--root", this.installRoot.toString()).start();
+        }
+        catch (Exception e) {
+            JOptionPane.showMessageDialog((Component)((Object)this.panel), PlainText.msg(e.getMessage()), "CALM Setup", 1);
+        }
+    }
+
+    public String getDescription() {
+        return "CALM advisory-only triage with local engine";
+    }
+
+    public void hook(ExtensionHook hook) {
+        super.hook(hook);
+        if (!this.hasView()) {
+            return;
+        }
+        this.panel = new CalmPanel();
+        hook.getHookView().addStatusPanel((AbstractPanel)this.panel);
+        hook.getHookView().addOptionPanel((AbstractParamPanel)new Settings());
+        JMenuItem choose = new JMenuItem("CALM: Import alert by ID...");
+        choose.addActionListener(e -> this.chooseAlert());
+        hook.getHookMenu().addToolsMenuItem(choose);
+        JButton toolbar = new JButton("CALM");
+        toolbar.addActionListener(e -> this.panel.setTabFocus());
+        hook.getHookView().addMainToolBarComponent((Component)toolbar);
+        this.alertPopup = new ExtensionPopupMenuItem("Import selected alert into CALM"){
+            private Alert selected;
+            {
+                this.addActionListener(e -> {
+                    if (this.selected != null) {
+                        ExtensionCalm.this.panel.importAlert(this.selected);
+                    }
+                });
+            }
+
+            public boolean isEnableForComponent(Component c) {
+                AlertNode n;
+                TreePath p;
+                this.selected = null;
+                if (c instanceof JTree && (p = ((JTree)c).getSelectionPath()) != null && p.getLastPathComponent() instanceof AlertNode && (n = (AlertNode)p.getLastPathComponent()).isLeaf()) {
+                    this.selected = n.getAlert();
+                }
+                return this.selected != null;
+            }
+
+            public boolean isSafe() {
+                return true;
+            }
+        };
+        hook.getHookMenu().addPopupMenuItem(this.alertPopup);
+    }
+
+    // Last report generated in this ZAP run, recorded by the Reports add-on hook below.
+    volatile long lastReportMillis = 0L;
+    volatile String lastReportTemplate = "";
+    volatile String lastReportDirectory = "";
+    private Object reportsExtension;
+    private Object reportsHandler;
+    private Class<?> reportsHandlerType;
+
+    private void watchReports() {
+        try {
+            Object reports = Control.getSingleton().getExtensionLoader().getExtensionByClassName("org.zaproxy.addon.reports.ExtensionReports");
+            if (reports == null) {
+                return;
+            }
+            Object source = reports;
+            ClassLoader loader = reports.getClass().getClassLoader();
+            Class<?> type = Class.forName("org.zaproxy.addon.reports.ExtensionReports$ReportDataHandler", false, loader);
+            Object handler = java.lang.reflect.Proxy.newProxyInstance(loader, new Class[]{type}, (proxy, method, args) -> {
+                switch (method.getName()) {
+                    case "handle": {
+                        this.reportGenerated(source, args == null || args.length == 0 ? null : args[0]);
+                        return null;
+                    }
+                    case "hashCode": {
+                        return System.identityHashCode(proxy);
+                    }
+                    case "equals": {
+                        return args != null && args.length == 1 && proxy == args[0];
+                    }
+                    case "toString": {
+                        return "CALM report watcher";
+                    }
+                }
+                return null;
+            });
+            reports.getClass().getMethod("addReportDataHandler", type).invoke(reports, handler);
+            this.reportsExtension = reports;
+            this.reportsHandler = handler;
+            this.reportsHandlerType = type;
+        }
+        catch (Throwable ignored) {
+            // Reports add-on missing or changed; Import Last Report explains this when used.
+        }
+    }
+
+    private static String reflectString(Object target, String method) {
+        try {
+            Object value = target == null ? null : target.getClass().getMethod(method).invoke(target);
+            return value == null ? "" : value.toString();
+        }
+        catch (Throwable e) {
+            return "";
+        }
+    }
+
+    private void reportGenerated(Object reports, Object data) {
+        Object param = null;
+        try {
+            param = reports.getClass().getMethod("getReportParam").invoke(reports);
+        }
+        catch (Throwable ignored) {
+            // keep going with what ReportData offers
+        }
+        String template = reflectString(data, "getTemplateName");
+        if (template.isBlank()) {
+            template = reflectString(param, "getTemplate");
+        }
+        this.lastReportTemplate = template;
+        this.lastReportDirectory = reflectString(param, "getReportDirectory");
+        this.lastReportMillis = System.currentTimeMillis();
+    }
+
+    boolean reportsWatched() {
+        return this.reportsHandler != null;
+    }
+
+    public void postInit() {
+        super.postInit();
+        this.watchReports();
+        if (this.hasView() && Boolean.getBoolean("calm.smoke")) {
+            new Timer(20000, e -> {
+                ((Timer)e.getSource()).stop();
+                SmokeSupport.start(this);
+            }).start();
+        }
+    }
+
+    private void chooseAlert() {
+        ExtensionAlert ext = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+        List<Alert> alerts = ext.getAllAlerts();
+        if (alerts.isEmpty()) {
+            JOptionPane.showMessageDialog((Component)((Object)this.panel), "No alerts in this session. Select an existing lab alert, or use the isolated demo fixture.");
+            return;
+        }
+        JComboBox<String> choices = new JComboBox<String>();
+        for (Alert a : alerts) {
+            choices.addItem("#" + a.getAlertId() + " | " + a.getName() + " | " + a.getUri() + " | " + a.getParam());
+        }
+        if (JOptionPane.showConfirmDialog((Component)((Object)this.panel), PlainText.msg(choices), "Import exact ZAP alert (read only)", 2) == 0) {
+            this.panel.importAlert((Alert)alerts.get(choices.getSelectedIndex()));
+        }
+    }
+
+    private JSONObject message(int id, HttpMessage m) {
+        JSONObject x = new JSONObject();
+        x.put((Object)"id", (Object)String.valueOf(id));
+        x.put((Object)"requestHeader", (Object)m.getRequestHeader().toString());
+        x.put((Object)"requestBody", (Object)m.getRequestBody().toString());
+        x.put((Object)"responseHeader", (Object)m.getResponseHeader().toString());
+        x.put((Object)"responseBody", (Object)m.getResponseBody().toString());
+        x.put((Object)"requestBodyBase64", (Object)Base64.getEncoder().encodeToString(m.getRequestBody().getBytes()));
+        x.put((Object)"responseBodyBase64", (Object)Base64.getEncoder().encodeToString(m.getResponseBody().getBytes()));
+        return x;
+    }
+
+    JSONObject envelope(Alert a) throws Exception {
+        int source;
+        JSONObject d = new JSONObject();
+        JSONObject x = new JSONObject();
+        x.put((Object)"id", (Object)String.valueOf(a.getAlertId()));
+        x.put((Object)"pluginId", (Object)String.valueOf(a.getPluginId()));
+        x.put((Object)"cweid", (Object)String.valueOf(a.getCweId()));
+        x.put((Object)"alert", (Object)a.getName());
+        x.put((Object)"url", (Object)a.getUri());
+        x.put((Object)"method", (Object)a.getMethod());
+        x.put((Object)"param", (Object)a.getParam());
+        x.put((Object)"attack", (Object)a.getAttack());
+        x.put((Object)"evidence", (Object)a.getEvidence());
+        x.put((Object)"other", (Object)a.getOtherInfo());
+        x.put((Object)"risk", (Object)a.getRisk());
+        x.put((Object)"confidence", (Object)a.getConfidence());
+        int id = a.getHistoryId();
+        x.put((Object)"messageId", (Object)String.valueOf(id));
+        JSONArray messages = new JSONArray();
+        HttpMessage m = null;
+        try {
+            if (id > 0) {
+                m = new HistoryReference(id).getHttpMessage();
+            }
+        }
+        catch (Exception exception) {
+            // empty catch block
+        }
+        if (m != null) {
+            messages.add((Object)this.message(id, m));
+        }
+        if ((source = a.getSourceHistoryId()) > 0) {
+            x.put((Object)"sourceMessageId", (Object)String.valueOf(source));
+            if (source != id) {
+                try {
+                    messages.add((Object)this.message(source, new HistoryReference(source).getHttpMessage()));
+                }
+                catch (Exception exception) {
+                    // empty catch block
+                }
+            }
+        }
+        d.put((Object)"contract", (Object)"calm-zap/1");
+        d.put((Object)"alert", (Object)x);
+        d.put((Object)"messages", (Object)messages);
+        d.put((Object)"session_id", (Object)String.valueOf(this.getModel().getSession().getSessionId()));
+        JSONObject provenance = new JSONObject();
+        provenance.put((Object)"chain_complete", (Object)false);
+        provenance.put((Object)"source", (Object)"ZAP direct HistoryReference");
+        d.put((Object)"provenance", (Object)provenance);
+        return d;
+    }
+
+    JSONObject call(String route, JSONObject data) throws Exception {
+        URI uri;
+        if (route.equals("/health")) {
+            this.ensureEngine();
+        }
+        if (!("http".equals((uri = URI.create(this.endpoint)).getScheme()) && "127.0.0.1".equals(uri.getHost()) && uri.getPort() == this.enginePort && uri.getPath().isEmpty() && uri.getUserInfo() == null && uri.getQuery() == null && uri.getFragment() == null)) {
+            throw new Exception("Only the configured loopback engine endpoint is supported");
+        }
+        String token = Files.readString(Path.of(this.tokenFile, new String[0])).trim();
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3L)).proxy(new ProxySelector(){
+
+            @Override
+            public List<Proxy> select(URI u) {
+                return List.of(Proxy.NO_PROXY);
+            }
+
+            @Override
+            public void connectFailed(URI u, SocketAddress a, IOException e) {
+            }
+        }).build();
+        HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(this.endpoint + route)).timeout(Duration.ofSeconds(route.equals("/analyze") || route.equals("/hybrid") ? 960L : 90L)).header("X-CALM-Token", token);
+        if (data == null) {
+            request.GET();
+        } else {
+            request.header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(data.toString()));
+        }
+        HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+        JSONObject result = JSONObject.fromObject((Object)response.body());
+        if (response.statusCode() != 200) {
+            throw new BridgeError(result.optString("error_code"), result.optString("error", "Engine request failed"));
+        }
+        return result;
+    }
+
+    class CalmPanel
+    extends AbstractPanel {
+        JTextArea summary = this.area();
+        JTextArea request = this.area();
+        JTextArea response = this.area();
+        JTextArea warnings = this.area();
+        JTextArea result = this.area();
+        JTextArea status = this.area();
+        JTextArea notes = new JTextArea(3, 24);
+        JTextArea controls = this.area();
+        JTextArea qualityFlags = this.area();
+        JComboBox<String> providerChoice = new JComboBox<String>(new String[]{"Anthropic", "OpenAI", "Gemini"});
+        JSONObject latestHealth;
+        JComboBox<String> mode = new JComboBox<String>(new String[]{"LLM", "Classifier", "Hybrid"});
+        JComboBox<String> review = new JComboBox<String>(new String[]{"Agree with CALM", "Disagree", "Needs More Review"});
+        JSONObject current;
+        long revision = 0L;
+        boolean busy = false;
+        boolean connected = false;
+        boolean llm = false;
+        boolean classifier = false;
+        List<JButton> actions = new ArrayList<JButton>();
+        DefaultListModel<Alert> findings = new DefaultListModel();
+        JList<Alert> list = new JList<Alert>(this.findings);
+        Map<Integer, JSONObject> assessments = new HashMap<Integer, JSONObject>();
+        JLabel engine = new JLabel("Engine: checking");
+        JLabel verdict = new JLabel("Select a finding");
+        JLabel calmScore = new JLabel(" ");
+        JLabel quality = new JLabel("Evidence quality: awaiting evidence");
+        JLabel counts = new JLabel("No findings imported");
+        JProgressBar confidence = new JProgressBar(0, 100);
+        JButton analyze;
+        JButton analyzeAll = new JButton("Analyze All Findings");
+        JButton openReport = new JButton("Open Report");
+        JButton cancelBatch = new JButton("Cancel Batch");
+        JButton viewBatch = new JButton("Batch Report");
+        JProgressBar batchProgress = new JProgressBar();
+        JLabel connectionStatus = new JLabel("Provider connection: not tested in this session");
+        JTextArea nextEvidence = this.area();
+        JButton relatedFindings = new JButton("Related Findings");
+        JButton readiness = new JButton("Readiness");
+        boolean readinessShown = false;
+        boolean preparingPreview = false;
+        volatile boolean previewStop = false;
+        JButton stopPreview = new JButton("Cancel Preview");
+        JButton compareReports = new JButton("Compare Reports");
+        JButton openReview = new JButton("Open Review Handoff");
+        JButton resumeBatch = new JButton("Resume Batch");
+        JButton savedResults = new JButton("Saved Results");
+        JButton exportEvidence = new JButton("Export Evidence Bundle");
+        JSpinner callLimit = new JSpinner(new SpinnerNumberModel(10, 0, 1000, 1));
+        JComboBox<String> findingFilter = new JComboBox<String>(FindingFilters.OPTIONS);
+        JTextField findingSearch = new JTextField(16);
+        Map<Integer, Alert> knownFindings = new LinkedHashMap<Integer, Alert>();
+        Map<Integer, Alert> importedAlerts = new LinkedHashMap<Integer, Alert>();
+        Map<Integer, JSONObject> importedEnvelopes = new HashMap<Integer, JSONObject>();
+        Map<String, Integer> importedRefs = new HashMap<String, Integer>();
+        String importedName = "";
+        int currentAlertId = 0;
+        boolean filtering = false;
+        String sourceScope = "";
+        String activeBatchScope = "";
+        JSONObject resumeFrom;
+        volatile boolean batchStop;
+        boolean batchRunning = false;
+        JSONObject batchReport;
+        JToggleButton chatToggle;
+        JPanel chatDetails;
+        String sessionKey = "";
+        JSplitPane allSplit;
+        JSplitPane mainSplit;
+        JToggleButton[] modes = new JToggleButton[3];
+        JTabbedPane tabs = new JTabbedPane();
+
+        JLabel findingCount = new JLabel(" ");
+        JTextArea analyzerInfo = this.note("");
+        JPanel findingCards = new JPanel(new CardLayout());
+
+        CalmPanel() {
+            this.setName("CALM");
+            this.setLayout(new BorderLayout(0, 6));
+            this.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+            this.setShowByDefault(true);
+            this.setHideable(false);
+
+            // ---- Toolbar: batch actions on the left, engine / provider / setup on the right
+            JPanel actionsRow = this.row();
+            this.primary(this.analyzeAll);
+            this.analyzeAll.setToolTipText("Analyze every finding in the list (ZAP session alerts or an opened report), one at a time. Advisory only: ZAP alerts are never changed.");
+            actionsRow.add(this.analyzeAll);
+            this.openReport.setText("Open Report...");
+            this.openReport.setToolTipText("Load findings from a saved ZAP JSON report or CALM evidence bundle. Nothing is analyzed until you choose.");
+            actionsRow.add(this.openReport);
+            JLabel limitLabel = new JLabel("Max provider attempts");
+            String limitTip = "Upper limit on paid provider requests per batch; failed attempts count. Not used by the local Classifier.";
+            limitLabel.setToolTipText(limitTip);
+            this.callLimit.setToolTipText(limitTip);
+            if (this.callLimit.getEditor() instanceof JSpinner.DefaultEditor) {
+                ((JSpinner.DefaultEditor)this.callLimit.getEditor()).getTextField().setColumns(3);
+            }
+            limitLabel.setLabelFor(this.callLimit);
+            actionsRow.add(Box.createHorizontalStrut(4));
+            actionsRow.add(limitLabel);
+            actionsRow.add(this.callLimit);
+            actionsRow.add(Box.createHorizontalStrut(4));
+            JPopupMenu resultsMenu = new JPopupMenu();
+            resultsMenu.add(this.mirror(this.viewBatch, "Batch Report", "View, filter, review and export the latest batch results."));
+            resultsMenu.add(this.mirror(this.resumeBatch, "Resume Batch", "Continue the latest batch, reusing results that were already completed."));
+            resultsMenu.add(this.mirror(this.savedResults, "Saved Results...", "Browse the latest 50 saved batches."));
+            actionsRow.add(this.menuButton("Results", "Batch reports, resume and saved results", resultsMenu));
+            JPopupMenu toolsMenu = new JPopupMenu();
+            this.relatedFindings.addActionListener(e -> this.showRelatedFindings());
+            toolsMenu.add(this.mirror(this.relatedFindings, "Related Findings...", "Group findings by rule, origin, method and parameter. Nothing is merged."));
+            toolsMenu.add(this.mirror(this.compareReports, "Compare Reports...", "Compare an older and a newer ZAP report offline."));
+            toolsMenu.add(this.mirror(this.openReview, "Open Review Handoff...", "Open a review handoff file exported by a teammate."));
+            toolsMenu.addSeparator();
+            toolsMenu.add(this.mirror(this.exportEvidence, "Export Evidence Bundle...", "Save the raw HTTP evidence for all current findings. May contain passwords or cookies; keep it private."));
+            actionsRow.add(this.menuButton("Tools", "Related findings, report comparison, review handoff and evidence export", toolsMenu));
+
+            JPanel engineRow = this.row();
+            this.engine.addPropertyChangeListener("text", e -> this.styleEngine());
+            this.styleEngine();
+            engineRow.add(this.engine);
+            engineRow.add(Box.createHorizontalStrut(6));
+            JLabel providerLabel = new JLabel("Provider");
+            providerLabel.setLabelFor(this.providerChoice);
+            engineRow.add(providerLabel);
+            this.providerChoice.setSelectedItem(ExtensionCalm.this.provider);
+            this.providerChoice.setToolTipText("LLM provider used by the LLM and Hybrid modes. Claude Opus 5.5 is the default; the CALM score for OpenAI and Gemini is experimental.");
+            this.providerChoice.setRenderer(new javax.swing.DefaultListCellRenderer(){
+
+                @Override
+                public Component getListCellRendererComponent(JList<?> l, Object value, int index, boolean selected, boolean focus) {
+                    String name = String.valueOf(value);
+                    return super.getListCellRendererComponent(l, name + (ExtensionCalm.experimentalProvider(name) ? " (experimental)" : ""), index, selected, focus);
+                }
+            });
+            this.providerChoice.addActionListener(e -> this.selectProvider(String.valueOf(this.providerChoice.getSelectedItem())));
+            engineRow.add(this.providerChoice);
+            JPopupMenu setupMenu = new JPopupMenu();
+            this.readiness.addActionListener(e -> this.showReadiness());
+            setupMenu.add(this.mirror(this.readiness, "Readiness Checklist...", "Local checks for engine, provider key and modes."));
+            setupMenu.add(this.mirror(this.action("Test Connection", () -> this.testProviderConnection()), "Test Provider Connection", "Send one synthetic request to verify the selected provider key."));
+            setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Refresh Engine Status", "Reconnect to the local CALM engine and reload ZAP alerts."));
+            setupMenu.addSeparator();
+            setupMenu.add(this.mirror(this.action("Setup", () -> ExtensionCalm.this.configure()), "Provider Key Setup...", "How to start ZAP with an Anthropic or OpenAI key."));
+            setupMenu.add(this.mirror(this.action("Settings", () -> {
+                JTextArea info = this.area();
+                info.setText(Readiness.describe(this.latestHealth, ExtensionCalm.this.provider, this.connectionStatus.getText()) + "\nTechnical configuration: Tools > Options > CALM");
+                info.setPreferredSize(new Dimension(580, 300));
+                JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(new JScrollPane(info)), "CALM Settings", -1);
+            }), "Configuration Summary...", "Show the current engine and provider configuration."));
+            engineRow.add(this.menuButton("Setup", "Readiness, connection test, refresh and provider setup", setupMenu, true));
+
+            JPanel toolbar = new JPanel(new BorderLayout(12, 0));
+            toolbar.add((Component)actionsRow, "Center");
+            toolbar.add((Component)engineRow, "East");
+
+            // ---- Action wiring (unchanged from 0.2.10)
+            this.compareReports.addActionListener(e -> this.compareSavedReports());
+            this.openReview.addActionListener(e -> this.openReviewHandoff());
+            this.analyzeAll.addActionListener(e -> this.analyzeAllFindings());
+            this.openReport.addActionListener(e -> this.openSavedReport());
+            this.cancelBatch.setEnabled(false);
+            this.cancelBatch.addActionListener(e -> {
+                this.batchStop = true;
+                this.cancelBatch.setEnabled(false);
+                this.status.setText("Cancelling after the current finding finishes; an in-flight provider call may still complete.");
+            });
+            this.savedResults.addActionListener(e -> this.showSavedResults());
+            this.exportEvidence.addActionListener(e -> this.exportEvidenceBundle());
+            this.resumeBatch.addActionListener(e -> this.resumeSavedBatch());
+            this.viewBatch.setEnabled(false);
+            this.viewBatch.addActionListener(e -> this.showBatchReport());
+            this.stopPreview.addActionListener(e -> {
+                this.previewStop = true;
+                this.stopPreview.setEnabled(false);
+                this.status.setText("Cancelling preview preparation; no provider request sent.");
+            });
+
+            // ---- Status strip: session counts and provider state; batch progress while it runs
+            JPanel facts = this.row();
+            this.counts.setFont(this.small(this.counts.getFont()));
+            this.connectionStatus.setFont(this.small(this.connectionStatus.getFont()));
+            this.connectionStatus.addPropertyChangeListener("text", e -> this.styleConnection());
+            this.styleConnection();
+            facts.add(this.counts);
+            JLabel dotSep = this.caption("  |  ");
+            facts.add(dotSep);
+            facts.add(this.connectionStatus);
+            JLabel flow = this.caption("  |  Select a finding > inspect evidence > analyze > review. Advisory only: ZAP alerts are never changed.");
+            facts.add(flow);
+            JPanel running = this.row();
+            this.batchProgress.setStringPainted(true);
+            this.batchProgress.setString("No batch running");
+            this.batchProgress.setPreferredSize(new Dimension(220, this.batchProgress.getPreferredSize().height));
+            this.cancelBatch.setToolTipText("Stop after the current finding. An in-flight provider call may still complete.");
+            this.stopPreview.setToolTipText("Stop preparing the evidence preview. Nothing has been sent.");
+            running.add(this.batchProgress);
+            running.add(this.cancelBatch);
+            running.add(this.stopPreview);
+            JPanel strip = new JPanel(new BorderLayout(10, 0));
+            strip.add((Component)facts, "Center");
+            strip.add((Component)running, "East");
+
+            JPanel head = new JPanel(new BorderLayout(0, 4));
+            head.add((Component)toolbar, "North");
+            head.add((Component)strip, "South");
+            head.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, this.separatorColor()), BorderFactory.createEmptyBorder(0, 0, 6, 0)));
+            this.add(head, "North");
+
+            // ---- Left: findings list
+            JPanel left = new JPanel(new BorderLayout(0, 6));
+            JPanel listHead = new JPanel(new BorderLayout(6, 4));
+            listHead.add((Component)this.heading("Findings", false), "West");
+            this.findingCount.setFont(this.small(this.findingCount.getFont()));
+            this.findingCount.setForeground(this.subtle());
+            listHead.add((Component)this.findingCount, "East");
+            JPanel filters = new JPanel(new GridLayout(0, 1, 0, 4));
+            this.findingFilter.setToolTipText("Show only findings in this category");
+            filters.add(this.findingFilter);
+            this.findingSearch.putClientProperty("JTextField.placeholderText", "Search name, URL, ID or verdict");
+            this.findingSearch.putClientProperty("JTextField.showClearButton", true);
+            this.findingSearch.setToolTipText("Search finding name, URL, reference or verdict");
+            filters.add(this.findingSearch);
+            JPanel listTop = new JPanel(new BorderLayout(0, 6));
+            listTop.add((Component)listHead, "North");
+            listTop.add((Component)filters, "Center");
+            left.add((Component)listTop, "North");
+            this.findingFilter.addActionListener(e -> this.filterFindings());
+            this.findingSearch.getDocument().addDocumentListener(new DocumentListener(){
+
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    CalmPanel.this.filterFindings();
+                }
+
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    CalmPanel.this.filterFindings();
+                }
+
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    CalmPanel.this.filterFindings();
+                }
+            });
+            this.list.setSelectionMode(0);
+            this.list.setCellRenderer(new FindingCell());
+            ToolTipManager.sharedInstance().registerComponent(this.list);
+            this.list.addListSelectionListener(e -> {
+                if (!(e.getValueIsAdjusting() || this.busy || this.filtering || this.list.getSelectedValue() == null)) {
+                    this.load(this.list.getSelectedValue());
+                }
+            });
+            JScrollPane listScroll = new JScrollPane(this.list, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            JTextArea emptyText = this.prose("No findings loaded.\n\nCALM reads the alerts in the current ZAP session. Run a scan or browse through the ZAP proxy, then choose Load ZAP Alerts.\n\nTo use a report instead, choose Import Last Report (the last JSON report generated in this session) or Open Report.");
+            emptyText.setRows(0);
+            emptyText.setMaximumSize(null);
+            emptyText.setForeground(this.subtle());
+            emptyText.setBorder(BorderFactory.createEmptyBorder(12, 10, 12, 10));
+            JPanel emptyPanel = new JPanel(new BorderLayout(0, 8));
+            emptyPanel.add((Component)emptyText, "Center");
+            JPanel loadRow = new JPanel(new FlowLayout(0, 10, 0));
+            loadRow.setOpaque(false);
+            JButton loadAlerts = this.action("Load ZAP Alerts", () -> this.refresh());
+            loadAlerts.setToolTipText("Read the alerts currently in this ZAP session. Read only.");
+            loadRow.add(loadAlerts);
+            emptyPanel.add((Component)loadRow, "South");
+            emptyPanel.setBackground(emptyText.getBackground());
+            emptyPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 12, 0));
+            JScrollPane emptyScroll = new JScrollPane(emptyPanel, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            this.findingCards.add((Component)listScroll, "list");
+            this.findingCards.add((Component)emptyScroll, "empty");
+            left.add(this.findingCards);
+            JPanel imp = new JPanel(new GridLayout(1, 1));
+            this.button(imp, "Import Last Report", () -> this.importLastReport());
+            this.actions.get(this.actions.size() - 1).setToolTipText("Load the most recent JSON report generated in this ZAP session (Report > Generate Report, Traditional JSON). Nothing is analyzed until you choose.");
+            left.add((Component)imp, "South");
+
+            // ---- Center: finding summary and raw evidence
+            JPanel center = new JPanel(new BorderLayout(0, 6));
+            center.add((Component)this.heading("Finding & evidence", false), "North");
+            this.summary.setFont(UIManager.getFont("Label.font"));
+            this.summary.setRows(6);
+            this.summary.setText("Select a finding on the left to see its details and the HTTP evidence ZAP recorded.");
+            this.tabs.addTab("Request", new JScrollPane(this.request));
+            this.tabs.addTab("Response", new JScrollPane(this.response));
+            this.tabs.addTab("Controls", new JScrollPane(this.controls));
+            this.tabs.addTab("Provenance", new JScrollPane(this.warnings));
+            this.tabs.addTab("Next Evidence", new JScrollPane(this.nextEvidence));
+            this.tabs.setToolTipTextAt(0, "Raw HTTP request linked to this alert");
+            this.tabs.setToolTipTextAt(1, "Raw HTTP response linked to this alert");
+            this.tabs.setToolTipTextAt(2, "Baseline/control exchanges available for comparison");
+            this.tabs.setToolTipTextAt(3, "Where the evidence came from and its quality flags");
+            this.tabs.setToolTipTextAt(4, "Suggested manual steps to collect stronger evidence");
+            JSplitPane evidenceSplit = new JSplitPane(0, new JScrollPane(this.summary), this.tabs);
+            evidenceSplit.setResizeWeight(0.3);
+            evidenceSplit.setBorder(BorderFactory.createEmptyBorder());
+            center.add(evidenceSplit);
+
+            // ---- Right: analyze, assessment, human review
+            WidthPanel right = new WidthPanel();
+            right.setLayout(new BoxLayout(right, 1));
+            right.setBorder(BorderFactory.createEmptyBorder(0, 6, 6, 6));
+            right.add(this.heading("Analyze", false));
+            JPanel segment = new JPanel(new GridLayout(1, 3));
+            ButtonGroup group = new ButtonGroup();
+            for (int i2 = 0; i2 < 3; ++i2) {
+                int n = i2;
+                this.modes[i2] = new JToggleButton((new String[]{"LLM", "Classifier", "Hybrid"})[i2]);
+                group.add(this.modes[i2]);
+                segment.add(this.modes[i2]);
+                this.modes[i2].addActionListener(e -> {
+                    this.mode.setSelectedIndex(n);
+                    this.assessments.clear();
+                    this.filterFindings();
+                    this.verdict.setText("Not analyzed in this mode");
+                    this.calmScore.setText(" ");
+                    this.enabled();
+                });
+            }
+            this.modes[0].setSelected(true);
+            segment.setMaximumSize(new Dimension(Integer.MAX_VALUE, segment.getPreferredSize().height));
+            right.add(segment);
+            right.add(this.note("Classifier runs locally with no API key. Classifier and Hybrid are experimental and not independently validated."));
+            this.analyzerInfo.setVisible(false);
+            right.add(this.analyzerInfo);
+            JPanel primaryActions = new JPanel(new GridLayout(0, 1, 0, 4));
+            this.button(primaryActions, "Analyze Finding", () -> this.analyze(this.mode.getSelectedIndex() == 0 ? "/analyze" : (this.mode.getSelectedIndex() == 1 ? "/classify" : "/hybrid")));
+            this.analyze = this.actions.get(this.actions.size() - 1);
+            this.primary(this.analyze);
+            this.button(primaryActions, "Preview Evidence...", () -> {
+                if (this.current != null) {
+                    JSONObject d = JSONObject.fromObject((Object)this.current.toString());
+                    this.reviewOutbound(List.of(d), "/analyze", null);
+                }
+            });
+            this.actions.get(this.actions.size() - 1).setToolTipText("See exactly which evidence would be sent to the provider. Nothing is sent from the preview.");
+            primaryActions.setMaximumSize(new Dimension(Integer.MAX_VALUE, primaryActions.getPreferredSize().height));
+            right.add(primaryActions);
+
+            right.add(this.heading("Assessment", true));
+            this.verdict.setFont(this.verdict.getFont().deriveFont(1, 18.0f));
+            right.add(this.verdict);
+            this.calmScore.setFont(this.calmScore.getFont().deriveFont(1, 14.0f));
+            this.calmScore.setToolTipText("CALM score: the LLM verdict run through a calibrated tree trained for that LLM. Low = likely false positive, high = likely real. * = experimental (OpenAI, Gemini).");
+            right.add(this.calmScore);
+            right.add(Box.createVerticalStrut(4));
+            this.confidence.setStringPainted(true);
+            this.confidence.setString("Model certainty: not available");
+            right.add(this.confidence);
+            right.add(this.note("Certainty is the model's confidence, not the chance the alert is safe to dismiss."));
+            this.result.setFont(UIManager.getFont("Label.font"));
+            this.result.setRows(7);
+            this.result.setText("Select a finding, then choose Analyze Finding.");
+            JScrollPane resultScroll = new JScrollPane(this.result);
+            resultScroll.setPreferredSize(new Dimension(320, 150));
+            right.add(resultScroll);
+            right.add(Box.createVerticalStrut(6));
+            this.quality.setFont(this.quality.getFont().deriveFont(1));
+            right.add(this.quality);
+            right.add(Box.createVerticalStrut(2));
+            this.qualityFlags.setFont(UIManager.getFont("Label.font"));
+            this.qualityFlags.setRows(4);
+            this.qualityFlags.setToolTipText("Flags supplied by the existing CALM normalizer; source references never establish a control.");
+            right.add(new JScrollPane(this.qualityFlags));
+
+            right.add(this.heading("Human review", true));
+            this.review.setToolTipText("Your decision is saved to a local log only. It does not change or suppress the ZAP alert.");
+            right.add(this.review);
+            right.add(Box.createVerticalStrut(4));
+            right.add(this.caption("Notes (optional)"));
+            this.notes.setLineWrap(true);
+            this.notes.setWrapStyleWord(true);
+            right.add(new JScrollPane(this.notes));
+            JPanel save = new JPanel(new FlowLayout(2, 0, 4));
+            this.button(save, "Save Review", () -> {
+                if (this.current == null) {
+                    return;
+                }
+                JSONObject d = JSONObject.fromObject((Object)this.current.toString());
+                d.put((Object)"decision", (Object)(this.review.getSelectedIndex() == 2 ? "needs_evidence" : "reviewed_advisory"));
+                d.put((Object)"note", (Object)("Analyst response: " + String.valueOf(this.review.getSelectedItem()) + "\n" + this.notes.getText()));
+                this.perform("/review", d, this.status);
+            });
+            save.setMaximumSize(new Dimension(Integer.MAX_VALUE, save.getPreferredSize().height));
+            right.add(save);
+            this.chatToggle = new JToggleButton("Ask CALM | unavailable >");
+            this.chatToggle.putClientProperty("JButton.buttonType", "borderless");
+            this.chatToggle.setHorizontalAlignment(2);
+            this.chatToggle.setForeground(this.subtle());
+            this.chatToggle.setToolTipText("Chat is not available in this version.");
+            this.chatDetails = new JPanel();
+            this.chatDetails.setLayout(new BoxLayout(this.chatDetails, 1));
+            this.chatDetails.add(this.prose("Chat is unavailable in this backend. Classification remains unchanged."));
+            JComboBox<String> prompts = new JComboBox<String>(new String[]{"Why this verdict?", "What evidence is missing?", "Explain the payload", "What should I verify manually?"});
+            prompts.setEnabled(false);
+            this.chatDetails.add(prompts);
+            JTextField chat = new JTextField("Chat unavailable");
+            chat.setEnabled(false);
+            this.chatDetails.add(chat);
+            JButton send = new JButton("Send");
+            send.setEnabled(false);
+            this.chatDetails.add(send);
+            this.chatDetails.setVisible(false);
+            this.chatToggle.addActionListener(e -> {
+                boolean open = this.chatToggle.isSelected();
+                this.chatDetails.setVisible(open);
+                this.chatToggle.setText(open ? "Ask CALM | unavailable v" : "Ask CALM | unavailable >");
+                right.revalidate();
+                right.repaint();
+            });
+            right.add(Box.createVerticalStrut(8));
+            right.add(this.chatToggle);
+            right.add(this.chatDetails);
+            for (Component child : right.getComponents()) {
+                if (!(child instanceof JComponent)) continue;
+                ((JComponent)child).setAlignmentX(0.0f);
+            }
+            this.review.setMaximumSize(new Dimension(Integer.MAX_VALUE, this.review.getPreferredSize().height));
+            this.chatToggle.setMaximumSize(new Dimension(Integer.MAX_VALUE, this.chatToggle.getPreferredSize().height));
+            this.confidence.setMaximumSize(new Dimension(Integer.MAX_VALUE, 22));
+            JScrollPane rightScroll = new JScrollPane(right, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            rightScroll.setBorder(BorderFactory.createEmptyBorder());
+            rightScroll.getVerticalScrollBar().setUnitIncrement(16);
+            JSplitPane main = new JSplitPane(1, center, rightScroll);
+            main.setResizeWeight(0.58);
+            main.setBorder(BorderFactory.createEmptyBorder());
+            JSplitPane all = new JSplitPane(1, left, main);
+            all.setResizeWeight(0.22);
+            all.setBorder(BorderFactory.createEmptyBorder());
+            left.setMinimumSize(new Dimension(180, 100));
+            center.setMinimumSize(new Dimension(180, 100));
+            this.allSplit = all;
+            this.mainSplit = main;
+            main.getRightComponent().setMinimumSize(new Dimension(250, 100));
+            main.getRightComponent().setPreferredSize(new Dimension(340, 590));
+            this.addHierarchyListener(e -> {
+                if ((e.getChangeFlags() & (long)HierarchyEvent.SHOWING_CHANGED) != 0L && this.isShowing() && !this.busy && this.knownFindings.isEmpty()) {
+                    this.refresh();
+                }
+            });
+            this.addComponentListener(new ComponentAdapter(){
+
+                @Override
+                public void componentResized(ComponentEvent e) {
+                    CalmPanel.this.responsive();
+                }
+            });
+            this.add(all);
+
+            // ---- Footer: latest status message
+            this.status.setRows(2);
+            this.status.setFont(UIManager.getFont("Label.font"));
+            this.status.setOpaque(false);
+            this.status.setMargin(new Insets(4, 2, 0, 2));
+            JScrollPane statusScroll = new JScrollPane(this.status, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+            statusScroll.setOpaque(false);
+            statusScroll.getViewport().setOpaque(false);
+            statusScroll.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, this.separatorColor()));
+            this.add(statusScroll, "South");
+            SwingUtilities.invokeLater(() -> rightScroll.getViewport().setViewPosition(new Point(0, 0)));
+            // Alert names, URIs and verdicts come from scanned sites: never render them as HTML.
+            PlainText.tree(this);
+            this.batchReport = ExtensionCalm.this.workspace.latestBatch();
+            this.refresh();
+        }
+
+        // ---- Presentation helpers (layout only; no analysis logic)
+
+        JPanel row() {
+            JPanel p = new JPanel(new FlowLayout(0, 6, 0));
+            return p;
+        }
+
+        Color separatorColor() {
+            Color c = UIManager.getColor("Separator.foreground");
+            return c != null ? c : new Color(128, 128, 128, 90);
+        }
+
+        Color subtle() {
+            Color c = UIManager.getColor("Label.disabledForeground");
+            return c != null ? c : Color.GRAY;
+        }
+
+        Font small(Font f) {
+            return f.deriveFont(Math.max(10.0f, f.getSize2D() - 1.0f));
+        }
+
+        boolean darkTheme() {
+            Color bg = UIManager.getColor("Panel.background");
+            return bg != null && bg.getRed() + bg.getGreen() + bg.getBlue() < 384;
+        }
+
+        JLabel caption(String text) {
+            JLabel l = new JLabel(text);
+            l.setFont(this.small(l.getFont()));
+            l.setForeground(this.subtle());
+            return l;
+        }
+
+        JTextArea note(String text) {
+            JTextArea a = this.prose(text);
+            a.setFont(this.small(UIManager.getFont("Label.font")));
+            a.setForeground(this.subtle());
+            a.setRows(2);
+            a.setBorder(BorderFactory.createEmptyBorder(4, 0, 6, 0));
+            ((DefaultCaret)a.getCaret()).setUpdatePolicy(DefaultCaret.NEVER_UPDATE);
+            a.setFocusable(false);
+            return a;
+        }
+
+        JComponent heading(String text, boolean divider) {
+            JLabel l = new JLabel(text);
+            l.setFont(l.getFont().deriveFont(1, l.getFont().getSize2D() + 1.0f));
+            l.setBorder(divider ? BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, this.separatorColor()), BorderFactory.createEmptyBorder(10, 0, 6, 0)) : BorderFactory.createEmptyBorder(2, 0, 6, 0));
+            l.setMaximumSize(new Dimension(Integer.MAX_VALUE, l.getPreferredSize().height));
+            return l;
+        }
+
+        void primary(JButton b) {
+            Color accent = UIManager.getColor("Component.accentColor");
+            if (accent == null) {
+                accent = UIManager.getColor("Button.default.focusedBorderColor");
+            }
+            if (accent != null) {
+                b.setBackground(accent);
+                b.setForeground(Color.WHITE);
+            }
+            b.setFont(b.getFont().deriveFont(1));
+        }
+
+        JButton action(String text, Runnable run) {
+            JButton b = new JButton(text);
+            this.actions.add(b);
+            b.addActionListener(e -> run.run());
+            return b;
+        }
+
+        JMenuItem mirror(JButton model, String text, String tip) {
+            JMenuItem item = new JMenuItem(text);
+            item.setToolTipText(tip);
+            item.setEnabled(model.isEnabled());
+            model.addPropertyChangeListener("enabled", e -> item.setEnabled(model.isEnabled()));
+            item.addActionListener(e -> {
+                if (model.isEnabled()) {
+                    model.doClick(0);
+                }
+            });
+            return item;
+        }
+
+        JButton menuButton(String text, String tip, JPopupMenu menu) {
+            return this.menuButton(text, tip, menu, false);
+        }
+
+        JButton menuButton(String text, String tip, JPopupMenu menu, boolean alignRight) {
+            JButton b = new JButton(text, new Caret());
+            b.setHorizontalTextPosition(2);
+            b.setIconTextGap(6);
+            b.setToolTipText(tip);
+            b.addActionListener(e -> menu.show(b, alignRight ? b.getWidth() - menu.getPreferredSize().width : 0, b.getHeight()));
+            return b;
+        }
+
+        void styleEngine() {
+            String t = this.engine.getText();
+            Color c = t.contains("connected") ? this.good() : (t.contains("unavailable") ? this.bad() : this.subtle());
+            this.engine.setIcon(new Dot(c));
+            this.engine.setIconTextGap(6);
+            this.engine.setToolTipText(t.contains("connected") ? "The local CALM engine is running." : (t.contains("unavailable") ? "The local CALM engine is not reachable. Try Setup > Refresh Engine Status." : "Checking the local CALM engine..."));
+        }
+
+        void styleConnection() {
+            String t = this.connectionStatus.getText();
+            this.connectionStatus.setForeground(t.contains("verified:") ? this.good() : (t.contains("NOT verified") ? this.bad() : this.subtle()));
+        }
+
+        Color good() {
+            return this.darkTheme() ? new Color(110, 200, 120) : new Color(30, 130, 60);
+        }
+
+        Color bad() {
+            return this.darkTheme() ? new Color(235, 110, 110) : new Color(180, 40, 40);
+        }
+
+        Color riskColor(int risk) {
+            switch (risk) {
+                case 3: {
+                    return new Color(214, 54, 54);
+                }
+                case 2: {
+                    return new Color(232, 128, 30);
+                }
+                case 1: {
+                    return new Color(212, 172, 13);
+                }
+            }
+            return new Color(70, 140, 210);
+        }
+
+        void loadImported(JSONArray envelopes, String name) {
+            this.ensureSession();
+            for (Integer old : this.importedAlerts.keySet()) {
+                this.knownFindings.remove(old);
+                this.assessments.remove(old);
+            }
+            this.importedAlerts.clear();
+            this.importedEnvelopes.clear();
+            this.importedRefs.clear();
+            this.importedName = name;
+            int next = -1;
+            for (Object item : envelopes) {
+                JSONObject envelope = (JSONObject)item;
+                JSONObject a = envelope.getJSONObject("alert");
+                int id = next--;
+                Alert alert = new Alert(this.number(a.optString("pluginId"), -1), this.level(a.optString("risk"), new String[]{"informational", "low", "medium", "high"}, 0), this.level(a.optString("confidence"), new String[]{"false positive", "low", "medium", "high", "confirmed"}, 2), a.optString("alert"));
+                alert.setAlertId(id);
+                alert.setUri(a.optString("url"));
+                alert.setParam(a.optString("param"));
+                alert.setAttack(a.optString("attack"));
+                alert.setEvidence(a.optString("evidence"));
+                alert.setOtherInfo(a.optString("other"));
+                alert.setCweId(this.number(a.optString("cweid"), -1));
+                this.importedAlerts.put(id, alert);
+                this.importedEnvelopes.put(id, envelope);
+                this.importedRefs.put(a.optString("id"), id);
+                this.knownFindings.put(id, alert);
+            }
+            this.filterFindings();
+        }
+
+        int number(String value, int fallback) {
+            try {
+                return Integer.parseInt(value.trim());
+            }
+            catch (Exception e) {
+                return fallback;
+            }
+        }
+
+        int level(String value, String[] names, int fallback) {
+            String v = value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+            for (int i = 0; i < names.length; ++i) {
+                if (!v.startsWith(names[i])) continue;
+                return i;
+            }
+            return Math.max(0, Math.min(names.length - 1, this.number(v, fallback)));
+        }
+
+        void updateFindingState() {
+            int total = this.knownFindings.size();
+            int shown = this.findings.size();
+            this.findingCount.setText(total == 0 ? " " : (shown == total ? total + (total == 1 ? " finding" : " findings") : shown + " of " + total + " shown"));
+            ((CardLayout)this.findingCards.getLayout()).show(this.findingCards, total == 0 ? "empty" : "list");
+        }
+
+        class Dot
+        implements Icon {
+            final Color color;
+
+            Dot(Color color) {
+                this.color = color;
+            }
+
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D)g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(this.color);
+                g2.fillOval(x + 1, y + 1, 8, 8);
+                g2.dispose();
+            }
+
+            @Override
+            public int getIconWidth() {
+                return 10;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 10;
+            }
+        }
+
+        class Caret
+        implements Icon {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D)g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(c.isEnabled() ? c.getForeground() : CalmPanel.this.subtle());
+                g2.fillPolygon(new int[]{x, x + 8, x + 4}, new int[]{y + 2, y + 2, y + 7}, 3);
+                g2.dispose();
+            }
+
+            @Override
+            public int getIconWidth() {
+                return 8;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return 9;
+            }
+        }
+
+        class FindingCell
+        extends JPanel
+        implements ListCellRenderer<Alert> {
+            final JPanel stripe = new JPanel();
+            final JLabel title = new JLabel();
+            final JLabel url = new JLabel();
+            final JLabel meta = new JLabel();
+            final JLabel verdictTag = new JLabel();
+            final JLabel calmTag = new JLabel();
+
+            FindingCell() {
+                super(new BorderLayout(8, 0));
+                this.stripe.setPreferredSize(new Dimension(4, 4));
+                JPanel text = new JPanel(new GridLayout(3, 1, 0, 1));
+                text.setOpaque(false);
+                this.title.setFont(this.title.getFont().deriveFont(1));
+                this.url.setFont(CalmPanel.this.small(this.url.getFont()));
+                this.meta.setFont(CalmPanel.this.small(this.meta.getFont()));
+                this.verdictTag.setFont(this.meta.getFont());
+                JPanel metaRow = new JPanel(new FlowLayout(0, 0, 0));
+                metaRow.setOpaque(false);
+                metaRow.add(this.meta);
+                metaRow.add(this.verdictTag);
+                this.calmTag.setFont(this.meta.getFont().deriveFont(1));
+                metaRow.add(this.calmTag);
+                text.add(this.title);
+                text.add(this.url);
+                text.add(metaRow);
+                this.add((Component)this.stripe, "West");
+                this.add((Component)text, "Center");
+                this.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, CalmPanel.this.separatorColor()), BorderFactory.createEmptyBorder(6, 0, 6, 6)));
+                PlainText.tree(this);
+            }
+
+            @Override
+            public Component getListCellRendererComponent(JList<? extends Alert> l, Alert a, int index, boolean selected, boolean focus) {
+                Color fg = selected ? l.getSelectionForeground() : l.getForeground();
+                this.setBackground(selected ? l.getSelectionBackground() : l.getBackground());
+                this.stripe.setBackground(CalmPanel.this.riskColor(a.getRisk()));
+                this.title.setText(a.getName());
+                this.title.setForeground(fg);
+                this.url.setText(a.getUri());
+                this.url.setForeground(selected ? fg : CalmPanel.this.subtle());
+                JSONObject assessment = CalmPanel.this.assessments.get(a.getAlertId());
+                String risk = Alert.MSG_RISK[a.getRisk()] + " risk";
+                this.meta.setText(risk + "  |  ");
+                this.meta.setForeground(selected ? fg : CalmPanel.this.subtle());
+                if (assessment == null) {
+                    this.verdictTag.setText("Not analyzed");
+                    this.verdictTag.setForeground(selected ? fg : CalmPanel.this.subtle());
+                } else {
+                    String v = assessment.optString("verdict", "UNCERTAIN");
+                    this.verdictTag.setText(v.equals("TRUE_POSITIVE") ? "Likely true positive" : (v.equals("FALSE_POSITIVE") ? "Likely false positive" : "Uncertain"));
+                    this.verdictTag.setForeground(selected ? fg : CalmPanel.this.verdictColor(v));
+                }
+                JSONObject score = assessment == null ? null : assessment.optJSONObject("calm_score");
+                String band = CalmPanel.calmBand(score);
+                this.calmTag.setText(band == null ? "" : "  |  CALM " + band + (score.optBoolean("experimental") ? "*" : ""));
+                this.calmTag.setForeground(selected || band == null ? fg : CalmPanel.this.bandColor(band));
+                this.setToolTipText(PlainText.tip(a.getName() + "  |  " + a.getUri() + "  |  " + (a.getAlertId() < 0 ? "From " + CalmPanel.this.importedName + ", row " + -a.getAlertId() : "Alert ID " + a.getAlertId()) + (band == null ? "" : "  |  " + CalmPanel.calmSummary(score))));
+                return this;
+            }
+
+            @Override
+            public Dimension getPreferredSize() {
+                Dimension d = super.getPreferredSize();
+                return new Dimension(40, d.height);
+            }
+        }
+
+        void showReadiness() {
+            JTextArea info = this.area();
+            info.setText(Readiness.describe(this.connected ? this.latestHealth : null, ExtensionCalm.this.provider, this.connectionStatus.getText()));
+            info.setCaretPosition(0);
+            JScrollPane scroll = new JScrollPane(info);
+            scroll.setPreferredSize(new Dimension(560, 330));
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(scroll), "CALM readiness - local checks only", -1);
+        }
+
+        void showRelatedFindings() {
+            ArrayList<Alert> alerts = new ArrayList<Alert>(this.knownFindings.values());
+            JSONArray data = new JSONArray();
+            for (Alert alert : alerts) {
+                JSONObject a = new JSONObject();
+                a.put((Object)"pluginId", (Object)String.valueOf(alert.getPluginId()));
+                a.put((Object)"alert", (Object)alert.getName());
+                a.put((Object)"url", (Object)alert.getUri());
+                a.put((Object)"method", (Object)alert.getMethod());
+                a.put((Object)"param", (Object)alert.getParam());
+                data.add((Object)a);
+            }
+            LinkedHashMap<String, List<Integer>> groups = FindingGroups.indices(data);
+            ArrayList<List<Integer>> members = new ArrayList<List<Integer>>(groups.values());
+            DefaultTableModel model = new DefaultTableModel(new String[]{"Related group", "Members", "Rule / example finding"}, 0){
+
+                @Override
+                public boolean isCellEditable(int r, int c) {
+                    return false;
+                }
+            };
+            for (int i = 0; i < members.size(); ++i) {
+                model.addRow(new Object[]{i + 1, ((List)members.get(i)).size(), ((Alert)alerts.get((Integer)((List)members.get(i)).get(0))).getName()});
+            }
+            JTable table = new JTable(model);
+            PlainTextTable.configure(table);
+            table.setSelectionMode(0);
+            JTextArea details = this.area();
+            table.getSelectionModel().addListSelectionListener(e -> {
+                if (table.getSelectedRow() < 0) {
+                    return;
+                }
+                StringBuilder text = new StringBuilder("Related by rule, origin, method and parameter. Each finding keeps its own evidence and review.\n\n");
+                Iterator iterator = ((List)members.get(table.getSelectedRow())).iterator();
+                while (iterator.hasNext()) {
+                    int i = (Integer)iterator.next();
+                    Alert a = (Alert)alerts.get(i);
+                    text.append("#").append(a.getAlertId()).append(" | ").append(a.getMethod()).append(" ").append(a.getUri()).append("\nParameter: ").append(a.getParam()).append("\n\n");
+                }
+                details.setText(text.toString());
+                details.setCaretPosition(0);
+            });
+            JSplitPane split = new JSplitPane(0, new JScrollPane(table), new JScrollPane(details));
+            split.setResizeWeight(0.4);
+            split.setPreferredSize(new Dimension(700, 400));
+            if (!members.isEmpty()) {
+                table.setRowSelectionInterval(0, 0);
+            }
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(split), "Related Findings - no merging or verdict propagation", -1);
+        }
+
+        void reviewOutbound(List<JSONObject> snapshots, String route, Runnable accepted) {
+            if (this.busy) {
+                return;
+            }
+            this.reviewOutbound(snapshots, route, accepted, new JSONObject());
+        }
+
+        void reviewOutbound(final List<JSONObject> snapshots, final String route, final Runnable accepted, final JSONObject policy) {
+            this.busy = true;
+            this.preparingPreview = true;
+            this.previewStop = false;
+            this.enabled();
+            final String selectedProvider = ExtensionCalm.this.provider;
+            final String selectedModel = ExtensionCalm.this.model;
+            final String scope = ExtensionCalm.this.sessionScope();
+            final long version = this.revision;
+            this.status.setText("Preparing local evidence previews; no provider request has been sent.");
+            new SwingWorker<List<JSONObject>, Void>(){
+
+                @Override
+                protected List<JSONObject> doInBackground() throws Exception {
+                    ArrayList<JSONObject> previews = new ArrayList<JSONObject>();
+                    long total = 0L;
+                    for (JSONObject d : snapshots) {
+                        if (CalmPanel.this.previewStop) {
+                            throw new CancellationException();
+                        }
+                        d.put((Object)"provider", (Object)selectedProvider);
+                        d.put((Object)"model", (Object)selectedModel);
+                        d.put((Object)"analysis_route", (Object)route);
+                        d.put((Object)"outbound_policy", (Object)JSONObject.fromObject((Object)policy.toString()));
+                        d.remove("preview_receipt");
+                        JSONObject preview = ExtensionCalm.this.call("/preview", d);
+                        if ((total += (long)preview.toString().getBytes(StandardCharsets.UTF_8).length) > 16000000L) {
+                            throw new IllegalArgumentException("Preview exceeds 16 MB; split the report deliberately.");
+                        }
+                        previews.add(preview);
+                    }
+                    return previews;
+                }
+
+                @Override
+                protected void done() {
+                    CalmPanel.this.busy = false;
+                    CalmPanel.this.preparingPreview = false;
+                    CalmPanel.this.enabled();
+                    try {
+                        Object[] objectArray;
+                        List previews = (List)this.get();
+                        if (CalmPanel.this.previewStop) {
+                            CalmPanel.this.status.setText("Preview cancelled. No provider request sent.");
+                            return;
+                        }
+                        if (!(version == CalmPanel.this.revision && scope.equals(ExtensionCalm.this.sessionScope()) && selectedProvider.equals(ExtensionCalm.this.provider) && selectedModel.equals(ExtensionCalm.this.model))) {
+                            CalmPanel.this.status.setText("Selection changed; preview discarded. No evidence sent.");
+                            return;
+                        }
+                        DefaultListModel<String> names = new DefaultListModel<String>();
+                        int calls = 0;
+                        for (int i = 0; i < previews.size(); ++i) {
+                            boolean send = ((JSONObject)previews.get(i)).optBoolean("will_send");
+                            if (send) {
+                                ++calls;
+                            }
+                            names.addElement(i + 1 + " | " + (send ? "Provider request" : "Evidence-gated; no request"));
+                        }
+                        JList choices = new JList(names);
+                        JTextArea body = CalmPanel.this.area();
+                        choices.addListSelectionListener(e -> {
+                            int i = choices.getSelectedIndex();
+                            if (i < 0) {
+                                return;
+                            }
+                            JSONObject preview = (JSONObject)previews.get(i);
+                            body.setText((String)(preview.optBoolean("will_send") ? "POST " + preview.optString("destination") + "\nExact JSON request body (authentication headers are excluded)\nSHA-256: " + preview.optString("request_sha256") + "\n\n" + preview.getJSONObject("request").toString(2) : preview.optString("reason")));
+                            body.setCaretPosition(0);
+                        });
+                        if (!previews.isEmpty()) {
+                            choices.setSelectedIndex(0);
+                        }
+                        JSplitPane split = new JSplitPane(1, new JScrollPane(choices), new JScrollPane(body));
+                        split.setDividerLocation(190);
+                        split.setPreferredSize(new Dimension(800, 420));
+                        JPanel content = new JPanel(new BorderLayout(5, 5));
+                        JTextArea warning = CalmPanel.this.prose("Review every request that may be sent. Automatic redaction is best-effort. Change omissions to remove entire fields. Omitting evidence forces UNCERTAIN. Nothing is sent until you approve; provider charges may apply. " + calls + " eligible requests (batch limits/cache may reduce calls).");
+                        warning.setRows(4);
+                        warning.setMaximumSize(new Dimension(Integer.MAX_VALUE, 90));
+                        content.add((Component)warning, "North");
+                        content.add(split);
+                        if (accepted == null) {
+                            Object[] objectArray2 = new String[2];
+                            objectArray2[0] = "Close";
+                            objectArray = objectArray2;
+                            objectArray2[1] = "Change omissions";
+                        } else {
+                            String[] stringArray = new String[3];
+                            stringArray[0] = "Approve reviewed requests";
+                            stringArray[1] = "Change omissions";
+                            objectArray = stringArray;
+                            stringArray[2] = "Cancel";
+                        }
+                        Object[] options = objectArray;
+                        int answer = JOptionPane.showOptionDialog((Component)((Object)CalmPanel.this), PlainText.msg(content), "Outbound evidence preview - local only", -1, -1, null, options, options[options.length - 1]);
+                        if (answer == 1) {
+                            String[] fields = new String[]{"title", "parameter", "attack", "evidence", "trigger.id", "trigger.requestHeader", "trigger.requestBody", "trigger.responseHeader", "trigger.responseBody"};
+                            JPanel form = new JPanel(new GridLayout(0, 1));
+                            form.add(new JLabel("Omit selected fields for every finding in this run:"));
+                            ArrayList<JCheckBox> boxes = new ArrayList<JCheckBox>();
+                            JSONArray omitted = policy.optJSONArray("omit");
+                            String[] stringArray = fields;
+                            int n = stringArray.length;
+                            for (int i = 0; i < n; ++i) {
+                                String field;
+                                String label = switch (field = stringArray[i]) {
+                                    case "title" -> "Finding title";
+                                    case "parameter" -> "Parameter name";
+                                    case "attack" -> "Attack payload";
+                                    case "evidence" -> "Scanner evidence text";
+                                    case "trigger.id" -> "Message reference";
+                                    case "trigger.requestHeader" -> "Request headers";
+                                    case "trigger.requestBody" -> "Request body";
+                                    case "trigger.responseHeader" -> "Response headers";
+                                    default -> "Response body";
+                                };
+                                JCheckBox check = new JCheckBox(label, omitted != null && omitted.contains((Object)field));
+                                check.putClientProperty("field", field);
+                                boxes.add(check);
+                                form.add(check);
+                            }
+                            if (JOptionPane.showConfirmDialog((Component)((Object)CalmPanel.this), PlainText.msg(form), "Remove sensitive evidence fields", 2) == 0) {
+                                JSONObject updated = new JSONObject();
+                                JSONArray values = new JSONArray();
+                                for (JCheckBox box : boxes) {
+                                    if (!box.isSelected()) continue;
+                                    values.add(box.getClientProperty("field"));
+                                }
+                                updated.put((Object)"omit", (Object)values);
+                                CalmPanel.this.reviewOutbound(snapshots, route, accepted, updated);
+                            } else {
+                                CalmPanel.this.status.setText("Preview cancelled. No provider request sent.");
+                            }
+                            return;
+                        }
+                        if (answer == 0 && accepted != null) {
+                            if (!(version == CalmPanel.this.revision && scope.equals(ExtensionCalm.this.sessionScope()) && selectedProvider.equals(ExtensionCalm.this.provider) && selectedModel.equals(ExtensionCalm.this.model))) {
+                                CalmPanel.this.status.setText("Selection changed; approve a new preview. No provider request sent.");
+                                return;
+                            }
+                            for (int i = 0; i < snapshots.size(); ++i) {
+                                if (!((JSONObject)previews.get(i)).optBoolean("will_send")) continue;
+                                ((JSONObject)snapshots.get(i)).put((Object)"preview_receipt", (Object)((JSONObject)previews.get(i)).getString("preview_receipt"));
+                            }
+                            accepted.run();
+                        } else {
+                            CalmPanel.this.status.setText("Preview closed. No provider request sent.");
+                        }
+                    }
+                    catch (Exception failure) {
+                        CalmPanel.this.status.setText("Could not prepare evidence previews. No provider request sent. Refresh or split a large report.");
+                    }
+                }
+            }.execute();
+        }
+
+        String esc(String s) {
+            return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        }
+
+        JTextArea prose(String s) {
+            JTextArea a = this.area();
+            a.setFont(UIManager.getFont("Label.font"));
+            a.setText(s);
+            a.setRows(3);
+            a.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+            a.setOpaque(false);
+            a.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+            return a;
+        }
+
+        JTextArea area() {
+            JTextArea a = new JTextArea();
+            a.setEditable(false);
+            a.setFont(new Font("Monospaced", 0, 12));
+            a.setLineWrap(true);
+            a.setWrapStyleWord(true);
+            a.setMargin(new Insets(8, 8, 8, 8));
+            return a;
+        }
+
+        void button(JPanel parent, String text, Runnable run) {
+            JButton b = new JButton(text);
+            this.actions.add(b);
+            b.addActionListener(e -> run.run());
+            parent.add(b);
+        }
+
+        void responsive() {
+            if (this.allSplit == null) {
+                return;
+            }
+            int left = Math.max(200, Math.min(330, this.getWidth() / 5));
+            int assessment = Math.max(250, Math.min(370, (int)((double)this.getWidth() * 0.3)));
+            this.allSplit.setDividerLocation(left);
+            this.allSplit.doLayout();
+            this.mainSplit.setDividerLocation(Math.max(180, this.mainSplit.getWidth() - assessment - 10));
+        }
+
+        void ensureSession() {
+            String key = ExtensionCalm.this.sessionScope();
+            if (!key.equals(this.sessionKey)) {
+                this.sessionKey = key;
+                ++this.revision;
+                this.current = null;
+                this.findings.clear();
+                this.knownFindings.clear();
+                this.importedAlerts.clear();
+                this.importedEnvelopes.clear();
+                this.importedRefs.clear();
+                this.assessments.clear();
+                this.counts.setText("No findings analyzed in this session");
+            }
+        }
+
+        void refresh() {
+            if (this.busy) {
+                return;
+            }
+            this.ensureSession();
+            ExtensionAlert ext = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+            this.knownFindings.clear();
+            for (Alert a : ext.getAllAlerts()) {
+                this.knownFindings.put(a.getAlertId(), a);
+            }
+            this.knownFindings.putAll(this.importedAlerts);
+            this.assessments.keySet().retainAll(this.knownFindings.keySet());
+            this.filterFindings();
+            this.perform("/health", null, this.status);
+        }
+
+        void addFinding(Alert a) {
+            this.knownFindings.put(a.getAlertId(), a);
+            this.filterFindings();
+        }
+
+        /*
+         * WARNING - Removed try catching itself - possible behaviour change.
+         */
+        void filterFindings() {
+            if (this.list == null) {
+                return;
+            }
+            Alert selected = this.list.getSelectedValue();
+            this.filtering = true;
+            try {
+                this.findings.clear();
+                for (Alert a : this.knownFindings.values()) {
+                    JSONObject row = new JSONObject();
+                    row.put((Object)"reference", (Object)String.valueOf(a.getAlertId()));
+                    row.put((Object)"name", (Object)a.getName());
+                    row.put((Object)"url", (Object)a.getUri());
+                    row.put((Object)"risk", (Object)a.getRisk());
+                    JSONObject assessment = this.assessments.get(a.getAlertId());
+                    row.put((Object)"status", (Object)(assessment == null ? "NOT_PROCESSED" : "COMPLETED"));
+                    if (assessment != null) {
+                        row.put((Object)"assessment", (Object)assessment);
+                    }
+                    if (!FindingFilters.matches(row, String.valueOf(this.findingFilter.getSelectedItem()), this.findingSearch.getText())) continue;
+                    this.findings.addElement(a);
+                }
+                if (selected != null) {
+                    this.list.setSelectedValue(selected, true);
+                }
+                if (selected != null && this.list.getSelectedValue() == null) {
+                    this.current = null;
+                    this.verdict.setText("Select a visible finding");
+                    this.calmScore.setText(" ");
+                }
+            }
+            finally {
+                this.filtering = false;
+            }
+            this.updateFindingState();
+            if (this.analyze != null && !this.busy) {
+                this.enabled();
+            }
+        }
+
+        String signature() {
+            return this.latestHealth == null ? "" : this.latestHealth.optString("analysis_signature");
+        }
+
+        String resultKey(JSONObject d, String scope, String route, String chosenProvider, String chosenModel) {
+            JSONObject evidence = JSONObject.fromObject((Object)d.toString());
+            evidence.remove("provider");
+            evidence.remove("model");
+            evidence.remove("preview_receipt");
+            evidence.remove("analysis_route");
+            return WorkspaceState.key(evidence, scope, route, chosenProvider, chosenModel, this.signature());
+        }
+
+        void resumeSavedBatch() {
+            if (this.busy || this.batchReport == null) {
+                return;
+            }
+            if (!(this.batchReport.optString("mode").equals(this.selectedRoute().substring(1)) && (this.selectedRoute().equals("/classify") || this.batchReport.optString("provider").equals(ExtensionCalm.this.provider) && this.batchReport.optString("model").equals(ExtensionCalm.this.model)))) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Select the saved batch's mode, provider and model first. Its settings are shown in Batch Report.");
+                return;
+            }
+            this.resumeFrom = JSONObject.fromObject((Object)this.batchReport.toString());
+            try {
+                if (this.resumeFrom.optString("source").startsWith("Saved")) {
+                    this.importReport(true);
+                } else if (!this.resumeFrom.optString("source_scope").equals(ExtensionCalm.this.sessionScope())) {
+                    JOptionPane.showMessageDialog((Component)((Object)this), "Open the original saved ZAP session before resuming this batch.");
+                } else {
+                    this.analyzeSessionAlerts();
+                }
+            }
+            finally {
+                this.resumeFrom = null;
+            }
+        }
+
+        void importAlert(Alert a) {
+            if (this.busy) {
+                return;
+            }
+            this.ensureSession();
+            this.addFinding(a);
+            if (this.list.getSelectedValue() == a) {
+                this.load(a);
+            } else {
+                this.list.setSelectedValue(a, true);
+            }
+            this.setTabFocus();
+        }
+
+        void load(Alert a) {
+            try {
+                ++this.revision;
+                this.assessments.remove(a.getAlertId());
+                JSONObject imported = this.importedEnvelopes.get(a.getAlertId());
+                this.current = imported != null ? JSONObject.fromObject((Object)imported.toString()) : ExtensionCalm.this.envelope(a);
+                this.currentAlertId = a.getAlertId();
+                this.summary.setText(a.getName() + "\nCWE-" + a.getCweId() + " | " + Alert.MSG_RISK[a.getRisk()] + " | ZAP confidence: " + Alert.MSG_CONFIDENCE[a.getConfidence()] + "\n" + this.current.getJSONObject("alert").optString("method", a.getMethod() == null ? "" : a.getMethod()) + " " + a.getUri() + "\nParameter: " + a.getParam() + "\nPayload: " + a.getAttack() + "\nEvidence: " + a.getEvidence());
+                JSONArray ms = this.current.getJSONArray("messages");
+                JSONObject m = ms.isEmpty() ? new JSONObject() : ms.getJSONObject(0);
+                this.request.setText(m.optString("requestHeader") + m.optString("requestBody"));
+                this.response.setText(m.optString("responseHeader") + m.optString("responseBody"));
+                if (imported != null && ms.isEmpty()) {
+                    String none = "No HTTP exchange: this finding came from " + this.importedName + ". Standard ZAP JSON reports do not include raw requests or responses (CALM evidence bundles do).";
+                    this.request.setText(none);
+                    this.response.setText(none);
+                }
+                this.summary.setCaretPosition(0);
+                this.request.setCaretPosition(0);
+                this.response.setCaretPosition(0);
+                this.controls.setText("No comparison controls supplied by this adapter.\nSource history references are not comparison controls.");
+                this.notes.setText("");
+                this.review.setSelectedIndex(2);
+                this.verdict.setText("Not analyzed");
+                this.calmScore.setText(" ");
+                this.result.setText("Inspect the linked evidence, then select Analyze Finding.");
+                this.confidence.setValue(0);
+                this.confidence.setString("Model certainty: not available");
+                this.perform("/normalize", JSONObject.fromObject((Object)this.current.toString()), this.warnings);
+            }
+            catch (Exception e) {
+                this.status.setText("Cannot import evidence: " + e.getMessage());
+            }
+        }
+
+        void analyze(String route) {
+            if (this.current == null) {
+                return;
+            }
+            JSONObject d = JSONObject.fromObject((Object)this.current.toString());
+            d.put((Object)"model", (Object)ExtensionCalm.this.model);
+            d.put((Object)"provider", (Object)ExtensionCalm.this.provider);
+            if (route.equals("/classify")) {
+                this.perform(route, d, this.result);
+            } else {
+                this.reviewOutbound(List.of(d), route, () -> this.perform(route, d, this.result));
+            }
+        }
+
+        String selectedRoute() {
+            return this.mode.getSelectedIndex() == 0 ? "/analyze" : (this.mode.getSelectedIndex() == 1 ? "/classify" : "/hybrid");
+        }
+
+        void analyzeAllFindings() {
+            if (this.busy) {
+                return;
+            }
+            this.ensureSession();
+            ExtensionAlert alerts = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+            int live = alerts.getAllAlerts().size();
+            int report = this.importedEnvelopes.size();
+            if (report > 0 && live > 0) {
+                Object[] options = new Object[]{"ZAP session alerts (" + live + ")", "Opened report: " + this.importedName + " (" + report + ")", "Cancel"};
+                int choice = JOptionPane.showOptionDialog((Component)((Object)this), "Which findings should CALM analyze?", "Analyze All Findings", -1, 3, null, options, options[1]);
+                if (choice == 0) {
+                    this.analyzeSessionAlerts();
+                } else if (choice == 1) {
+                    this.analyzeImportedReport();
+                }
+                return;
+            }
+            if (report > 0) {
+                this.analyzeImportedReport();
+            } else {
+                this.analyzeSessionAlerts();
+            }
+        }
+
+        void analyzeImportedReport() {
+            ArrayList<BatchJob> jobs = new ArrayList<BatchJob>();
+            for (Integer id : this.importedAlerts.keySet()) {
+                JSONObject envelope = this.importedEnvelopes.get(id);
+                JSONObject a = envelope.getJSONObject("alert");
+                jobs.add(new BatchJob(jobs.size(), null, JSONObject.fromObject((Object)envelope.toString()), a.optString("id"), a.optString("alert"), a.optString("url")));
+            }
+            this.startBatch(jobs, "Saved ZAP JSON report");
+        }
+
+        void analyzeSessionAlerts() {
+            if (this.busy) {
+                return;
+            }
+            this.ensureSession();
+            ExtensionAlert ext = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+            ArrayList<BatchJob> jobs = new ArrayList<BatchJob>();
+            for (Alert a : ext.getAllAlerts()) {
+                this.knownFindings.put(a.getAlertId(), a);
+                jobs.add(new BatchJob(jobs.size(), a, null, String.valueOf(a.getAlertId()), a.getName(), a.getUri()));
+            }
+            this.filterFindings();
+            this.startBatch(jobs, "Current ZAP session");
+        }
+
+        void openSavedReport() {
+            this.importReport(false);
+        }
+
+        void importReport(boolean analyze) {
+            if (this.busy) {
+                return;
+            }
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle("Open saved ZAP JSON report");
+            chooser.setFileFilter(new FileNameExtensionFilter("ZAP JSON report", "json"));
+            if (chooser.showOpenDialog((Component)((Object)this)) != 0) {
+                return;
+            }
+            this.importReportFile(chooser.getSelectedFile().toPath(), analyze);
+        }
+
+        void importLastReport() {
+            if (this.busy) {
+                return;
+            }
+            String title = "Import Last Report";
+            if (!ExtensionCalm.this.reportsWatched()) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "ZAP's Reports add-on is not available, so CALM cannot see generated reports. Use Open Report... to pick a file.", title, 2);
+                return;
+            }
+            if (ExtensionCalm.this.lastReportMillis == 0L) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "No report has been generated in this ZAP session yet.\n\nUse Report > Generate Report with the \"Traditional JSON Report\" template, then try again.\nTo load an older report file, use Open Report...", title, 1);
+                return;
+            }
+            String template = ExtensionCalm.this.lastReportTemplate;
+            if (!template.isBlank() && !template.toLowerCase(Locale.ROOT).startsWith("traditional-json")) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "The last report used the \"" + template + "\" template, which CALM cannot import.\n\nGenerate the report again with the \"Traditional JSON Report\" template, then try again.", title, 2);
+                return;
+            }
+            Path newest = null;
+            long since = ExtensionCalm.this.lastReportMillis - 5000L;
+            try {
+                Path dir = Path.of(ExtensionCalm.this.lastReportDirectory, new String[0]);
+                try (java.util.stream.Stream<Path> files = Files.list(dir);){
+                    long best = Long.MIN_VALUE;
+                    for (Path candidate : (Iterable<Path>)files::iterator) {
+                        if (!Files.isRegularFile(candidate, new LinkOption[0]) || !candidate.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".json")) continue;
+                        long modified = Files.getLastModifiedTime(candidate, new LinkOption[0]).toMillis();
+                        if (modified < since || modified <= best) continue;
+                        best = modified;
+                        newest = candidate;
+                    }
+                }
+            }
+            catch (Exception ignored) {
+                newest = null;
+            }
+            if (newest == null) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "CALM could not find the last generated JSON report in " + ExtensionCalm.this.lastReportDirectory + ".\nReports created by scripts or the automation framework may be saved elsewhere; use Open Report... for those.", title, 2);
+                return;
+            }
+            this.importReportFile(newest, false);
+        }
+
+        void importReportFile(Path file, boolean analyze) {
+            try {
+                if (Files.size(file) > 4000000L) {
+                    throw new Exception("Report exceeds 4 MB; split it deliberately.");
+                }
+                JSONObject report = ReportImporter.parse(Files.readString(file));
+                JSONArray imported = ReportImporter.envelopes(report);
+                ArrayList<BatchJob> jobs = new ArrayList<BatchJob>();
+                for (Object item : imported) {
+                    JSONObject envelope = (JSONObject)item;
+                    JSONObject a = envelope.getJSONObject("alert");
+                    jobs.add(new BatchJob(jobs.size(), null, envelope, a.optString("id"), a.optString("alert"), a.optString("url")));
+                }
+                this.loadImported(imported, file.getFileName().toString());
+                if (analyze) {
+                    this.startBatch(jobs, "Saved ZAP JSON report");
+                } else {
+                    this.status.setText("Loaded " + jobs.size() + " findings from " + this.importedName + ". Nothing was analyzed or sent. Select a finding and choose Analyze Finding, or use Analyze All Findings.");
+                }
+            }
+            catch (Exception error) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Cannot open this ZAP JSON report. Expected ZAP alerts/site JSON or a CALM evidence bundle, up to 4 MB and 10000 findings; evidence hashes must match. No analysis was started.", "Open Report", 0);
+            }
+        }
+
+        void startBatch(List<BatchJob> jobs, String source) {
+            JSONObject resumeSnapshot;
+            if (this.busy) {
+                return;
+            }
+            if (jobs.isEmpty()) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "No findings were found.");
+                return;
+            }
+            ArrayList<JSONObject> snapshots = new ArrayList<JSONObject>();
+            try {
+                for (BatchJob job : jobs) {
+                    snapshots.add(job.imported() == null ? ExtensionCalm.this.envelope(job.live()) : JSONObject.fromObject((Object)job.imported().toString()));
+                }
+            }
+            catch (Exception error) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Could not capture all evidence. No analysis was started.");
+                return;
+            }
+            String route = this.selectedRoute();
+            JSONObject jSONObject = resumeSnapshot = this.resumeFrom == null ? null : JSONObject.fromObject((Object)this.resumeFrom.toString());
+            if (!route.equals("/classify")) {
+                this.reviewOutbound(snapshots, route, () -> this.startApprovedBatch(jobs, source, snapshots, route, resumeSnapshot));
+                return;
+            }
+            this.startApprovedBatch(jobs, source, snapshots, route, resumeSnapshot);
+        }
+
+        void startApprovedBatch(final List<BatchJob> jobs, String source, final List<JSONObject> snapshots, final String route, JSONObject previous) {
+            final String scope;
+            final String chosenProvider = ExtensionCalm.this.provider;
+            String chosenModel = ExtensionCalm.this.model;
+            final int maximumCalls = (Integer)this.callLimit.getValue();
+            boolean resuming = previous != null;
+            JSONArray importedEvidence = new JSONArray();
+            if (source.startsWith("Saved")) {
+                for (BatchJob job : jobs) {
+                    importedEvidence.add((Object)job.imported());
+                }
+            }
+            scope = source.startsWith("Saved") ? "report:" + WorkspaceState.hash(WorkspaceState.canonical(importedEvidence)) : ExtensionCalm.this.sessionScope();
+            if (resuming && !scope.equals(previous.optString("source_scope"))) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "This is not the original report/session. Open the matching source before resuming.");
+                return;
+            }
+            if (this.signature().isBlank()) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Refresh the updated engine before saving or resuming results.");
+                return;
+            }
+            HashSet<String> interrupted = new HashSet<String>();
+            if (resuming) {
+                for (Object item : previous.getJSONArray("findings")) {
+                    JSONObject row = (JSONObject)item;
+                    if (!row.optString("status").equals("IN_FLIGHT") && !row.optString("status").equals("INTERRUPTED_REVIEW")) continue;
+                    interrupted.add(row.optString("cache_key"));
+                }
+            }
+            final boolean local = route.equals("/classify");
+            String notice = (resuming ? "Resume " : "Analyze ") + jobs.size() + " findings using " + (String)(local ? "the local classifier" : chosenProvider + " / " + chosenModel) + "?\n" + (String)(local ? "No provider key or external request is needed." : "Selected evidence may be sent externally. This run permits at most " + maximumCalls + " provider attempts (failed attempts count); redaction is best-effort.") + "\nEach finding keeps its own evidence checks; no alerts are modified." + (source.startsWith("Saved") ? "\nStandard ZAP reports lack HTTP history; CALM evidence bundles retain supplied exchanges. Missing evidence remains UNCERTAIN. No target is fetched." : "") + "\nThe batch stops on its first error. Cancel stops after the current finding finishes." + (resuming ? "\nMatching saved results will be reused. Changed evidence/settings will be analyzed again. Interrupted requests without saved results are held for manual review, because they may already have been charged." : "\nThis starts a fresh analysis, including previously completed findings.");
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg(notice), "Analyze whole report", 2) != 0) {
+                return;
+            }
+            this.ensureSession();
+            String sourceSession = this.sessionKey;
+            this.activeBatchScope = scope;
+            this.batchStop = false;
+            this.batchRunning = true;
+            this.busy = true;
+            ++this.revision;
+            long batchRevision = this.revision;
+            for (BatchJob job : jobs) {
+                if (job.live() == null) continue;
+                this.assessments.remove(job.live().getAlertId());
+            }
+            this.verdict.setText("Batch running");
+            this.calmScore.setText(" ");
+            this.result.setText("Inspect the Batch Report when analysis finishes.");
+            this.confidence.setValue(0);
+            this.confidence.setString("Model certainty: not available");
+            this.list.repaint();
+            final JSONObject report = new JSONObject();
+            report.put((Object)"contract", (Object)"calm-batch/1");
+            report.put((Object)"source", (Object)source);
+            report.put((Object)"provider", (Object)(local ? "Local classifier" : chosenProvider));
+            report.put((Object)"model", local ? JSONNull.getInstance() : chosenModel);
+            report.put((Object)"mode", (Object)route.substring(1));
+            report.put((Object)"advisory_only", (Object)true);
+            report.put((Object)"started_utc", (Object)Instant.now().toString());
+            report.put((Object)"session_id", (Object)sourceSession);
+            report.put((Object)"source_scope", scope);
+            report.put((Object)"engine_signature", (Object)this.signature());
+            report.put((Object)"batch_id", (Object)UUID.randomUUID().toString());
+            report.put((Object)"status", (Object)"RUNNING");
+            report.put((Object)"provider_call_limit", (Object)(local ? 0 : maximumCalls));
+            report.put((Object)"provider_attempts", (Object)0);
+            report.put((Object)"provider_attempts_known", (Object)local);
+            JSONArray assembledEntries = new JSONArray();
+            for (BatchJob job : jobs) {
+                JSONObject row = new JSONObject();
+                row.put((Object)"reference", (Object)job.id());
+                row.put((Object)"name", (Object)job.name());
+                row.put((Object)"url", (Object)job.url());
+                row.put((Object)"status", (Object)"PENDING");
+                row.put((Object)"risk", (Object)(job.live() != null ? job.live().getRisk() : this.reportRisk(job.imported().getJSONObject("alert"))));
+                JSONObject alert = snapshots.get(job.index()).getJSONObject("alert");
+                row.put((Object)"related_group", (Object)FindingGroups.key(alert));
+                row.put((Object)"method", (Object)alert.optString("method"));
+                row.put((Object)"parameter", (Object)alert.optString("param"));
+                assembledEntries.add((Object)row);
+            }
+            final JSONArray entries = BatchReportState.attach(report, assembledEntries);
+            try {
+                ExtensionCalm.this.workspace.startBatch(report);
+            }
+            catch (Exception error) {
+                this.busy = false;
+                this.batchRunning = false;
+                this.enabled();
+                this.status.setText("Cannot save a private checkpoint. No analysis was sent; check the CALM data directory.");
+                return;
+            }
+            JSONArray initialEntries = JSONArray.fromObject((Object)entries.toString());
+            this.batchReport = report;
+            this.batchProgress.setMaximum(jobs.size());
+            this.batchProgress.setValue(0);
+            this.batchProgress.setString("0 / " + jobs.size());
+            this.enabled();
+            this.status.setText("Analyzing report sequentially; advisory only.");
+            new SwingWorker<BatchRunner.Summary, BatchRunner.Item<BatchJob, JSONObject>>(){
+                final List<BatchRunner.Item<BatchJob, JSONObject>> finishedItems = new ArrayList<BatchRunner.Item<BatchJob, JSONObject>>();
+
+                void record(BatchRunner.Item<BatchJob, JSONObject> item) {
+                    if (item.failed()) {
+                        JSONObject row;
+                        JSONObject durable = ExtensionCalm.this.workspace.get("row:" + report.getString("batch_id") + ":" + item.input().index());
+                        JSONObject jSONObject = row = durable == null ? entries.getJSONObject(item.input().index()) : durable;
+                        row.put((Object)"status", (Object)(durable != null && durable.optString("status").equals("BUDGET_REACHED") ? "BUDGET_REACHED" : (durable != null && durable.optString("status").equals("IN_FLIGHT") ? "INTERRUPTED_REVIEW" : "FAILED")));
+                        if (!row.optString("status").equals("BUDGET_REACHED")) {
+                            row.put((Object)"error", (Object)"Analysis or checkpoint failed; remaining findings not sent. If a request was interrupted, it may already have been charged.");
+                        }
+                        entries.set(item.input().index(), (Object)row);
+                    } else {
+                        JSONObject row = item.result();
+                        entries.set(item.input().index(), (Object)row);
+                        JSONObject assessment = row.optJSONObject("assessment");
+                        if (item.input().live() != null && assessment != null) {
+                            CalmPanel.this.assessments.put(item.input().live().getAlertId(), assessment);
+                        } else if (assessment != null && CalmPanel.this.importedRefs.containsKey(item.input().id())) {
+                            CalmPanel.this.assessments.put(CalmPanel.this.importedRefs.get(item.input().id()), assessment);
+                        }
+                    }
+                }
+
+                /*
+                 * WARNING - Removed try catching itself - possible behaviour change.
+                 */
+                @Override
+                protected BatchRunner.Summary doInBackground() throws Exception {
+                    BatchRunner.Summary summary;
+                    block8: {
+                        String budgetId = null;
+                        if (!local) {
+                            JSONObject settings = new JSONObject();
+                            settings.put((Object)"max_calls", (Object)maximumCalls);
+                            settings.put((Object)"provider", (Object)chosenProvider);
+                            settings.put((Object)"mode", (Object)route.substring(1));
+                            budgetId = ExtensionCalm.this.call("/batch/start", settings).getString("batch_id");
+                            report.put((Object)"provider_budget_id", (Object)budgetId);
+                            ExtensionCalm.this.workspace.saveBatch(report);
+                        }
+                        String providerBudget = budgetId;
+                        try {
+                            summary = new BatchRunner<BatchJob, JSONObject>().run(jobs, job -> {
+                                JSONObject assessment;
+                                JSONObject cached;
+                                JSONObject d = JSONObject.fromObject((Object)((JSONObject)snapshots.get(job.index())).toString());
+                                String cacheKey = CalmPanel.this.resultKey(d, scope, route, chosenProvider, chosenModel);
+                                JSONObject checkpoint = JSONObject.fromObject((Object)initialEntries.getJSONObject(job.index()).toString());
+                                checkpoint.put((Object)"cache_key", (Object)cacheKey);
+                                WorkspaceState.ResumeDecision decision = resuming ? ExtensionCalm.this.workspace.resumeDecision(cacheKey, interrupted) : null;
+                                JSONObject jSONObject = cached = decision == null ? null : decision.cached();
+                                if (cached != null) {
+                                    for (Object prior : previous.getJSONArray("findings")) {
+                                        JSONObject older = (JSONObject)prior;
+                                        if (!cacheKey.equals(older.optString("cache_key"))) continue;
+                                        for (String field : List.of("review_decision", "review_note", "reviewer", "reviewed_utc")) {
+                                            if (!older.has(field)) continue;
+                                            checkpoint.put((Object)field, older.get(field));
+                                        }
+                                    }
+                                    checkpoint.put((Object)"status", (Object)"COMPLETED");
+                                    checkpoint.put((Object)"assessment", (Object)cached);
+                                    checkpoint.put((Object)"reused", (Object)true);
+                                    ExtensionCalm.this.workspace.saveRow(report.getString("batch_id"), job.index(), checkpoint);
+                                    return checkpoint;
+                                }
+                                if (decision != null && decision.hold()) {
+                                    checkpoint.put((Object)"status", (Object)"INTERRUPTED_REVIEW");
+                                    checkpoint.put((Object)"error", (Object)"Previous request may already have been charged. Not retried automatically; start a fresh analysis only after reviewing it.");
+                                    ExtensionCalm.this.workspace.saveRow(report.getString("batch_id"), job.index(), checkpoint);
+                                    return checkpoint;
+                                }
+                                checkpoint.put((Object)"status", (Object)"IN_FLIGHT");
+                                ExtensionCalm.this.workspace.saveRow(report.getString("batch_id"), job.index(), checkpoint);
+                                if (!sourceSession.equals(ExtensionCalm.this.sessionScope())) {
+                                    throw new IllegalStateException("Session changed before analysis");
+                                }
+                                d.put((Object)"provider", (Object)chosenProvider);
+                                d.put((Object)"model", (Object)chosenModel);
+                                if (providerBudget != null) {
+                                    d.put((Object)"batch_id", (Object)providerBudget);
+                                }
+                                try {
+                                    assessment = ExtensionCalm.this.call(route, d);
+                                }
+                                catch (BridgeError error) {
+                                    if (error.code.equals("BUDGET_LIMIT")) {
+                                        checkpoint.put((Object)"status", (Object)"BUDGET_REACHED");
+                                        checkpoint.put((Object)"error", (Object)error.getMessage());
+                                        ExtensionCalm.this.workspace.saveRow(report.getString("batch_id"), job.index(), checkpoint);
+                                    }
+                                    throw error;
+                                }
+                                ExtensionCalm.this.workspace.saveResult(cacheKey, assessment);
+                                checkpoint.put((Object)"status", (Object)"COMPLETED");
+                                checkpoint.put((Object)"assessment", (Object)assessment);
+                                checkpoint.put((Object)"reused", (Object)false);
+                                ExtensionCalm.this.workspace.saveRow(report.getString("batch_id"), job.index(), checkpoint);
+                                return checkpoint;
+                            }, () -> CalmPanel.this.batchStop || !sourceSession.equals(ExtensionCalm.this.sessionScope()), item -> {
+                                this.finishedItems.add((BatchRunner.Item<BatchJob, JSONObject>)item);
+                                this.publish(item);
+                            });
+                            if (providerBudget == null) break block8;
+                        }
+                        catch (Throwable throwable) {
+                            if (providerBudget != null) {
+                                try {
+                                    JSONObject query = new JSONObject();
+                                    query.put((Object)"batch_id", providerBudget);
+                                    report.put((Object)"provider_attempts", (Object)ExtensionCalm.this.call("/batch/status", query).getInt("reserved"));
+                                    report.put((Object)"provider_attempts_known", (Object)true);
+                                }
+                                catch (Exception ignored) {
+                                    report.put((Object)"provider_attempts_known", (Object)false);
+                                }
+                            }
+                            throw throwable;
+                        }
+                        try {
+                            JSONObject query = new JSONObject();
+                            query.put((Object)"batch_id", (Object)providerBudget);
+                            report.put((Object)"provider_attempts", (Object)ExtensionCalm.this.call("/batch/status", query).getInt("reserved"));
+                            report.put((Object)"provider_attempts_known", (Object)true);
+                        }
+                        catch (Exception ignored) {
+                            report.put((Object)"provider_attempts_known", (Object)false);
+                        }
+                    }
+                    return summary;
+                }
+
+                @Override
+                protected void process(List<BatchRunner.Item<BatchJob, JSONObject>> updates) {
+                    if (batchRevision != CalmPanel.this.revision || !sourceSession.equals(ExtensionCalm.this.sessionScope())) {
+                        return;
+                    }
+                    for (BatchRunner.Item<BatchJob, JSONObject> item : updates) {
+                        this.record(item);
+                        CalmPanel.this.batchProgress.setValue(item.input().index() + 1);
+                        CalmPanel.this.batchProgress.setString(item.input().index() + 1 + " / " + jobs.size());
+                    }
+                    CalmPanel.this.filterFindings();
+                }
+
+                /*
+                 * WARNING - Removed try catching itself - possible behaviour change.
+                 */
+                @Override
+                protected void done() {
+                    try {
+                        BatchRunner.Summary summary = (BatchRunner.Summary)this.get();
+                        boolean sameSession = sourceSession.equals(ExtensionCalm.this.sessionScope());
+                        if (sameSession) {
+                            for (BatchRunner.Item<BatchJob, JSONObject> item : this.finishedItems) {
+                                this.record(item);
+                            }
+                        }
+                        String state = !sameSession ? "SESSION_CHANGED" : (summary.failed() ? "STOPPED_ON_ERROR" : (summary.cancelled() ? "CANCELLED" : "COMPLETED"));
+                        if (state.equals("STOPPED_ON_ERROR")) {
+                            for (Object entry : entries) {
+                                if (!((JSONObject)entry).optString("status").equals("BUDGET_REACHED")) continue;
+                                state = "STOPPED_ON_LIMIT";
+                            }
+                        }
+                        if (state.equals("COMPLETED")) {
+                            for (Object entry : entries) {
+                                if (!((JSONObject)entry).optString("status").equals("INTERRUPTED_REVIEW")) continue;
+                                state = "NEEDS_REVIEW";
+                            }
+                        }
+                        report.put((Object)"status", (Object)state);
+                        int n = WorkspaceState.completed(entries);
+                        report.put((Object)"completed", (Object)n);
+                        report.put((Object)"total", (Object)jobs.size());
+                        report.put((Object)"finished_utc", (Object)Instant.now().toString());
+                        for (Object entry : entries) {
+                            JSONObject row = (JSONObject)entry;
+                            if (!row.optString("status").equals("PENDING")) continue;
+                            row.put((Object)"status", (Object)"NOT_PROCESSED");
+                        }
+                        report.put((Object)"totals", (Object)BatchReportState.totals(report));
+                        try {
+                            ExtensionCalm.this.workspace.saveBatch(report);
+                        }
+                        catch (Exception storageError) {
+                            CalmPanel.this.status.setText("Final checkpoint could not be saved; completed row checkpoints remain available.");
+                        }
+                        if (!sameSession) {
+                            CalmPanel.this.assessments.clear();
+                            CalmPanel.this.ensureSession();
+                            CalmPanel.this.batchReport = null;
+                            CalmPanel.this.status.setText("Session changed; batch stopped. Old results were not applied to the new session.");
+                        } else {
+                            CalmPanel.this.verdict.setText("Batch " + state.toLowerCase(Locale.ROOT).replace('_', ' '));
+                            CalmPanel.this.result.setText("Open Batch Report for all results, or select a finding to inspect its assessment.");
+                            CalmPanel.this.counts.setText(n + " / " + jobs.size() + " completed | " + report.getJSONObject("totals").getInt("uncertain") + " uncertain | " + report.getJSONObject("totals").getInt("failed") + " failed");
+                            CalmPanel.this.result.append("\n\n" + BatchReportState.summary(report));
+                            CalmPanel.this.status.setText("Batch " + state.toLowerCase(Locale.ROOT).replace('_', ' ') + ". Open Batch Report for per-finding results. No alerts changed.");
+                            CalmPanel.this.batchProgress.setString(n + " / " + jobs.size() + " completed");
+                        }
+                    }
+                    catch (Exception error) {
+                        CalmPanel.this.status.setText("Batch stopped unexpectedly; inspect completed entries in Batch Report.");
+                        report.put((Object)"status", (Object)"FAILED");
+                        for (Object entry : entries) {
+                            JSONObject jSONObject = (JSONObject)entry;
+                            if (!jSONObject.optString("status").equals("PENDING")) continue;
+                            jSONObject.put((Object)"status", (Object)"NOT_PROCESSED");
+                        }
+                    }
+                    finally {
+                        CalmPanel.this.busy = false;
+                        CalmPanel.this.batchRunning = false;
+                        CalmPanel.this.filterFindings();
+                        CalmPanel.this.enabled();
+                    }
+                }
+            }.execute();
+        }
+
+        JSONObject chooseLocalJson(String title) throws Exception {
+            JFileChooser chooser = new JFileChooser();
+            chooser.setDialogTitle(title);
+            chooser.setFileFilter(new FileNameExtensionFilter("CALM / ZAP JSON", "json"));
+            if (chooser.showOpenDialog((Component)((Object)this)) != 0) {
+                return null;
+            }
+            Path file = chooser.getSelectedFile().toPath();
+            if (Files.size(file) > 4000000L) {
+                throw new IllegalArgumentException("File exceeds 4 MB");
+            }
+            return ReportImporter.parse(Files.readString(file));
+        }
+
+        void saveLocalJson(JSONObject value, String name) throws Exception {
+            String serialized = value.toString(2);
+            if (serialized.getBytes(StandardCharsets.UTF_8).length > 4000000) {
+                throw new IllegalArgumentException("Export exceeds 4 MB");
+            }
+            JFileChooser chooser = new JFileChooser();
+            chooser.setSelectedFile(new File(name));
+            if (chooser.showSaveDialog((Component)((Object)this)) != 0) {
+                return;
+            }
+            Path file = chooser.getSelectedFile().toPath();
+            if (!ExtensionCalm.this.windows) {
+                Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+            } else {
+                Files.createFile(file, new FileAttribute[0]);
+            }
+            Files.writeString(file, (CharSequence)serialized, StandardOpenOption.WRITE);
+            this.status.setText("Saved locally. Review notes, URLs and evidence snippets may be sensitive; share only with an authorized teammate.");
+        }
+
+        void compareSavedReports() {
+            if (this.busy) {
+                return;
+            }
+            try {
+                JSONObject old = this.chooseLocalJson("Choose OLDER ZAP report or evidence bundle");
+                if (old == null) {
+                    return;
+                }
+                JSONObject now = this.chooseLocalJson("Choose NEWER ZAP report or evidence bundle");
+                if (now == null) {
+                    return;
+                }
+                JSONObject comparison = ReportComparison.compare(ReportImporter.envelopes(old), ReportImporter.envelopes(now));
+                DefaultTableModel model = new DefaultTableModel(new String[]{"Change", "Finding", "URL", "Method", "Parameter"}, 0){
+
+                    @Override
+                    public boolean isCellEditable(int r, int c) {
+                        return false;
+                    }
+                };
+                JSONArray rows = comparison.getJSONArray("findings");
+                for (Object value : rows) {
+                    JSONObject row = (JSONObject)value;
+                    model.addRow(new Object[]{row.getString("change"), row.getString("name"), row.getString("url"), row.getString("method"), row.getString("parameter")});
+                }
+                JTable table = new JTable(model);
+                PlainTextTable.configure(table);
+                table.setAutoCreateRowSorter(true);
+                JPanel panel = new JPanel(new BorderLayout(5, 5));
+                panel.add((Component)new JLabel("Absent means not present in the newer report; resolution is unverified. Duplicates are compared as groups."), "North");
+                JScrollPane scroll = new JScrollPane(table);
+                scroll.setPreferredSize(new Dimension(950, 400));
+                panel.add(scroll);
+                JButton export = new JButton("Export comparison JSON");
+                export.addActionListener(e -> {
+                    try {
+                        this.saveLocalJson(comparison, "calm-report-comparison.json");
+                    }
+                    catch (Exception failure) {
+                        JOptionPane.showMessageDialog((Component)((Object)this), "Could not export comparison. Choose a new file; maximum 4 MB.");
+                    }
+                });
+                panel.add((Component)export, "South");
+                JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(panel), "Offline report comparison - no alerts changed", -1);
+            }
+            catch (Exception failure) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Cannot compare these files. Choose two ZAP JSON reports or CALM evidence bundles up to 4 MB each. No analysis or scan was started.");
+            }
+        }
+
+        void openReviewHandoff() {
+            if (this.busy) {
+                return;
+            }
+            try {
+                JSONObject input = this.chooseLocalJson("Open advisory review handoff");
+                if (input == null) {
+                    return;
+                }
+                JSONObject report = ReviewHandoff.read(input);
+                ExtensionCalm.this.workspace.startBatch(report);
+                this.batchReport = report;
+                this.enabled();
+                this.showBatchReport();
+            }
+            catch (Exception failure) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Invalid or unreadable review handoff. Nothing was applied to ZAP alerts or the engine result cache.");
+            }
+        }
+
+        void editBatchReview(JSONObject snapshot, JSONObject row, int index) throws Exception {
+            JTextArea note = new JTextArea(row.optString("review_note"), 6, 45);
+            note.setLineWrap(true);
+            note.setWrapStyleWord(true);
+            JTextField reviewer = new JTextField(row.optString("reviewer"));
+            JComboBox<String> decision = new JComboBox<String>(new String[]{"retain_for_review", "needs_evidence", "reviewed_advisory"});
+            decision.setSelectedItem(row.optString("review_decision", "retain_for_review"));
+            JPanel form = new JPanel(new GridLayout(0, 1, 4, 4));
+            form.add(new JLabel("Local advisory note only. It does not suppress or change a ZAP alert."));
+            form.add(decision);
+            form.add(new JLabel("Reviewer name (optional; leave blank if not supplied)"));
+            form.add(reviewer);
+            form.add(new JScrollPane(note));
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg(form), "Review selected finding", 2) != 0) {
+                return;
+            }
+            JSONObject changed = JSONObject.fromObject((Object)row.toString());
+            ReviewHandoff.annotate(changed, String.valueOf(decision.getSelectedItem()), note.getText(), reviewer.getText());
+            ExtensionCalm.this.workspace.saveRow(snapshot.getString("batch_id"), index, changed);
+            snapshot.getJSONArray("findings").set(index, (Object)changed);
+            ExtensionCalm.this.workspace.saveBatch(snapshot);
+            if (this.batchReport != null && this.batchReport.optString("batch_id").equals(snapshot.getString("batch_id"))) {
+                this.batchReport = JSONObject.fromObject((Object)snapshot.toString());
+            }
+            row.putAll((Map)changed);
+        }
+
+        void testProviderConnection() {
+            if (this.busy) {
+                return;
+            }
+            if (!this.connected || !this.llm) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Configure your selected provider key in Setup and Refresh first. Key presence alone does not verify a connection.");
+                return;
+            }
+            final String selected = ExtensionCalm.this.provider;
+            final String chosen = ExtensionCalm.this.model;
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), "Send ONE small synthetic request to " + selected + " / " + chosen + "? It may incur a provider charge. No findings, HTTP evidence, review notes or reports are sent. No automatic retry.", "Test provider connection", 2) != 0) {
+                return;
+            }
+            this.busy = true;
+            this.enabled();
+            this.connectionStatus.setText("Provider connection: checking " + selected);
+            new SwingWorker<JSONObject, Void>(){
+
+                @Override
+                protected JSONObject doInBackground() throws Exception {
+                    JSONObject d = new JSONObject();
+                    d.put((Object)"provider", (Object)selected);
+                    d.put((Object)"model", (Object)chosen);
+                    d.put((Object)"confirm_external_call", (Object)true);
+                    return ExtensionCalm.this.call("/provider/test", d);
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        JSONObject check = (JSONObject)this.get();
+                        CalmPanel.this.connectionStatus.setText("Provider connection verified: " + selected + " at " + check.getString("verified_utc"));
+                        CalmPanel.this.status.setText("Synthetic connection test passed. This does not validate finding accuracy.");
+                    }
+                    catch (Exception failure) {
+                        CalmPanel.this.connectionStatus.setText("Provider connection: NOT verified");
+                        CalmPanel.this.status.setText("Connection test failed: " + (failure.getCause() == null ? failure.getMessage() : failure.getCause().getMessage()));
+                    }
+                    finally {
+                        CalmPanel.this.busy = false;
+                        CalmPanel.this.enabled();
+                    }
+                }
+            }.execute();
+        }
+
+        void exportEvidenceBundle() {
+            if (this.busy) {
+                return;
+            }
+            this.ensureSession();
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), "Export exact linked HTTP requests/responses for all current ZAP findings? This file may contain passwords, cookies or personal data. It is local only; share it only with an authorized recipient.", "Export sensitive evidence", 2) != 0) {
+                return;
+            }
+            try {
+                JSONArray envelopes = new JSONArray();
+                ExtensionAlert extension = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+                for (Alert alert : extension.getAllAlerts()) {
+                    envelopes.add((Object)ExtensionCalm.this.envelope(alert));
+                }
+                JSONObject bundle = EvidenceBundle.create(envelopes);
+                JFileChooser chooser = new JFileChooser();
+                chooser.setSelectedFile(new File("calm-evidence-bundle.json"));
+                if (chooser.showSaveDialog((Component)((Object)this)) != 0) {
+                    return;
+                }
+                Path file = chooser.getSelectedFile().toPath();
+                if (!ExtensionCalm.this.windows) {
+                    Files.createFile(file, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+                } else {
+                    Files.createFile(file, new FileAttribute[0]);
+                }
+                Files.writeString(file, (CharSequence)bundle.toString(), StandardOpenOption.WRITE);
+                this.status.setText("Evidence bundle saved locally. Open Report can import it; keep raw HTTP evidence private.");
+            }
+            catch (Exception error) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Could not export. Evidence bundles must fit 4 MB/10000 findings. Choose a new filename in a writable folder; existing files are not overwritten.");
+            }
+        }
+
+        void showSavedResults() {
+            JSONArray batches = ExtensionCalm.this.workspace.dashboard();
+            if (batches.isEmpty()) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "No saved batches yet. Analyze a session/report first; individual findings restore when inspected.");
+                return;
+            }
+            DefaultTableModel data = new DefaultTableModel(new String[]{"Started (UTC)", "Source", "Provider", "Mode", "Completed", "Total", "Status"}, 0){
+
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            for (Object value : batches) {
+                JSONObject row = (JSONObject)value;
+                data.addRow(new Object[]{row.optString("started_utc"), row.optString("source"), row.optString("provider"), row.optString("mode"), row.optInt("completed"), row.optInt("total"), row.optString("status").equals("RUNNING") ? "INTERRUPTED" : row.optString("status")});
+            }
+            JTable table = new JTable(data);
+            PlainTextTable.configure(table);
+            table.setAutoCreateRowSorter(true);
+            table.setSelectionMode(0);
+            table.setRowSelectionInterval(0, 0);
+            JScrollPane scroll = new JScrollPane(table);
+            scroll.setPreferredSize(new Dimension(950, 350));
+            int choice = JOptionPane.showOptionDialog((Component)((Object)this), PlainText.msg(scroll), "Saved advisory batches (latest 50)", -1, -1, null, new String[]{"Open Results", "Resume Selected", "Close"}, "Open Results");
+            if (choice < 0 || choice > 1 || table.getSelectedRow() < 0) {
+                return;
+            }
+            JSONObject metadata = batches.getJSONObject(table.convertRowIndexToModel(table.getSelectedRow()));
+            JSONObject loaded = ExtensionCalm.this.workspace.loadBatch(metadata.optString("batch_id"));
+            if (loaded == null) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "Saved batch is unavailable or invalid; it was not trusted.");
+                return;
+            }
+            this.batchReport = loaded;
+            this.enabled();
+            if (choice == 0) {
+                this.showBatchReport();
+            } else {
+                this.resumeSavedBatch();
+            }
+        }
+
+        int reportRisk(JSONObject a) {
+            String risk = a.optString("risk");
+            try {
+                return Integer.parseInt(risk);
+            }
+            catch (Exception ignored) {
+                return risk.equalsIgnoreCase("High") ? 3 : (risk.equalsIgnoreCase("Medium") ? 2 : (risk.equalsIgnoreCase("Low") ? 1 : 0));
+            }
+        }
+
+        void showBatchReport() {
+            if (this.batchReport == null) {
+                return;
+            }
+            JSONObject snapshot = JSONObject.fromObject((Object)this.batchReport.toString());
+            snapshot.put((Object)"totals", (Object)BatchReportState.totals(snapshot));
+            final JSONArray rows = snapshot.getJSONArray("findings");
+            DefaultTableModel tableModel = new DefaultTableModel(new String[]{"Reference", "Finding", "URL", "Status", "Verdict", "Risk", "CALM"}, 0){
+
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false;
+                }
+            };
+            for (Object item : rows) {
+                JSONObject row = (JSONObject)item;
+                JSONObject assessment = row.optJSONObject("assessment");
+                tableModel.addRow(new Object[]{row.optString("reference"), row.optString("name"), row.optString("url"), row.optString("status"), assessment == null ? "" : assessment.optString("verdict"), row.optInt("risk", 0), CalmPanel.calmBandLabel(assessment)});
+            }
+            JTable table = new JTable(tableModel);
+            PlainTextTable.configure(table);
+            TableRowSorter<DefaultTableModel> sorter = new TableRowSorter<DefaultTableModel>(tableModel);
+            table.setRowSorter(sorter);
+            sorter.setComparator(5, (a, b) -> Integer.compare(((Number)a).intValue(), ((Number)b).intValue()));
+            JComboBox<String> filter = new JComboBox<String>(FindingFilters.OPTIONS);
+            JTextField search = new JTextField(16);
+            LinkedHashMap<String, Integer> groupCounts = new LinkedHashMap<String, Integer>();
+            for (Object value : rows) {
+                String key = ((JSONObject)value).optString("related_group");
+                if (key.isBlank()) continue;
+                groupCounts.merge(key, 1, Integer::sum);
+            }
+            ArrayList<String> groupKeys = new ArrayList<String>();
+            groupKeys.add("");
+            JComboBox<Object> related = new JComboBox<Object>();
+            related.addItem("All related groups");
+            for (Map.Entry entry : groupCounts.entrySet()) {
+                groupKeys.add((String)entry.getKey());
+                related.addItem("Group " + (groupKeys.size() - 1) + " (" + String.valueOf(entry.getValue()) + " findings)");
+            }
+            final Runnable apply = () -> {
+                sorter.setRowFilter(new RowFilter<DefaultTableModel, Integer>(){
+
+                    @Override
+                    public boolean include(RowFilter.Entry<? extends DefaultTableModel, ? extends Integer> entry) {
+                        JSONObject row = rows.getJSONObject(entry.getIdentifier().intValue());
+                        String key = (String)groupKeys.get(related.getSelectedIndex());
+                        return (key.isEmpty() || key.equals(row.optString("related_group"))) && FindingFilters.matches(row, String.valueOf(filter.getSelectedItem()), search.getText());
+                    }
+                });
+                if ("High risk".equals(filter.getSelectedItem())) {
+                    sorter.setSortKeys(List.of(new RowSorter.SortKey(5, SortOrder.DESCENDING)));
+                }
+            };
+            related.addActionListener(e -> apply.run());
+            filter.addActionListener(e -> apply.run());
+            search.getDocument().addDocumentListener(new DocumentListener(){
+
+                @Override
+                public void insertUpdate(DocumentEvent e) {
+                    apply.run();
+                }
+
+                @Override
+                public void removeUpdate(DocumentEvent e) {
+                    apply.run();
+                }
+
+                @Override
+                public void changedUpdate(DocumentEvent e) {
+                    apply.run();
+                }
+            });
+            final JTextArea details = this.area();
+            details.setText("Select a row to inspect its complete advisory result and evidence flags.");
+            table.getSelectionModel().addListSelectionListener(e -> {
+                if (!e.getValueIsAdjusting() && table.getSelectedRow() >= 0) {
+                    details.setText(rows.getJSONObject(table.convertRowIndexToModel(table.getSelectedRow())).toString(2));
+                }
+            });
+            JSplitPane split = new JSplitPane(0, new JScrollPane(table), new JScrollPane(details));
+            split.setResizeWeight(0.55);
+            split.setPreferredSize(new Dimension(900, 500));
+            JPanel content = new JPanel(new BorderLayout(6, 6));
+            JPanel reportHeader = new JPanel(new GridLayout(0, 1));
+            reportHeader.add(new JLabel(snapshot.optString("source") + " | " + snapshot.optString("mode") + " | " + snapshot.optString("provider") + " | " + snapshot.optString("status") + " | started " + snapshot.optString("started_utc")));
+            reportHeader.add(new JLabel(BatchReportState.summary(snapshot)));
+            JPanel filters = new JPanel();
+            filters.add(filter);
+            filters.add(related);
+            filters.add(new JLabel("Search"));
+            filters.add(search);
+            reportHeader.add(filters);
+            content.add((Component)reportHeader, "North");
+            content.add(split);
+            JButton export = new JButton("Export advisory JSON");
+            export.addActionListener(e -> {
+                JFileChooser save = new JFileChooser();
+                save.setSelectedFile(new File("calm-advisory-report.json"));
+                if (save.showSaveDialog((Component)((Object)this)) != 0) {
+                    return;
+                }
+                Path target = save.getSelectedFile().toPath();
+                try {
+                    if (!ExtensionCalm.this.windows) {
+                        Files.createFile(target, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+                    } else {
+                        Files.createFile(target, new FileAttribute[0]);
+                    }
+                    Files.writeString(target, (CharSequence)snapshot.toString(2), StandardOpenOption.WRITE);
+                    JOptionPane.showMessageDialog((Component)((Object)this), "Saved advisory results. Treat URLs and finding evidence as sensitive.");
+                }
+                catch (Exception error) {
+                    JOptionPane.showMessageDialog((Component)((Object)this), "Could not save. Choose a new filename in a writable folder; existing files are not overwritten.");
+                }
+            });
+            JPanel footer = new JPanel(new GridLayout(0, 1, 4, 4));
+            footer.add(export);
+            JButton annotate = new JButton("Add / Edit Review Note");
+            JButton handoff = new JButton("Export Review Handoff");
+            footer.add(annotate);
+            footer.add(handoff);
+            annotate.addActionListener(e -> {
+                if (table.getSelectedRow() < 0) {
+                    JOptionPane.showMessageDialog((Component)((Object)this), "Select a report row first.");
+                    return;
+                }
+                int selected = table.convertRowIndexToModel(table.getSelectedRow());
+                JSONObject row = rows.getJSONObject(selected);
+                try {
+                    this.editBatchReview(snapshot, row, selected);
+                    details.setText(row.toString(2));
+                }
+                catch (Exception failure) {
+                    JOptionPane.showMessageDialog((Component)((Object)this), "Review was not saved. Check note length and private workspace access.");
+                }
+            });
+            handoff.addActionListener(e -> {
+                try {
+                    this.saveLocalJson(ReviewHandoff.create(snapshot), "calm-review-handoff.json");
+                }
+                catch (Exception failure) {
+                    JOptionPane.showMessageDialog((Component)((Object)this), "Could not export this review handoff; maximum 4 MB/10000 rows.");
+                }
+            });
+            content.add((Component)footer, "South");
+            JOptionPane.showMessageDialog((Component)((Object)this), PlainText.msg(content), "CALM Batch Report - advisory only", -1);
+        }
+
+        /** "low", "medium" or "high" when the engine scored this result with a CALM tree, else null. */
+        static String calmBand(JSONObject score) {
+            if (score == null || !"scored".equals(score.optString("status"))) {
+                return null;
+            }
+            String band = score.optString("band");
+            return band.equals("low") || band.equals("medium") || band.equals("high") ? band : null;
+        }
+
+        static String calmBandLabel(JSONObject assessment) {
+            JSONObject score = assessment == null ? null : assessment.optJSONObject("calm_score");
+            String band = CalmPanel.calmBand(score);
+            return band == null ? "" : band + (score.optBoolean("experimental") ? "*" : "");
+        }
+
+        static String calmSummary(JSONObject score) {
+            if (score == null) {
+                return "CALM score: not available for this mode.";
+            }
+            String band = CalmPanel.calmBand(score);
+            if (band == null) {
+                return "CALM score: none. " + score.optString("reason", "Not scored.");
+            }
+            String who = score.optString("display_name", score.optString("model"));
+            return "CALM score: " + band + " (P(real) " + Math.round(score.optDouble("p_true_positive", 0.0) * 100.0) + "%, " + who + " tree" + (score.optBoolean("experimental") ? ", experimental" : "") + "). Low = likely false positive, high = likely real. Advisory only.";
+        }
+
+        Color bandColor(String band) {
+            return this.verdictColor(band.equals("high") ? "TRUE_POSITIVE" : (band.equals("low") ? "FALSE_POSITIVE" : "UNCERTAIN"));
+        }
+
+        Color verdictColor(String v) {
+            boolean dark;
+            Color bg = UIManager.getColor("Panel.background");
+            boolean bl = dark = bg != null && bg.getRed() + bg.getGreen() + bg.getBlue() < 384;
+            return v.equals("TRUE_POSITIVE") ? (dark ? new Color(235, 110, 110) : new Color(170, 45, 45)) : (v.equals("FALSE_POSITIVE") ? (dark ? new Color(150, 180, 210) : new Color(60, 95, 125)) : (dark ? new Color(230, 180, 80) : new Color(140, 95, 10)));
+        }
+
+        String configuredModel(String selected) {
+            JSONObject capability;
+            JSONObject providers = this.latestHealth == null ? null : this.latestHealth.optJSONObject("providers");
+            JSONObject jSONObject = capability = providers == null ? null : providers.optJSONObject(selected);
+            return capability == null ? ExtensionCalm.defaultModel(selected) : capability.optString("model");
+        }
+
+        void selectProvider(String selected) {
+            if (this.busy || ExtensionCalm.this.provider.equals(selected)) {
+                return;
+            }
+            this.connectionStatus.setText("Provider connection: not tested for this selection");
+            ExtensionCalm.this.provider = selected;
+            ExtensionCalm.this.model = this.configuredModel(selected);
+            ++this.revision;
+            this.assessments.clear();
+            if (!selected.equals(this.providerChoice.getSelectedItem())) {
+                this.providerChoice.setSelectedItem(selected);
+            }
+            this.verdict.setText("Not analyzed");
+            this.calmScore.setText(" ");
+            this.result.setText("Provider changed. Inspect evidence and analyze again.");
+            this.confidence.setValue(0);
+            this.confidence.setString("Model certainty: not available");
+            this.counts.setText("Provider changed; no findings analyzed");
+            this.filterFindings();
+            if (this.latestHealth != null) {
+                this.applyHealth(this.latestHealth);
+                this.enabled();
+            } else {
+                this.refresh();
+            }
+        }
+
+        void applyHealth(JSONObject r) {
+            this.latestHealth = r;
+            this.connected = true;
+            JSONObject providers = r.optJSONObject("providers");
+            JSONObject capability = providers == null ? null : providers.optJSONObject(ExtensionCalm.this.provider);
+            this.llm = capability != null && capability.optString("credential").startsWith("available");
+            ExtensionCalm.this.model = this.configuredModel(ExtensionCalm.this.provider);
+            this.classifier = r.optString("classifier").contains("EXPLORATORY");
+            int selected = this.mode.getSelectedIndex();
+            if (selected == 0 && !this.llm || selected == 1 && !this.classifier || selected == 2 && (!this.llm || !this.classifier)) {
+                selected = this.llm ? 0 : (this.classifier ? 1 : 0);
+            }
+            this.mode.setSelectedIndex(selected);
+            this.modes[selected].setSelected(true);
+            this.engine.setText("Engine connected");
+            JSONObject analyzer = r.optJSONObject("claude_analyzer");
+            boolean custom = analyzer != null && analyzer.optBoolean("enabled") && ExtensionCalm.this.provider.equals("Anthropic");
+            this.analyzerInfo.setText(custom ? "LLM uses your " + analyzer.optString("analyzer", "analyzer") + " (" + analyzer.optString("model") + ")" + (analyzer.optBoolean("web_fetch") ? ", which may fetch pages from the target site." : ".") : "");
+            this.analyzerInfo.setVisible(custom);
+            this.status.setText("Provider: " + ExtensionCalm.this.provider + " | Credential " + (this.llm ? "configured" : "not configured") + " | Advisory Mode | Write-back disabled");
+        }
+
+        void engineUnavailable() {
+            this.connected = false;
+            this.llm = false;
+            this.classifier = false;
+            this.engine.setText("Engine unavailable");
+        }
+
+        void render(JSONObject r) {
+            String v;
+            JSONArray steps = r.optJSONArray("evidence_guidance");
+            if (steps != null) {
+                StringBuilder todo = new StringBuilder();
+                for (Object step : steps) {
+                    todo.append("- ").append(step).append("\n\n");
+                }
+                this.nextEvidence.setText(todo.toString());
+                this.nextEvidence.setCaretPosition(0);
+            }
+            this.verdict.setText((v = r.optString("verdict", "UNCERTAIN")).equals("TRUE_POSITIVE") ? "Likely true positive" : (v.equals("FALSE_POSITIVE") ? "Likely false positive" : "Uncertain"));
+            Color c = this.verdictColor(v);
+            this.verdict.setForeground(c);
+            JSONObject score = r.optJSONObject("calm_score");
+            String band = CalmPanel.calmBand(score);
+            this.calmScore.setText(band == null ? (score == null ? " " : "CALM score: none") : "CALM score: " + band + (score.optBoolean("experimental") ? " (experimental)" : ""));
+            this.calmScore.setForeground(band == null ? this.subtle() : this.bandColor(band));
+            this.confidence.setForeground(c);
+            boolean has = r.has("confidence") && !r.get("confidence").equals(JSONNull.getInstance());
+            int n = has ? Math.max(0, Math.min(100, (int)Math.round(r.optDouble("confidence", 0.0) * 100.0))) : 0;
+            this.confidence.setValue(n);
+            this.confidence.setString((String)(has ? "Model certainty: " + n + "%" : "Model certainty: not available"));
+            StringBuilder b = new StringBuilder(r.optString("explanation"));
+            JSONArray ev = r.optJSONArray("evidence");
+            if (ev != null) {
+                for (Object e : ev) {
+                    b.append("\n- ").append(e);
+                }
+            }
+            b.append("\n\nNext action\n").append(r.optString("recommended_next_action"));
+            if (score != null) {
+                b.append("\n\n").append(CalmPanel.calmSummary(score));
+            }
+            this.result.setText(b.toString());
+            this.result.setCaretPosition(0);
+        }
+
+        void evidence(JSONObject r) {
+            String raw;
+            JSONObject f;
+            JSONArray guidance = r.optJSONArray("evidence_guidance");
+            if (guidance != null) {
+                StringBuilder todo = new StringBuilder("Suggested evidence collection - no automatic requests\n\n");
+                for (Object step : guidance) {
+                    todo.append("- ").append(step).append("\n\n");
+                }
+                this.nextEvidence.setText(todo.toString());
+                this.nextEvidence.setCaretPosition(0);
+            }
+            if ((f = r.optJSONObject("normalized")) == null) {
+                f = r;
+            }
+            String q = f.optString("quality", "unknown");
+            JSONArray flags = f.optJSONArray("issues");
+            String string = raw = flags == null ? "" : flags.toString();
+            String label = q.equals("reference_consistent") ? (raw.contains("comparison_controls_missing") ? "Moderate" : "High") : "Low";
+            this.quality.setText("Evidence quality: " + label);
+            this.quality.setToolTipText("Existing normalizer quality: " + q + ". Presentation-only summary; no controls inferred.");
+            StringBuilder b = new StringBuilder("Existing evidence flags\n");
+            if (flags != null) {
+                for (Object flag : flags) {
+                    b.append("- ").append(flag.toString().replace('_', ' ')).append("\n");
+                }
+            }
+            b.append("\nSource: ZAP direct HistoryReference\nComplete causal exchange chain is not verified.");
+            this.qualityFlags.setText(b.toString());
+            this.qualityFlags.setCaretPosition(0);
+            this.warnings.setText(b.toString());
+            this.warnings.setToolTipText(PlainText.tip(raw));
+            this.warnings.setCaretPosition(0);
+        }
+
+        void enabled() {
+            boolean bulkAvailable = this.connected && (this.mode.getSelectedIndex() == 0 ? this.llm : (this.mode.getSelectedIndex() == 1 ? this.classifier : this.llm && this.classifier));
+            this.analyzeAll.setEnabled(!this.busy && bulkAvailable);
+            this.openReport.setEnabled(!this.busy && bulkAvailable);
+            this.cancelBatch.setEnabled(this.batchRunning && !this.batchStop);
+            this.compareReports.setEnabled(!this.busy);
+            this.openReview.setEnabled(!this.busy);
+            this.savedResults.setEnabled(!this.busy);
+            this.exportEvidence.setEnabled(!this.busy && !this.knownFindings.isEmpty());
+            this.callLimit.setEnabled(!this.busy && this.mode.getSelectedIndex() != 1);
+            this.viewBatch.setEnabled(!this.busy && this.batchReport != null);
+            this.resumeBatch.setEnabled(!this.busy && bulkAvailable && this.batchReport != null && !this.batchReport.optString("mode").equals("review"));
+            this.findingFilter.setEnabled(!this.busy);
+            this.findingSearch.setEnabled(!this.busy);
+            this.stopPreview.setEnabled(this.preparingPreview && !this.previewStop);
+            this.cancelBatch.setVisible(this.batchRunning);
+            this.stopPreview.setVisible(this.preparingPreview);
+            this.batchProgress.setVisible(this.batchRunning || !"No batch running".equals(this.batchProgress.getString()));
+            this.relatedFindings.setEnabled(!this.busy && !this.knownFindings.isEmpty());
+            this.readiness.setEnabled(!this.busy);
+            this.providerChoice.setEnabled(!this.busy);
+            for (JButton b : this.actions) {
+                b.setEnabled(!this.busy);
+            }
+            this.list.setEnabled(!this.busy);
+            this.review.setEnabled(!this.busy && this.current != null);
+            for (JButton b : this.actions) {
+                if (!b.getText().equals("Save Review")) continue;
+                b.setEnabled(!this.busy && this.connected && this.current != null);
+            }
+            this.analyze.setEnabled(!this.busy && this.current != null && this.connected && (this.mode.getSelectedIndex() == 0 ? this.llm : (this.mode.getSelectedIndex() == 1 ? this.classifier : this.llm && this.classifier)));
+            for (int i = 0; i < 3; ++i) {
+                boolean available = this.connected && (i == 0 ? this.llm : (i == 1 ? this.classifier : this.llm && this.classifier));
+                this.modes[i].setEnabled(!this.busy && available);
+                this.modes[i].setToolTipText(available ? (i == 0 ? (this.analyzerInfo.isVisible() ? PlainText.tip(this.analyzerInfo.getText()) : "Existing LLM engine") : "Experimental; not independently validated") : "Unavailable. Refresh engine status or check CALM settings.");
+            }
+            this.analyze.setToolTipText(this.analyze.isEnabled() ? "Analyze this evidence snapshot; advisory only" : "Select a finding and an available engine mode. Use Refresh to reconnect.");
+        }
+
+        void perform(final String route, final JSONObject d, JTextArea target) {
+            if (this.busy) {
+                return;
+            }
+            this.busy = true;
+            final long snapshot = this.revision;
+            final String requestScope = ExtensionCalm.this.sessionScope();
+            final String requestProvider = ExtensionCalm.this.provider;
+            final String requestModel = ExtensionCalm.this.model;
+            final String requestMode = this.selectedRoute();
+            this.enabled();
+            this.status.setText("CALM is working | advisory only");
+            new SwingWorker<JSONObject, Void>(){
+
+                @Override
+                protected JSONObject doInBackground() throws Exception {
+                    JSONObject r = ExtensionCalm.this.call(route, d);
+                    if (d != null && !CalmPanel.this.signature().isBlank()) {
+                        if (route.equals("/normalize")) {
+                            JSONObject cached = ExtensionCalm.this.workspace.cached(CalmPanel.this.resultKey(d, requestScope, requestMode, requestProvider, requestModel));
+                            if (cached != null) {
+                                r.put((Object)"_saved_assessment", (Object)cached);
+                            }
+                        } else if (route.equals("/analyze") || route.equals("/classify") || route.equals("/hybrid")) {
+                            ExtensionCalm.this.workspace.saveResult(CalmPanel.this.resultKey(d, requestScope, route, requestProvider, requestModel), r);
+                        }
+                    }
+                    return r;
+                }
+
+                /*
+                 * WARNING - Removed try catching itself - possible behaviour change.
+                 */
+                @Override
+                protected void done() {
+                    try {
+                        JSONObject r = (JSONObject)this.get();
+                        if (snapshot != CalmPanel.this.revision || !requestScope.equals(ExtensionCalm.this.sessionScope())) {
+                            return;
+                        }
+                        if (route.equals("/health")) {
+                            CalmPanel.this.applyHealth(r);
+                            if (!CalmPanel.this.readinessShown && !Boolean.getBoolean("calm.smoke") && ExtensionCalm.this.workspace.get("readiness-0.2.10") == null) {
+                                CalmPanel.this.readinessShown = true;
+                                SwingUtilities.invokeLater(() -> {
+                                    CalmPanel.this.showReadiness();
+                                    try {
+                                        JSONObject seen = new JSONObject();
+                                        seen.put((Object)"seen", (Object)true);
+                                        ExtensionCalm.this.workspace.put("readiness-0.2.10", seen);
+                                    }
+                                    catch (Exception exception) {
+                                        // empty catch block
+                                    }
+                                });
+                            }
+                        } else if (route.equals("/normalize")) {
+                            CalmPanel.this.evidence(r);
+                            JSONObject cached = r.optJSONObject("_saved_assessment");
+                            if (cached != null) {
+                                CalmPanel.this.render(cached);
+                                CalmPanel.this.result.append("\n\nRestored local advisory result saved " + cached.optString("_calm_saved_utc") + ". No new provider request.");
+                                CalmPanel.this.assessments.put(CalmPanel.this.currentAlertId, cached);
+                            }
+                            CalmPanel.this.filterFindings();
+                            CalmPanel.this.status.setText("Evidence linked | review quality flags before analysis");
+                        } else if (route.equals("/review")) {
+                            CalmPanel.this.status.setText("Review saved to local append-only log | ZAP alert unchanged");
+                        } else {
+                            CalmPanel.this.render(r);
+                            CalmPanel.this.evidence(r);
+                            CalmPanel.this.assessments.put(CalmPanel.this.currentAlertId, r);
+                            CalmPanel.this.filterFindings();
+                            int tp = 0;
+                            int fp = 0;
+                            int u = 0;
+                            for (JSONObject a : CalmPanel.this.assessments.values()) {
+                                String v = a.optString("verdict");
+                                if (v.equals("TRUE_POSITIVE")) {
+                                    ++tp;
+                                    continue;
+                                }
+                                if (v.equals("FALSE_POSITIVE")) {
+                                    ++fp;
+                                    continue;
+                                }
+                                ++u;
+                            }
+                            CalmPanel.this.counts.setText("TP-like " + tp + " | FP-like " + fp + " | Uncertain " + u + " | Not analyzed " + Math.max(0, CalmPanel.this.knownFindings.size() - CalmPanel.this.assessments.size()));
+                            CalmPanel.this.status.setText("Assessment ready | human review required");
+                        }
+                    }
+                    catch (Exception e) {
+                        CalmPanel.this.engineUnavailable();
+                        CalmPanel.this.status.setText("CALM unavailable. Check Tools > Options > CALM. " + (e.getCause() != null ? e.getCause().getMessage() : e.getMessage()));
+                    }
+                    finally {
+                        CalmPanel.this.busy = false;
+                        CalmPanel.this.enabled();
+                    }
+                }
+            }.execute();
+        }
+
+        record BatchJob(int index, Alert live, JSONObject imported, String id, String name, String url) {
+        }
+    }
+
+    class Settings
+    extends AbstractParamPanel {
+        JTextField ep;
+        JTextField mo;
+        JTextField tf;
+        JComboBox<String> pr;
+
+        Settings() {
+            this.ep = new JTextField(ExtensionCalm.this.endpoint, 38);
+            this.mo = new JTextField(ExtensionCalm.this.model, 30);
+            this.tf = new JTextField(ExtensionCalm.this.tokenFile, 50);
+            this.pr = new JComboBox<String>(new String[]{"Anthropic", "OpenAI", "Gemini"});
+            this.setName("CALM");
+            this.setLayout(new GridLayout(0, 1, 6, 6));
+            this.ep.setEditable(false);
+            this.mo.setEditable(false);
+            this.pr.addActionListener(e -> this.mo.setText(ExtensionCalm.this.panel.configuredModel(String.valueOf(this.pr.getSelectedItem()))));
+            this.add(new JLabel("Local engine endpoint (managed by CALM Setup)"));
+            this.add(this.ep);
+            this.add(new JLabel("Provider"));
+            this.add(this.pr);
+            this.add(new JLabel("Analysis model (configured for the selected provider)"));
+            this.add(this.mo);
+            this.add(new JLabel("Bridge token FILE reference (never an OpenAI key)"));
+            this.add(this.tf);
+            JCheckBox advisory = new JCheckBox("Advisory only (locked on)", true);
+            advisory.setEnabled(false);
+            this.add(advisory);
+            this.add(new JLabel("Classifier works without a key. API keys use protected Windows storage or Linux process memory."));
+            JButton setup = new JButton("Configure CALM / API key");
+            setup.addActionListener(e -> ExtensionCalm.this.configure());
+            this.add(setup);
+            JButton check = new JButton("Check engine / credential status");
+            check.addActionListener(e -> ExtensionCalm.this.panel.perform("/health", null, ExtensionCalm.this.panel.status));
+            this.add(check);
+        }
+
+        public void initParam(Object o) {
+            this.ep.setText(ExtensionCalm.this.endpoint);
+            this.mo.setText(ExtensionCalm.this.model);
+            this.tf.setText(ExtensionCalm.this.tokenFile);
+            this.pr.setSelectedItem(ExtensionCalm.this.provider);
+        }
+
+        public void validateParam(Object o) throws Exception {
+            if (ExtensionCalm.this.panel.busy) {
+                throw new Exception("Wait for the current CALM operation to finish");
+            }
+            if (!this.ep.getText().equals(ExtensionCalm.this.endpoint)) {
+                throw new Exception("Use CALM Setup to change the local engine configuration");
+            }
+        }
+
+        public void saveParam(Object o) {
+            ExtensionCalm.this.endpoint = this.ep.getText();
+            ExtensionCalm.this.model = this.mo.getText();
+            ExtensionCalm.this.tokenFile = this.tf.getText();
+            ExtensionCalm.this.panel.selectProvider(String.valueOf(this.pr.getSelectedItem()));
+        }
+    }
+
+    static class BridgeError
+    extends Exception {
+        final String code;
+
+        BridgeError(String code, String text) {
+            super(text);
+            this.code = code;
+        }
+    }
+
+    class WidthPanel
+    extends JPanel
+    implements Scrollable {
+        WidthPanel() {
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return new Dimension(330, 650);
+        }
+
+        @Override
+        public Dimension getMinimumSize() {
+            return new Dimension(220, 100);
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) {
+            return 20;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) {
+            return 160;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+}
+

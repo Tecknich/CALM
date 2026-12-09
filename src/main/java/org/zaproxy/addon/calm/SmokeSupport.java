@@ -1,0 +1,257 @@
+/*
+ * Decompiled with CFR 0.152.
+ * 
+ * Could not load the following classes:
+ *  net.sf.json.JSONNull
+ *  net.sf.json.JSONObject
+ *  org.parosproxy.paros.control.Control
+ *  org.parosproxy.paros.core.scanner.Alert
+ *  org.parosproxy.paros.model.HistoryReference
+ *  org.parosproxy.paros.network.HttpMessage
+ *  org.zaproxy.zap.extension.alert.ExtensionAlert
+ */
+package org.zaproxy.addon.calm;
+
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.awt.image.RenderedImage;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.OpenOption;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileAttribute;
+import javax.imageio.ImageIO;
+import javax.swing.Timer;
+import net.sf.json.JSONNull;
+import net.sf.json.JSONObject;
+import org.parosproxy.paros.control.Control;
+import org.parosproxy.paros.core.scanner.Alert;
+import org.parosproxy.paros.model.HistoryReference;
+import org.parosproxy.paros.network.HttpMessage;
+import org.zaproxy.addon.calm.ExtensionCalm;
+import org.zaproxy.addon.calm.Readiness;
+import org.zaproxy.zap.extension.alert.ExtensionAlert;
+
+final class SmokeSupport {
+    static int step = 0;
+    static int originalRisk;
+    static int originalConfidence;
+    static int count;
+    static Alert fixture;
+    static JSONObject checks;
+    static JSONObject savedAssessment;
+    static String originalToken;
+    static String originalEnvelope;
+
+    SmokeSupport() {
+    }
+
+    static Path output() {
+        return Path.of(System.getProperty("calm.demo.output", System.getProperty("calm.home")), new String[0]);
+    }
+
+    static void start(ExtensionCalm ext) {
+        try {
+            Files.createDirectories(SmokeSupport.output(), new FileAttribute[0]);
+            HttpMessage m = new HttpMessage();
+            m.setRequestHeader("GET http://127.0.0.1:1/calm-smoke?id=1%27 HTTP/1.1\r\nHost: 127.0.0.1:1\r\n\r\n");
+            m.setResponseHeader("HTTP/1.1 500 Internal Server Error\r\nContent-Type: text/html; charset=utf-8\r\n\r\n");
+            m.setResponseBody("<html>SQL syntax error (synthetic CALM fixture; never requested)</html>");
+            HistoryReference h = new HistoryReference(ext.getModel().getSession(), 1, m);
+            fixture = new Alert(90001, 2, 2, "CALM synthetic boolean SQL finding");
+            fixture.setUri("http://127.0.0.1:1/calm-smoke?id=1%27");
+            fixture.setParam("id");
+            fixture.setAttack("1'");
+            fixture.setEvidence("SQL syntax error");
+            fixture.setCweId(89);
+            fixture.setMessage(m);
+            ExtensionAlert alerts = (ExtensionAlert)Control.getSingleton().getExtensionLoader().getExtension(ExtensionAlert.class);
+            alerts.alertFound(fixture, h);
+            originalRisk = fixture.getRisk();
+            originalConfidence = fixture.getConfidence();
+            count = alerts.getAllAlerts().size();
+            ext.panel.importAlert(fixture);
+            if (Boolean.getBoolean("calm.fixtureOnly")) {
+                return;
+            }
+            new Timer(700, e -> {
+                try {
+                    ExtensionCalm.CalmPanel p = ext.panel;
+                    if (p.busy) {
+                        return;
+                    }
+                    if (step == 0) {
+                        checks.put((Object)"readiness_no_false_connection_claim", (Object)Readiness.describe(p.latestHealth, "OpenAI", "Provider connection: not tested").contains("not tested"));
+                        checks.put((Object)"related_view_enabled", (Object)p.relatedFindings.isEnabled());
+                        checks.put((Object)"guidance_visible", (Object)p.nextEvidence.getText().contains("baseline/control"));
+                        checks.put((Object)"compare_handoff_actions", (Object)(p.compareReports.isEnabled() && p.openReview.isEnabled() ? 1 : 0));
+                        checks.put((Object)"connection_not_claimed", (Object)p.connectionStatus.getText().contains("not tested"));
+                        checks.put((Object)"request_visible", (Object)p.request.getText().contains("/calm-smoke?id=1%27"));
+                        checks.put((Object)"response_visible", (Object)p.response.getText().contains("synthetic CALM fixture"));
+                        checks.put((Object)"normalizer_flags", (Object)p.warnings.getText().contains("comparison controls missing"));
+                        originalEnvelope = p.current.toString();
+                        p.modes[1].doClick();
+                        checks.put((Object)"classifier_selected", (Object)(p.mode.getSelectedIndex() == 1 ? 1 : 0));
+                        checks.put((Object)"primary_action_enabled", (Object)p.analyze.isEnabled());
+                        p.analyze.doClick();
+                        ++step;
+                    } else if (step == 1) {
+                        checks.put((Object)"classifier_primary_action", (Object)p.result.getText().contains("Exploratory classifier"));
+                        p.perform("/hybrid", JSONObject.fromObject((Object)p.current.toString()), p.result);
+                        ++step;
+                    } else if (step == 2) {
+                        checks.put((Object)"hybrid_evidence_gate", (Object)p.verdict.getText().equals("Uncertain"));
+                        p.perform("/analyze", JSONObject.fromObject((Object)p.current.toString()), p.result);
+                        ++step;
+                    } else if (step == 3) {
+                        checks.put((Object)"llm_evidence_gate", (Object)p.verdict.getText().equals("Uncertain"));
+                        savedAssessment = JSONObject.fromObject((Object)p.assessments.get(fixture.getAlertId()).toString());
+                        checks.put((Object)"chat_collapsed_default", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
+                        p.chatToggle.doClick();
+                        checks.put((Object)"chat_can_expand", (Object)p.chatDetails.isVisible());
+                        p.chatToggle.doClick();
+                        checks.put((Object)"chat_can_collapse", (Object)(!p.chatDetails.isVisible() ? 1 : 0));
+                        for (String verdict : new String[]{"TRUE_POSITIVE", "FALSE_POSITIVE", "UNCERTAIN"}) {
+                            JSONObject preview = new JSONObject();
+                            preview.put((Object)"verdict", (Object)verdict);
+                            preview.put((Object)"confidence", verdict.equals("UNCERTAIN") ? JSONNull.getInstance() : Double.valueOf(verdict.equals("TRUE_POSITIVE") ? 0.91 : 0.73));
+                            preview.put((Object)"explanation", (Object)"DISPLAY TEST ONLY \u2014 synthetic presentation preview; not an engine assessment or study result.");
+                            preview.put((Object)"recommended_next_action", (Object)"Retain the alert and verify the underlying evidence manually.");
+                            JSONObject score = new JSONObject();
+                            score.put((Object)"status", (Object)(verdict.equals("UNCERTAIN") ? "no_tree_for_model" : "scored"));
+                            score.put((Object)"band", (Object)(verdict.equals("TRUE_POSITIVE") ? "high" : "low"));
+                            score.put((Object)"p_true_positive", (Object)Double.valueOf(verdict.equals("TRUE_POSITIVE") ? 0.93 : 0.04));
+                            score.put((Object)"display_name", (Object)"Claude Opus 5.5");
+                            score.put((Object)"experimental", (Object)Boolean.FALSE);
+                            score.put((Object)"reason", (Object)"DISPLAY TEST ONLY: no tree for this model.");
+                            preview.put((Object)"calm_score", (Object)score);
+                            p.render(preview);
+                            checks.put((Object)("calm_score_label_" + verdict.toLowerCase()), (Object)(p.calmScore.getText().equals(verdict.equals("TRUE_POSITIVE") ? "CALM score: high" : (verdict.equals("FALSE_POSITIVE") ? "CALM score: low" : "CALM score: none")) ? 1 : 0));
+                            Color color = p.verdict.getForeground();
+                            if (verdict.equals("TRUE_POSITIVE")) {
+                                checks.put((Object)"tp_preview_red_and_91_percent", (Object)(color.getRed() > color.getBlue() && p.confidence.getValue() == 91 && p.verdict.getText().equals("Likely true positive") ? 1 : 0));
+                            }
+                            if (verdict.equals("FALSE_POSITIVE")) {
+                                checks.put((Object)"fp_preview_blue_gray_and_73_percent", (Object)(color.getBlue() > color.getRed() && p.confidence.getValue() == 73 && p.verdict.getText().equals("Likely false positive") ? 1 : 0));
+                            }
+                            if (verdict.equals("UNCERTAIN")) {
+                                checks.put((Object)"uncertain_preview_amber_no_confidence", (Object)(color.getRed() > color.getBlue() && color.getGreen() > color.getBlue() && p.confidence.getValue() == 0 && p.confidence.getString().contains("not available") ? 1 : 0));
+                            }
+                            SmokeSupport.capture(p, 1200, "preview-" + verdict.toLowerCase() + ".png");
+                        }
+                        p.render(savedAssessment);
+                        checks.put((Object)"previews_did_not_change_classification", (Object)(p.assessments.get(fixture.getAlertId()).equals((Object)savedAssessment) && p.current.toString().equals(originalEnvelope) ? 1 : 0));
+                        JSONObject health = ext.call("/health", null);
+                        JSONObject noCredential = JSONObject.fromObject((Object)health.toString());
+                        noCredential.put((Object)"credential", (Object)"missing");
+                        for (Object name : noCredential.getJSONObject("providers").keySet()) {
+                            noCredential.getJSONObject("providers").getJSONObject(String.valueOf(name)).put((Object)"credential", (Object)"missing");
+                        }
+                        p.applyHealth(noCredential);
+                        p.enabled();
+                        checks.put((Object)"missing_credential_local_classifier_only", (Object)(!p.modes[0].isEnabled() && p.modes[1].isEnabled() && !p.modes[2].isEnabled() && p.mode.getSelectedIndex() == 1 && p.analyze.isEnabled() ? 1 : 0));
+                        JSONObject noClassifier = JSONObject.fromObject((Object)health.toString());
+                        noClassifier.put((Object)"credential", (Object)"available (display-state test)");
+                        noClassifier.put((Object)"classifier", (Object)"unavailable");
+                        noClassifier.getJSONObject("providers").getJSONObject(ext.panel.providerChoice.getSelectedItem().toString()).put((Object)"credential", (Object)"available (display-state test)");
+                        p.applyHealth(noClassifier);
+                        p.enabled();
+                        checks.put((Object)"missing_classifier_llm_only", (Object)(p.modes[0].isEnabled() && !p.modes[1].isEnabled() && !p.modes[2].isEnabled() ? 1 : 0));
+                        JSONObject noModes = JSONObject.fromObject((Object)noClassifier.toString());
+                        noModes.put((Object)"credential", (Object)"missing");
+                        for (Object name : noModes.getJSONObject("providers").keySet()) {
+                            noModes.getJSONObject("providers").getJSONObject(String.valueOf(name)).put((Object)"credential", (Object)"missing");
+                        }
+                        p.applyHealth(noModes);
+                        p.enabled();
+                        checks.put((Object)"no_modes_disables_analyze", (Object)(!p.analyze.isEnabled() && !p.modes[0].isEnabled() && !p.modes[1].isEnabled() && !p.modes[2].isEnabled() ? 1 : 0));
+                        p.applyHealth(health);
+                        p.enabled();
+                        Field token = ExtensionCalm.class.getDeclaredField("tokenFile");
+                        token.setAccessible(true);
+                        originalToken = (String)token.get((Object)ext);
+                        token.set((Object)ext, SmokeSupport.output().resolve("nonexistent-smoke-token").toString());
+                        p.perform("/health", null, p.status);
+                        ++step;
+                    } else if (step == 4) {
+                        checks.put((Object)"unavailable_health_failure_disables_actions", (Object)(!p.connected && !p.analyze.isEnabled() && !p.modes[0].isEnabled() && !p.modes[1].isEnabled() && !p.modes[2].isEnabled() && p.status.getText().contains("CALM unavailable") ? 1 : 0));
+                        SmokeSupport.capture(p, 1200, "engine-unavailable.png");
+                        Field token = ExtensionCalm.class.getDeclaredField("tokenFile");
+                        token.setAccessible(true);
+                        token.set((Object)ext, originalToken);
+                        p.refresh();
+                        ++step;
+                    } else if (step == 5) {
+                        checks.put((Object)"refresh_recovers_engine", (Object)(p.connected && p.classifier ? 1 : 0));
+                        p.review.setSelectedIndex(2);
+                        p.notes.setText("Demo-readiness smoke: Needs More Review; synthetic fixture only.");
+                        p.actions.stream().filter(b -> b.getText().equals("Save Review")).findFirst().orElseThrow().doClick();
+                        ++step;
+                    } else {
+                        checks.put((Object)"review_saved_via_ui", (Object)p.status.getText().contains("Review saved to local append-only log"));
+                        checks.put((Object)"five_evidence_tabs", (Object)(p.tabs.getTabCount() == 5 ? 1 : 0));
+                        checks.put((Object)"alert_unchanged", (Object)(fixture.getRisk() == originalRisk && fixture.getConfidence() == originalConfidence && alerts.getAllAlerts().size() == count ? 1 : 0));
+                        for (int width : new int[]{1400, 1000}) {
+                            SmokeSupport.capture(p, width, "calm-ui-" + width + ".png");
+                        }
+                        checks.put((Object)"resize_captures_written", (Object)true);
+                        checks.put((Object)"test_scope", (Object)"Synthetic alert, presentation-only previews, mocked capability payloads, real client health failure through missing token reference; no research or external model request.");
+                        Files.writeString(SmokeSupport.output().resolve("native-smoke.json"), (CharSequence)checks.toString(2), new OpenOption[0]);
+                        ((Timer)e.getSource()).stop();
+                    }
+                }
+                catch (Exception error) {
+                    ((Timer)e.getSource()).stop();
+                    SmokeSupport.fail(error);
+                }
+            }).start();
+        }
+        catch (Exception error) {
+            SmokeSupport.fail(error);
+        }
+    }
+
+    static void capture(ExtensionCalm.CalmPanel p, int width, String file) throws Exception {
+        Dimension old = p.getSize();
+        p.setSize(width, 800);
+        SmokeSupport.layout((Container)((Object)p));
+        p.responsive();
+        SmokeSupport.layout((Container)((Object)p));
+        SmokeSupport.layout((Container)((Object)p));
+        BufferedImage image = new BufferedImage(width, 800, 1);
+        Graphics2D g = image.createGraphics();
+        p.printAll(g);
+        g.dispose();
+        ImageIO.write((RenderedImage)image, "png", SmokeSupport.output().resolve(file).toFile());
+        p.setSize(old);
+        SmokeSupport.layout((Container)((Object)p));
+        p.responsive();
+        SmokeSupport.layout((Container)((Object)p));
+    }
+
+    static void layout(Container c) {
+        c.doLayout();
+        for (Component child : c.getComponents()) {
+            if (!(child instanceof Container)) continue;
+            SmokeSupport.layout((Container)child);
+        }
+    }
+
+    static void fail(Exception error) {
+        try {
+            Files.writeString(SmokeSupport.output().resolve("native-smoke-error.txt"), (CharSequence)error.toString(), new OpenOption[0]);
+        }
+        catch (Exception exception) {
+            // empty catch block
+        }
+    }
+
+    static {
+        checks = new JSONObject();
+    }
+}
+

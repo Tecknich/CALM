@@ -1,0 +1,372 @@
+Found Java version 17.0.21.1
+Available memory: 63967 MB
+Using JVM args: -Xmx2048m
+195 [main] INFO  org.parosproxy.paros.Constant - Copying default configuration to /home/zap/.ZAP/config.xml
+245 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/session
+245 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/dirbuster
+245 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/fuzzers
+245 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/plugin
+Dec 09, 2026 4:05:08 AM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Job replacer set deleteAllRules = true
+Job replacer set description = calm-auth
+Job replacer set matchType = req_header
+Job replacer set matchString = Authorization
+Job replacer set matchRegex = false
+Job replacer set replacementString = Bearer [session value removed]
+Job replacer set tokenProcessing = false
+Job replacer set description = calm-cookie
+Job replacer set matchType = req_header
+Job replacer set matchString = Cookie
+Job replacer set matchRegex = false
+Job replacer set replacementString = token=[session value removed]
+Job replacer set tokenProcessing = false
+Job requestor set url = http://juiceshop:3000/rest/products/search?q=apple
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/whoami
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/basket/6
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/BasketItems
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Products
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Products/1
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/products/1/reviews
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Feedbacks
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/captcha
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Quantitys
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Deliverys
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Deliverys/1
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Addresss
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Cards
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Recycles
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/SecurityQuestions
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Complaints
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/security-question?email=calm@example.com
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/languages
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/memories
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/order-history
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/wallet/balance
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/admin/application-version
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/admin/application-configuration
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/country-mapping
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/saveLoginIp
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/repeat-notification?challenge=Score%20Board
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/continue-code
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/chatbot/status
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/image-captcha
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/2fa/status
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/authentication-details
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/deluxe-membership
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/track-order/5267-f73dcd000abcc353
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/redirect?to=https://github.com/juice-shop/juice-shop
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/ftp
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/ftp/legal.md
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/promotion
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/video
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/snippets
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/snippets/loginAdminChallenge
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/profile
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/metrics
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/support/logs
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/encryptionkeys
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api-docs
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/robots.txt
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/.well-known/security.txt
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/products/1/reviews
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/api/Users/26
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/assets/public/images/uploads/default.svg
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/data-export
+Job requestor set method = GET
+Job requestor set url = http://juiceshop:3000/rest/user/login
+Job requestor set method = POST
+Job requestor set data = {"email": "calm@example.com", "password": "CalmScan#2026"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Users
+Job requestor set method = POST
+Job requestor set data = {"email": "calm2@example.com", "password": "CalmScan#2026", "passwordRepeat": "CalmScan#2026", "securityQuestion": {"id": 1, "question": "Your eldest siblings middle name?"}, "securityAnswer": "calm"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/BasketItems
+Job requestor set method = POST
+Job requestor set data = {"ProductId": 1, "BasketId": "6", "quantity": 1}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/products/1/reviews
+Job requestor set method = PUT
+Job requestor set data = {"message": "Tasty", "author": "calm@example.com"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/products/reviews
+Job requestor set method = PATCH
+Job requestor set data = {"id": "none", "message": "Tasty"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/products/reviews
+Job requestor set method = POST
+Job requestor set data = {"id": "none"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Complaints
+Job requestor set method = POST
+Job requestor set data = {"UserId": "26", "message": "Late delivery"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Addresss
+Job requestor set method = POST
+Job requestor set data = {"country": "US", "fullName": "Calm Scan", "mobileNum": 5551234567, "zipCode": "21218", "streetAddress": "1 Main St", "city": "Baltimore", "state": "MD"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/api/Cards
+Job requestor set method = POST
+Job requestor set data = {"fullName": "Calm Scan", "cardNum": 4111111111111111, "expMonth": "1", "expYear": "2090"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/chatbot/respond
+Job requestor set method = POST
+Job requestor set data = {"action": "query", "query": "hello"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/user/data-export
+Job requestor set method = POST
+Job requestor set data = {"format": "1"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/b2b/v2/orders
+Job requestor set method = POST
+Job requestor set data = {"cid": "calm", "orderLinesData": "[]"}
+Job requestor set headers = [Content-Type: application/json]
+Job requestor set url = http://juiceshop:3000/rest/memories
+Job requestor set method = POST
+Job requestor set url = http://juiceshop:3000/profile/image/url
+Job requestor set method = POST
+Job requestor set data = imageUrl=http%3A%2F%2Fjuiceshop%3A3000%2Fassets%2Fpublic%2Fimages%2Fuploads%2Fdefault.svg
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job requestor set url = http://juiceshop:3000/profile
+Job requestor set method = POST
+Job requestor set data = username=calm
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job spider set context = juiceshop
+Job spider set maxDuration = 10
+Job spider set maxDepth = 10
+Job spider set maxChildren = 0
+Job spider set postForm = true
+Job spiderAjax set context = juiceshop
+Job spiderAjax set maxDuration = 8
+Job spiderAjax set browserId = firefox-headless
+Job spiderAjax set numberOfBrowsers = 2
+Job passiveScan-wait set maxDuration = 10
+Job activeScan set context = juiceshop
+Job activeScan set maxScanDurationInMins = 240
+Job activeScan set maxRuleDurationInMins = 40
+Job activeScan set threadPerHost = 1
+Job activeScan set delayInMs = 8
+Job activeScan set handleAntiCSRFTokens = true
+Job activeScan set scanHeadersAllRequests = false
+Job activeScan set defaultStrength = high
+Job activeScan set defaultThreshold = off
+Unrecognised active scan rule ID for job activeScan : 40024
+Job passiveScan-wait set maxDuration = 10
+Job report set template = traditional-json-plus
+Job report set reportDir = /out
+Job report set reportFile = alerts-core
+Job report set template = traditional-json
+Job report set reportDir = /out
+Job report set reportFile = alerts-core-plain
+Job activeScan set context = juiceshop
+Job activeScan set maxScanDurationInMins = 60
+Job activeScan set maxRuleDurationInMins = 30
+Job activeScan set threadPerHost = 1
+Job activeScan set delayInMs = 8
+Job activeScan set handleAntiCSRFTokens = true
+Job activeScan set scanHeadersAllRequests = false
+Job activeScan set defaultStrength = high
+Job activeScan set defaultThreshold = off
+Job passiveScan-wait set maxDuration = 10
+Job report set template = traditional-json-plus
+Job report set reportDir = /out
+Job report set reportFile = alerts
+Job report set template = traditional-json
+Job report set reportDir = /out
+Job report set reportFile = alerts-plain
+Job replacer set deleteAllRules = true
+Job replacer started
+Existing Replace rules deleted
+Job replacer finished, time taken: 00:00:00
+Job requestor started
+Job requestor requesting URL http://juiceshop:3000/rest/products/search?q=apple
+Job requestor requesting URL http://juiceshop:3000/rest/user/whoami
+Job requestor requesting URL http://juiceshop:3000/rest/basket/6
+Job requestor requesting URL http://juiceshop:3000/api/BasketItems
+Job requestor requesting URL http://juiceshop:3000/api/Products
+Job requestor requesting URL http://juiceshop:3000/api/Products/1
+Job requestor requesting URL http://juiceshop:3000/rest/products/1/reviews
+Job requestor requesting URL http://juiceshop:3000/api/Feedbacks
+Job requestor requesting URL http://juiceshop:3000/rest/captcha
+Job requestor requesting URL http://juiceshop:3000/api/Quantitys
+Job requestor requesting URL http://juiceshop:3000/api/Deliverys
+Job requestor requesting URL http://juiceshop:3000/api/Deliverys/1
+Job requestor requesting URL http://juiceshop:3000/api/Addresss
+Job requestor requesting URL http://juiceshop:3000/api/Cards
+Job requestor requesting URL http://juiceshop:3000/api/Recycles
+Job requestor requesting URL http://juiceshop:3000/api/SecurityQuestions
+Job requestor requesting URL http://juiceshop:3000/api/Complaints
+Job requestor requesting URL http://juiceshop:3000/rest/user/security-question?email=calm@example.com
+Job requestor requesting URL http://juiceshop:3000/rest/languages
+Job requestor requesting URL http://juiceshop:3000/rest/memories
+Job requestor requesting URL http://juiceshop:3000/rest/order-history
+Job requestor requesting URL http://juiceshop:3000/rest/wallet/balance
+Job requestor requesting URL http://juiceshop:3000/rest/admin/application-version
+Job requestor requesting URL http://juiceshop:3000/rest/admin/application-configuration
+Job requestor requesting URL http://juiceshop:3000/rest/country-mapping
+Job requestor requesting URL http://juiceshop:3000/rest/saveLoginIp
+Job requestor requesting URL http://juiceshop:3000/rest/repeat-notification?challenge=Score%20Board
+Job requestor requesting URL http://juiceshop:3000/rest/continue-code
+Job requestor requesting URL http://juiceshop:3000/rest/chatbot/status
+Job requestor requesting URL http://juiceshop:3000/rest/image-captcha
+Job requestor requesting URL http://juiceshop:3000/rest/2fa/status
+Job requestor requesting URL http://juiceshop:3000/rest/user/authentication-details
+Job requestor requesting URL http://juiceshop:3000/rest/deluxe-membership
+Job requestor requesting URL http://juiceshop:3000/rest/track-order/5267-f73dcd000abcc353
+Job requestor requesting URL http://juiceshop:3000/redirect?to=https://github.com/juice-shop/juice-shop
+Job requestor requesting URL http://juiceshop:3000/ftp
+Job requestor requesting URL http://juiceshop:3000/ftp/legal.md
+Job requestor requesting URL http://juiceshop:3000/promotion
+Job requestor requesting URL http://juiceshop:3000/video
+Job requestor requesting URL http://juiceshop:3000/snippets
+Job requestor requesting URL http://juiceshop:3000/snippets/loginAdminChallenge
+Job requestor requesting URL http://juiceshop:3000/profile
+Job requestor requesting URL http://juiceshop:3000/metrics
+Job requestor requesting URL http://juiceshop:3000/support/logs
+Job requestor requesting URL http://juiceshop:3000/encryptionkeys
+Job requestor requesting URL http://juiceshop:3000/api-docs
+Job requestor requesting URL http://juiceshop:3000/robots.txt
+Job requestor requesting URL http://juiceshop:3000/.well-known/security.txt
+Job requestor requesting URL http://juiceshop:3000/rest/products/1/reviews
+Job requestor requesting URL http://juiceshop:3000/api/Users/26
+Job requestor requesting URL http://juiceshop:3000/assets/public/images/uploads/default.svg
+Job requestor requesting URL http://juiceshop:3000/rest/user/data-export
+Job requestor requesting URL http://juiceshop:3000/rest/user/login
+Job requestor requesting URL http://juiceshop:3000/api/Users
+Job requestor requesting URL http://juiceshop:3000/api/BasketItems
+Job requestor requesting URL http://juiceshop:3000/rest/products/1/reviews
+Job requestor requesting URL http://juiceshop:3000/rest/products/reviews
+Job requestor requesting URL http://juiceshop:3000/rest/products/reviews
+Job requestor requesting URL http://juiceshop:3000/api/Complaints
+Job requestor requesting URL http://juiceshop:3000/api/Addresss
+Job requestor requesting URL http://juiceshop:3000/api/Cards
+Job requestor requesting URL http://juiceshop:3000/rest/chatbot/respond
+Job requestor requesting URL http://juiceshop:3000/rest/user/data-export
+Job requestor requesting URL http://juiceshop:3000/b2b/v2/orders
+Job requestor requesting URL http://juiceshop:3000/rest/memories
+Job requestor requesting URL http://juiceshop:3000/profile/image/url
+Job requestor requesting URL http://juiceshop:3000/profile
+Job requestor finished, time taken: 00:00:18
+Job spider started
+Job spider requesting URL http://juiceshop:3000/
+Job spider found 389 URLs
+Job spider finished, time taken: 00:00:24
+Job spiderAjax started
+Job spiderAjax found 270 URLs
+Job spiderAjax finished, time taken: 00:00:30
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:00
+Job activeScan started
+Job activeScan set default strength to HIGH
+Job activeScan set default threshold to OFF
+Job activeScan set rule 40018 strength to HIGH
+Job activeScan set rule 40018 threshold to LOW
+Job activeScan set rule 40019 strength to HIGH
+Job activeScan set rule 40019 threshold to LOW
+Job activeScan set rule 40020 strength to HIGH
+Job activeScan set rule 40020 threshold to LOW
+Job activeScan set rule 40021 strength to HIGH
+Job activeScan set rule 40021 threshold to LOW
+Job activeScan set rule 40022 strength to HIGH
+Job activeScan set rule 40022 threshold to LOW
+Job activeScan set rule 40027 strength to HIGH
+Job activeScan set rule 40027 threshold to LOW
+Job activeScan set rule 40012 strength to HIGH
+Job activeScan set rule 40012 threshold to LOW
+Job activeScan set rule 40026 strength to HIGH
+Job activeScan set rule 40026 threshold to LOW
+Job activeScan set rule 6 strength to HIGH
+Job activeScan set rule 6 threshold to LOW
+Job activeScan set rule 7 strength to HIGH
+Job activeScan set rule 7 threshold to LOW
+Job activeScan set rule 20019 strength to HIGH
+Job activeScan set rule 20019 threshold to LOW
+Job activeScan set rule 90020 strength to HIGH
+Job activeScan set rule 90020 threshold to LOW
+Job activeScan set rule 90037 strength to HIGH
+Job activeScan set rule 90037 threshold to LOW
+Job activeScan set rule 90021 strength to HIGH
+Job activeScan set rule 90021 threshold to LOW
+Job activeScan set rule 10048 strength to HIGH
+Job activeScan set rule 10048 threshold to LOW
+Job activeScan finished, time taken: 02:36:13
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:00
+Job report started
+Job report generated report /out/alerts-core.json
+Job report finished, time taken: 00:00:00
+Job report started
+Job report generated report /out/alerts-core-plain.json
+Job report finished, time taken: 00:00:00
+Job activeScan started
+Job activeScan set default strength to HIGH
+Job activeScan set default threshold to OFF
+Job activeScan set rule 40016 strength to HIGH
+Job activeScan set rule 40016 threshold to LOW
+Job activeScan set rule 40017 strength to HIGH
+Job activeScan set rule 40017 threshold to LOW
+Job activeScan set rule 40014 strength to HIGH
+Job activeScan set rule 40014 threshold to LOW
+Job activeScan finished, time taken: 00:04:07
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:00
+Job report started
+Job report generated report /out/alerts.json
+Job report finished, time taken: 00:00:00
+Job report started
+Job report generated report /out/alerts-plain.json
+Job report finished, time taken: 00:00:00
+Automation plan warnings:
+	Unrecognised active scan rule ID for job activeScan : 40024

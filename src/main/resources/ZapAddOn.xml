@@ -1,0 +1,11 @@
+<zapaddon>
+    <name>CALM</name>
+    <version>0.2.11</version>
+    <status>alpha</status>
+    <description>CALM advisory finding assessment with a local engine.</description>
+    <author>CALM</author>
+    <extensions>
+        <extension>org.zaproxy.addon.calm.ExtensionCalm</extension>
+    </extensions>
+    <not-before-version>2.17.0</not-before-version>
+</zapaddon>

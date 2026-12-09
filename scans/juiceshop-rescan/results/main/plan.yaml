@@ -1,0 +1,131 @@
+env:
+  contexts:
+    - name: "juiceshop"
+      urls: ["http://juiceshop:3000/"]
+      includePaths: ["http://juiceshop:3000.*"]
+      excludePaths: [".*/api/Challenges.*", ".*score-board.*", ".*/socket.io/.*", ".*/rest/user/change-password.*", ".*/rest/user/erasure-request.*", ".*/rest/user/reset-password.*", ".*/dataerasure.*", ".*/rest/2fa/(setup|disable).*", "^http://juiceshop:3000/assets/(.*/)?assets/.*", "^http://juiceshop:3000/(profile|b2b|support)/(.*/)?assets/.*", "^http://juiceshop:3000/juice-shop/.*"]
+  parameters: {failOnError: false, failOnWarning: false, progressToStdout: true}
+jobs:
+  - type: replacer
+    parameters: {deleteAllRules: true}
+    rules:
+      - {description: calm-auth, matchType: req_header, matchString: Authorization, matchRegex: false, replacementString: "Bearer [session value removed]", tokenProcessing: false}
+      - {description: calm-cookie, matchType: req_header, matchString: Cookie, matchRegex: false, replacementString: "token=[session value removed]", tokenProcessing: false}
+  - type: requestor
+    requests:
+      - {"url": "http://juiceshop:3000/rest/products/search?q=apple", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/user/whoami", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/basket/6", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/BasketItems", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Products", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Products/1", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/products/1/reviews", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Feedbacks", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/captcha", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Quantitys", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Deliverys", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Deliverys/1", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Addresss", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Cards", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Recycles", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/SecurityQuestions", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Complaints", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/user/security-question?email=calm@example.com", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/languages", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/memories", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/order-history", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/wallet/balance", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/admin/application-version", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/admin/application-configuration", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/country-mapping", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/saveLoginIp", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/repeat-notification?challenge=Score%20Board", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/continue-code", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/chatbot/status", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/image-captcha", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/2fa/status", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/user/authentication-details", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/deluxe-membership", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/track-order/5267-f73dcd000abcc353", "method": "GET"}
+      - {"url": "http://juiceshop:3000/redirect?to=https://github.com/juice-shop/juice-shop", "method": "GET"}
+      - {"url": "http://juiceshop:3000/ftp", "method": "GET"}
+      - {"url": "http://juiceshop:3000/ftp/legal.md", "method": "GET"}
+      - {"url": "http://juiceshop:3000/promotion", "method": "GET"}
+      - {"url": "http://juiceshop:3000/video", "method": "GET"}
+      - {"url": "http://juiceshop:3000/snippets", "method": "GET"}
+      - {"url": "http://juiceshop:3000/snippets/loginAdminChallenge", "method": "GET"}
+      - {"url": "http://juiceshop:3000/profile", "method": "GET"}
+      - {"url": "http://juiceshop:3000/metrics", "method": "GET"}
+      - {"url": "http://juiceshop:3000/support/logs", "method": "GET"}
+      - {"url": "http://juiceshop:3000/encryptionkeys", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api-docs", "method": "GET"}
+      - {"url": "http://juiceshop:3000/robots.txt", "method": "GET"}
+      - {"url": "http://juiceshop:3000/.well-known/security.txt", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/products/1/reviews", "method": "GET"}
+      - {"url": "http://juiceshop:3000/api/Users/26", "method": "GET"}
+      - {"url": "http://juiceshop:3000/assets/public/images/uploads/default.svg", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/user/data-export", "method": "GET"}
+      - {"url": "http://juiceshop:3000/rest/user/login", "method": "POST", "data": "{\"email\": \"calm@example.com\", \"password\": \"CalmScan#2026\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/api/Users", "method": "POST", "data": "{\"email\": \"calm2@example.com\", \"password\": \"CalmScan#2026\", \"passwordRepeat\": \"CalmScan#2026\", \"securityQuestion\": {\"id\": 1, \"question\": \"Your eldest siblings middle name?\"}, \"securityAnswer\": \"calm\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/api/BasketItems", "method": "POST", "data": "{\"ProductId\": 1, \"BasketId\": \"6\", \"quantity\": 1}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/rest/products/1/reviews", "method": "PUT", "data": "{\"message\": \"Tasty\", \"author\": \"calm@example.com\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/rest/products/reviews", "method": "PATCH", "data": "{\"id\": \"none\", \"message\": \"Tasty\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/rest/products/reviews", "method": "POST", "data": "{\"id\": \"none\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/api/Complaints", "method": "POST", "data": "{\"UserId\": \"26\", \"message\": \"Late delivery\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/api/Addresss", "method": "POST", "data": "{\"country\": \"US\", \"fullName\": \"Calm Scan\", \"mobileNum\": 5551234567, \"zipCode\": \"21218\", \"streetAddress\": \"1 Main St\", \"city\": \"Baltimore\", \"state\": \"MD\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/api/Cards", "method": "POST", "data": "{\"fullName\": \"Calm Scan\", \"cardNum\": 4111111111111111, \"expMonth\": \"1\", \"expYear\": \"2090\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/rest/chatbot/respond", "method": "POST", "data": "{\"action\": \"query\", \"query\": \"hello\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/rest/user/data-export", "method": "POST", "data": "{\"format\": \"1\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/b2b/v2/orders", "method": "POST", "data": "{\"cid\": \"calm\", \"orderLinesData\": \"[]\"}", "headers": ["Content-Type: application/json"]}
+      - {"url": "http://juiceshop:3000/rest/memories", "method": "POST"}
+      - {"url": "http://juiceshop:3000/profile/image/url", "method": "POST", "data": "imageUrl=http%3A%2F%2Fjuiceshop%3A3000%2Fassets%2Fpublic%2Fimages%2Fuploads%2Fdefault.svg", "headers": ["Content-Type: application/x-www-form-urlencoded"]}
+      - {"url": "http://juiceshop:3000/profile", "method": "POST", "data": "username=calm", "headers": ["Content-Type: application/x-www-form-urlencoded"]}
+  - type: spider
+    parameters: {context: "juiceshop", maxDuration: 10, maxDepth: 10, maxChildren: 0, postForm: true}
+  - type: spiderAjax
+    parameters: {context: "juiceshop", maxDuration: 8, browserId: firefox-headless, numberOfBrowsers: 2}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 10}
+  - type: activeScan
+    parameters: {context: "juiceshop", maxScanDurationInMins: 240, maxRuleDurationInMins: 40, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
+    policyDefinition:
+      defaultStrength: high
+      defaultThreshold: "off"
+      rules:
+        - {id: 40018, strength: high, threshold: low}
+        - {id: 40019, strength: high, threshold: low}
+        - {id: 40020, strength: high, threshold: low}
+        - {id: 40021, strength: high, threshold: low}
+        - {id: 40022, strength: high, threshold: low}
+        - {id: 40024, strength: high, threshold: low}
+        - {id: 40027, strength: high, threshold: low}
+        - {id: 40012, strength: high, threshold: low}
+        - {id: 40026, strength: high, threshold: low}
+        - {id: 6, strength: high, threshold: low}
+        - {id: 7, strength: high, threshold: low}
+        - {id: 20019, strength: high, threshold: low}
+        - {id: 90020, strength: high, threshold: low}
+        - {id: 90037, strength: high, threshold: low}
+        - {id: 90021, strength: high, threshold: low}
+        - {id: 10048, strength: high, threshold: low}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 10}
+  - type: report
+    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts-core}
+  - type: report
+    parameters: {template: traditional-json, reportDir: /out, reportFile: alerts-core-plain}
+  - type: activeScan
+    parameters: {context: "juiceshop", maxScanDurationInMins: 60, maxRuleDurationInMins: 30, threadPerHost: 1, delayInMs: 8, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
+    policyDefinition:
+      defaultStrength: high
+      defaultThreshold: "off"
+      rules:
+        - {id: 40016, strength: high, threshold: low}
+        - {id: 40017, strength: high, threshold: low}
+        - {id: 40014, strength: high, threshold: low}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 10}
+  - type: report
+    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts}
+  - type: report
+    parameters: {template: traditional-json, reportDir: /out, reportFile: alerts-plain}
