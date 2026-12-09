@@ -1,13 +1,17 @@
 """Provider adaptation outside frozen inference code. Standard library only."""
 import json, math, os, re, urllib.request, urllib.error
+import keystore
 from live_triage import payload
 
 class ProviderError(Exception):
     """Safe UI-facing error. Never include provider bodies, evidence or credentials."""
 
 def missing_key(provider):
-    if os.name=='nt':return 'missing: configure '+provider+' in CALM Setup, then restart ZAP'
-    return 'missing: restart with launch.py --provider '+provider+' --ask-key'
+    return 'missing: add the '+provider+' key in Tools > Options > CALM'
+
+def credential(provider):
+    st=keystore.status(provider)
+    return 'available ('+st['stored_in']+', ends '+st['last4']+')' if st['configured'] else missing_key(provider)
 
 def safe_payload(finding):
     # The Java adapter also retains raw-byte/base64 evidence for local provenance.
@@ -19,9 +23,9 @@ def safe_payload(finding):
 
 def capabilities(config):
     return {
-        'OpenAI': {'model':config['model'], 'credential':'available (process memory)' if os.environ.get('OPENAI_API_KEY','').strip() else missing_key('OpenAI')},
-        'Anthropic': {'model':config['anthropic_model'], 'credential':'available (process memory)' if os.environ.get('ANTHROPIC_API_KEY','').strip() else missing_key('Anthropic')},
-        'Gemini': {'model':config['gemini_model'], 'credential':'available (process memory)' if os.environ.get('GEMINI_API_KEY','').strip() else missing_key('Gemini')},
+        'OpenAI': {'model':config['model'], 'credential':credential('OpenAI')},
+        'Anthropic': {'model':config['anthropic_model'], 'credential':credential('Anthropic')},
+        'Gemini': {'model':config['gemini_model'], 'credential':credential('Gemini')},
     }
 
 def validate_prediction(value):
@@ -56,7 +60,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def openai_transport(request):
     """Bounded live transport outside the preserved research runner; never redirect/retry."""
-    key=os.environ.get('OPENAI_API_KEY','').strip()
+    key=keystore.get('OPENAI_API_KEY')
     if not key:raise ProviderError('OpenAI key '+missing_key('OpenAI')+'.')
     req=urllib.request.Request('https://api.openai.com/v1/chat/completions',json.dumps(request,ensure_ascii=False).encode('utf-8'),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},method='POST')
     try:
@@ -72,7 +76,7 @@ def openai_transport(request):
 
 
 def claude_transport(request):
-    key=os.environ.get('ANTHROPIC_API_KEY','').strip()
+    key=keystore.get('ANTHROPIC_API_KEY')
     if not key: raise ProviderError('Claude key '+missing_key('Anthropic')+'.')
     headers={'Authorization':'Bearer '+key,'anthropic-version':'2026-10-21','Content-Type':'application/json'}
     workspace=os.environ.get('ANTHROPIC_WORKSPACE_ID','').strip()
@@ -136,7 +140,7 @@ def connection_test(provider,model,transport=None):
         except Exception:raise ProviderError('Connection response was refused, incomplete or invalid. Connection not verified; no retry was performed.') from None
     elif provider=='Gemini':
         import urllib.parse
-        key=os.environ.get('GEMINI_API_KEY','').strip()
+        key=keystore.get('GEMINI_API_KEY')
         if not key:raise ProviderError('Gemini key '+missing_key('Gemini')+'.')
         request={'contents':[{'role':'user','parts':[{'text':prompt}]}],'generationConfig':{'maxOutputTokens':256,'responseMimeType':'application/json','responseJsonSchema':schema}}
         if transport:raw=transport(request)

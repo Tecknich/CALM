@@ -16,6 +16,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import keystore
+
 from live_triage import redact as base_redact
 
 ROOT = Path(__file__).resolve().parent
@@ -151,7 +153,7 @@ def destination(spec):
 
 
 def headers(spec):
-    key = os.environ.get(spec['key_env'], '').strip()
+    key = keystore.get(spec['key_env'])
     if not key:
         raise LLMError(spec['key_env'] + ' is not set; restart ZAP with launch.py --ask-key for this provider.')
     out = {'Content-Type': 'application/json'}

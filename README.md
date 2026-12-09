@@ -7,11 +7,10 @@ Requirements: Linux, ZAP 2.17+, Java 17+ runtime, Python 3.10+. No pip dependenc
 Start ZAP once, then close every ZAP window. From the extracted package:
 ```sh
 sh install.sh --zap-closed
-python3 launch.py --provider Anthropic --ask-key
 ```
-Use your own Anthropic key at the hidden prompt for Claude; choose --provider OpenAI for OpenAI. Without a key, launch ZAP normally and use Classifier. For a custom launcher add `-- /path/to/zap.sh`; for a custom profile add `--zap-home /your/profile` to install.sh. Default profile is ~/.ZAP; find your actual profile through ZAP Help > Support Info. Optional --port 8877 changes the default bridge port. Keep the same XDG environment when launching ZAP.
+Start ZAP, then add your own Anthropic, OpenAI or Gemini key under Tools > Options > CALM > API keys. With "Remember" on it goes to your OS keyring (Secret Service via `secret-tool`, e.g. GNOME Keyring or KWallet); otherwise it lasts for this ZAP session. Without a key, use Classifier. `python3 launch.py --provider Anthropic --ask-key` still works and its key takes precedence. For a custom launcher add `-- /path/to/zap.sh`; for a custom profile add `--zap-home /your/profile` to install.sh. Default profile is ~/.ZAP; find your actual profile through ZAP Help > Support Info. Optional --port 8877 changes the default bridge port. Keep the same XDG environment when launching ZAP.
 
-Linux keys are inherited in process memory, never saved by CALM. Windows-only DPAPI loading is a no-op on Linux. Selected evidence can be sent externally in LLM/Hybrid and incur charges; redaction is best-effort. Key presence is not a verified API connection. See CLAUDE_SETUP.md.
+CALM never writes a plaintext key to its own files; see SECURITY_AND_PRIVACY.md (API keys). Selected evidence can be sent externally in LLM/Hybrid and incur charges; redaction is best-effort. Key presence is not a verified API connection. See CLAUDE_SETUP.md.
 
 Use Analyze All Findings for the current session or Open Report for saved ZAP JSON. Standard saved reports lack raw HTTP history and remain UNCERTAIN where evidence gates require it. Batch Report shows/exports all outcomes. Resume Batch reuses matching completed work; uncertain interrupted calls are held for review. Fresh analysis can repeat paid requests. See BATCH_REPORTS.md and SAVED_RESULTS_AND_RESUME.md.
 

@@ -69,6 +69,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -91,6 +92,7 @@ import javax.swing.JList;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
@@ -156,6 +158,7 @@ extends ExtensionAdaptor {
     private final Path installRoot;
     private final int enginePort;
     private Process startedEngine;
+    Settings settings;
     private final String ephemeralSession = UUID.randomUUID().toString();
     private final WorkspaceState workspace;
     private final boolean windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).startsWith("windows");
@@ -271,9 +274,19 @@ extends ExtensionAdaptor {
         super.destroy();
     }
 
+    /** Tools > Options > CALM, where the API keys section lives. */
+    void openKeySettings() {
+        try {
+            Control.getSingleton().getMenuToolsControl().options("CALM");
+        }
+        catch (Exception e) {
+            this.configure();
+        }
+    }
+
     private void configure() {
         if (!this.windows) {
-            JOptionPane.showMessageDialog((Component)((Object)this.panel), "Local classifier: ready without an API key.\nFor LLM / Hybrid, close ZAP and run the package launcher:\npython3 launch.py --provider Anthropic --ask-key\npython3 launch.py --provider OpenAI --ask-key\npython3 launch.py --provider Gemini --ask-key\nThe key stays in process memory; it is never saved.\nSee the Linux package README for custom ZAP launch commands.", "CALM Setup", 1);
+            JOptionPane.showMessageDialog((Component)((Object)this.panel), "Local classifier: ready without an API key.\nFor LLM / Hybrid, add your provider key under Tools > Options > CALM > API keys.\nIt is kept in your OS keyring (macOS Keychain or the Secret Service keyring), or for this session only.\nKeys set in the environment ZAP was started from (launch.py --ask-key) take precedence.", "CALM Setup", 1);
             return;
         }
         Path setup = this.installRoot.resolve("CALM-Setup.exe");
@@ -299,7 +312,8 @@ extends ExtensionAdaptor {
         }
         this.panel = new CalmPanel();
         hook.getHookView().addStatusPanel((AbstractPanel)this.panel);
-        hook.getHookView().addOptionPanel((AbstractParamPanel)new Settings());
+        this.settings = new Settings();
+        hook.getHookView().addOptionPanel((AbstractParamPanel)this.settings);
         JMenuItem choose = new JMenuItem("CALM: Import alert by ID...");
         choose.addActionListener(e -> this.chooseAlert());
         hook.getHookMenu().addToolsMenuItem(choose);
@@ -747,7 +761,7 @@ extends ExtensionAdaptor {
             setupMenu.add(this.mirror(this.action("Test Connection", () -> this.testProviderConnection()), "Test Provider Connection", "Send one synthetic request to verify the selected provider key."));
             setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Reconnect Engine", "Reconnect to the local CALM engine."));
             setupMenu.addSeparator();
-            setupMenu.add(this.mirror(this.action("Setup", () -> ExtensionCalm.this.configure()), "Provider Key Setup...", "How to start ZAP with an Anthropic or OpenAI key."));
+            setupMenu.add(this.mirror(this.action("API Keys", () -> ExtensionCalm.this.openKeySettings()), "API Keys...", "Enter, test or forget Anthropic, OpenAI and Gemini keys (kept in your OS keyring)."));
             engineRow.add(this.menuButton("Setup", "Status, connection test, engine reconnect and provider keys", setupMenu, true));
 
             JPanel toolbar = new JPanel(new BorderLayout(12, 0));
@@ -2622,7 +2636,7 @@ extends ExtensionAdaptor {
                 return;
             }
             if (!this.connected || !this.llm) {
-                JOptionPane.showMessageDialog((Component)((Object)this), "Configure your selected provider key in Setup and Refresh first. Key presence alone does not verify a connection.");
+                JOptionPane.showMessageDialog((Component)((Object)this), "Add your selected provider key under Tools > Options > CALM > API keys, then Refresh. Key presence alone does not verify a connection.");
                 return;
             }
             final String selected = ExtensionCalm.this.provider;
@@ -3209,39 +3223,283 @@ extends ExtensionAdaptor {
 
     class Settings
     extends AbstractParamPanel {
+        static final String[] PROVIDERS = new String[]{"Anthropic", "OpenAI", "Gemini"};
         JTextField ep;
         JTextField mo;
         JTextField tf;
         JComboBox<String> pr;
+        // API keys. A key is typed into a masked field, sent once to the local engine over the authenticated loopback
+        // bridge, and the field is cleared. The engine keeps it in the OS keyring or in memory; CALM never writes it to
+        // ZAP's configuration, settings.properties, logs or the workspace, and only the last 4 characters come back.
+        final Map<String, JPasswordField> keyField = new LinkedHashMap<String, JPasswordField>();
+        final Map<String, JCheckBox> keyRemember = new LinkedHashMap<String, JCheckBox>();
+        final Map<String, JLabel> keyState = new LinkedHashMap<String, JLabel>();
+        final Map<String, List<JButton>> keyButtons = new LinkedHashMap<String, List<JButton>>();
+        JLabel keyBackend = new JLabel(" ");
+        volatile boolean keyBusy = false;
+        JSONObject keyStatus;
 
         Settings() {
             this.ep = new JTextField(ExtensionCalm.this.endpoint, 38);
             this.mo = new JTextField(ExtensionCalm.this.model, 30);
             this.tf = new JTextField(ExtensionCalm.this.tokenFile, 50);
-            this.pr = new JComboBox<String>(new String[]{"Anthropic", "OpenAI", "Gemini"});
+            this.pr = new JComboBox<String>(PROVIDERS);
             this.setName("CALM");
-            this.setLayout(new GridLayout(0, 1, 6, 6));
+            this.setLayout(new BorderLayout(0, 10));
+            JPanel general = new JPanel(new GridLayout(0, 1, 6, 6));
             this.ep.setEditable(false);
             this.mo.setEditable(false);
             this.pr.addActionListener(e -> this.mo.setText(ExtensionCalm.this.panel.configuredModel(String.valueOf(this.pr.getSelectedItem()))));
-            this.add(new JLabel("Local engine endpoint (managed by CALM Setup)"));
-            this.add(this.ep);
-            this.add(new JLabel("Provider"));
-            this.add(this.pr);
-            this.add(new JLabel("Analysis model (configured for the selected provider)"));
-            this.add(this.mo);
-            this.add(new JLabel("Bridge token FILE reference (never an OpenAI key)"));
-            this.add(this.tf);
+            general.add(new JLabel("Local engine endpoint (managed by CALM Setup)"));
+            general.add(this.ep);
+            general.add(new JLabel("Provider"));
+            general.add(this.pr);
+            general.add(new JLabel("Analysis model (configured for the selected provider)"));
+            general.add(this.mo);
+            general.add(new JLabel("Bridge token FILE reference (never an API key)"));
+            general.add(this.tf);
             JCheckBox advisory = new JCheckBox("Advisory only (locked on)", true);
             advisory.setEnabled(false);
-            this.add(advisory);
-            this.add(new JLabel("Classifier works without a key. API keys use protected Windows storage or Linux process memory."));
-            JButton setup = new JButton("Configure CALM / API key");
-            setup.addActionListener(e -> ExtensionCalm.this.configure());
-            this.add(setup);
+            general.add(advisory);
+            general.add(new JLabel("Classifier works without a key. LLM and Hybrid need the selected provider's key below."));
+            if (ExtensionCalm.this.windows) {
+                JButton setup = new JButton("Run CALM Setup");
+                setup.addActionListener(e -> ExtensionCalm.this.configure());
+                general.add(setup);
+            }
             JButton check = new JButton("Check engine / credential status");
             check.addActionListener(e -> ExtensionCalm.this.panel.perform("/health", null, ExtensionCalm.this.panel.status));
-            this.add(check);
+            general.add(check);
+            this.add((Component)general, "North");
+            JPanel keysTop = new JPanel(new BorderLayout());
+            keysTop.add((Component)this.keysPanel(), "North");
+            this.add((Component)keysTop, "Center");
+        }
+
+        JPanel keysPanel() {
+            JPanel keys = new JPanel(new GridLayout(0, 1, 2, 2));
+            keys.setBorder(BorderFactory.createTitledBorder("API keys"));
+            keys.add(this.keyBackend);
+            for (String provider : PROVIDERS) {
+                JPanel head = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+                JLabel name = new JLabel(provider + (ExtensionCalm.experimentalProvider(provider) ? " *" : ""));
+                name.setFont(name.getFont().deriveFont(Font.BOLD));
+                name.setPreferredSize(new Dimension(90, name.getPreferredSize().height));
+                JLabel state = new JLabel("Checking...");
+                head.add(name);
+                head.add(state);
+                JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+                JPasswordField field = new JPasswordField(28);
+                field.setToolTipText("Paste the " + provider + " API key. It is masked, never logged, and cleared from this field once saved.");
+                field.putClientProperty("JPasswordField.cutCopyAllowed", Boolean.FALSE);
+                field.putClientProperty("FlatLaf.style", "showRevealButton: false");  // no on-screen reveal of a pasted key
+                JCheckBox remember = new JCheckBox("Remember on this computer", true);
+                JButton save = new JButton("Save");
+                JButton test = new JButton("Test");
+                JButton forget = new JButton("Forget");
+                save.addActionListener(e -> this.saveKey(provider));
+                field.addActionListener(e -> this.saveKey(provider));
+                test.addActionListener(e -> this.testKey(provider));
+                forget.addActionListener(e -> this.forgetKey(provider));
+                row.add(Box.createHorizontalStrut(90));
+                row.add(field);
+                row.add(remember);
+                row.add(save);
+                row.add(test);
+                row.add(forget);
+                this.keyField.put(provider, field);
+                this.keyRemember.put(provider, remember);
+                this.keyState.put(provider, state);
+                this.keyButtons.put(provider, List.of(save, test, forget));
+                keys.add(head);
+                keys.add(row);
+            }
+            keys.add(new JLabel("Keys set in the environment ZAP was started from take precedence. A program running as your OS user can still read a key while CALM uses it."));
+            return keys;
+        }
+
+        /** Blocking bridge call for the key routes; starts the engine if needed. Never called with a key in a log path. */
+        JSONObject keyCall(String route, JSONObject body) throws Exception {
+            ExtensionCalm.this.ensureEngine();
+            return ExtensionCalm.this.call(route, body);
+        }
+
+        void applyKeyStatus(JSONObject r) {
+            this.keyStatus = r;
+            String backend = r.optString("backend", "");
+            boolean store = backend.length() > 0 && !"null".equals(backend);
+            this.keyBackend.setText(store ? "Saved keys go to the " + backend + "; CALM writes no key to its own files." : "No OS keyring found: keys are kept for this ZAP session only.");
+            JSONObject providers = r.optJSONObject("providers");
+            for (String provider : PROVIDERS) {
+                JSONObject st = providers == null ? null : providers.optJSONObject(provider);
+                this.keyState.get(provider).setText(ExtensionCalm.describeKey(st));
+                boolean managed = st == null || st.optBoolean("managed_here", true);
+                this.keyField.get(provider).setEnabled(managed);
+                JCheckBox remember = this.keyRemember.get(provider);
+                remember.setEnabled(managed && store);
+                if (!store) {
+                    remember.setSelected(true);  // reads "This session only"; disabled, so nothing is persisted
+                }
+                remember.setText(store ? "Remember in " + backend : "This session only");
+                List<JButton> buttons = this.keyButtons.get(provider);
+                buttons.get(0).setEnabled(managed && !this.keyBusy);
+                buttons.get(1).setEnabled(st != null && st.optBoolean("configured") && !this.keyBusy);
+                buttons.get(2).setEnabled(managed && st != null && st.optBoolean("configured") && !this.keyBusy);
+            }
+        }
+
+        void refreshKeys() {
+            new SwingWorker<JSONObject, Void>(){
+
+                @Override
+                protected JSONObject doInBackground() throws Exception {
+                    return Settings.this.keyCall("/keys/status", new JSONObject());
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        Settings.this.applyKeyStatus((JSONObject)this.get());
+                    }
+                    catch (Exception failure) {
+                        Settings.this.keyBackend.setText("Key status unavailable: " + ExtensionCalm.safeMessage(failure));
+                    }
+                }
+            }.execute();
+        }
+
+        /** Takes the key out of the field (and wipes the field) and builds the request. */
+        JSONObject takeKey(String provider) {
+            JPasswordField field = this.keyField.get(provider);
+            char[] typed = field.getPassword();
+            field.setText("");
+            try {
+                String key = new String(typed).trim();
+                if (key.isEmpty()) {
+                    return null;
+                }
+                JSONObject d = new JSONObject();
+                d.put((Object)"provider", (Object)provider);
+                d.put((Object)"key", (Object)key);
+                d.put((Object)"persist", (Object)(this.keyRemember.get(provider).isEnabled() && this.keyRemember.get(provider).isSelected()));
+                return d;
+            }
+            finally {
+                Arrays.fill(typed, '\u0000');
+            }
+        }
+
+        /** Synchronous save, used by the Save button's worker and by the GUI smoke test. */
+        JSONObject storeKey(String provider) throws Exception {
+            JSONObject d = this.takeKey(provider);
+            if (d == null) {
+                throw new Exception("Paste a key first.");
+            }
+            try {
+                return this.keyCall("/keys/set", d);
+            }
+            finally {
+                d.remove("key");
+            }
+        }
+
+        void keyOperation(String provider, String verb, java.util.concurrent.Callable<JSONObject> work) {
+            if (this.keyBusy) {
+                return;
+            }
+            this.keyBusy = true;
+            this.keyState.get(provider).setText(verb + "...");
+            for (List<JButton> buttons : this.keyButtons.values()) {
+                buttons.forEach(b -> b.setEnabled(false));
+            }
+            new SwingWorker<JSONObject, Void>(){
+
+                @Override
+                protected JSONObject doInBackground() throws Exception {
+                    work.call();
+                    return Settings.this.keyCall("/keys/status", new JSONObject());
+                }
+
+                @Override
+                protected void done() {
+                    Settings.this.keyBusy = false;
+                    try {
+                        Settings.this.applyKeyStatus((JSONObject)this.get());
+                        ExtensionCalm.this.panel.refresh();
+                    }
+                    catch (Exception failure) {
+                        if (Settings.this.keyStatus != null) {
+                            Settings.this.applyKeyStatus(Settings.this.keyStatus);
+                        }
+                        Settings.this.keyState.get(provider).setText(verb + " failed: " + ExtensionCalm.safeMessage(failure));
+                    }
+                }
+            }.execute();
+        }
+
+        void saveKey(String provider) {
+            if (this.keyField.get(provider).getPassword().length == 0) {
+                this.keyState.get(provider).setText("Paste a key first.");
+                return;
+            }
+            JSONObject d = this.takeKey(provider);
+            this.keyOperation(provider, "Saving", () -> {
+                try {
+                    return this.keyCall("/keys/set", d);
+                }
+                finally {
+                    d.remove("key");
+                }
+            });
+        }
+
+        void forgetKey(String provider) {
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), "Remove the " + provider + " key from CALM and from the OS keyring?", "Forget API key", 2) != 0) {
+                return;
+            }
+            JSONObject d = new JSONObject();
+            d.put((Object)"provider", (Object)provider);
+            this.keyOperation(provider, "Forgetting", () -> this.keyCall("/keys/forget", d));
+        }
+
+        void testKey(String provider) {
+            String chosen = ExtensionCalm.this.panel.configuredModel(provider);
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), "Send ONE small synthetic request to " + provider + " / " + chosen + " with this key? It may incur a provider charge. No findings or evidence are sent. No automatic retry.", "Test API key", 2) != 0) {
+                return;
+            }
+            JSONObject d = new JSONObject();
+            d.put((Object)"provider", (Object)provider);
+            d.put((Object)"model", (Object)chosen);
+            d.put((Object)"confirm_external_call", (Object)true);
+            if (this.keyBusy) {
+                return;
+            }
+            this.keyBusy = true;
+            this.keyState.get(provider).setText("Testing...");
+            new SwingWorker<JSONObject, Void>(){
+
+                @Override
+                protected JSONObject doInBackground() throws Exception {
+                    return Settings.this.keyCall("/provider/test", d);
+                }
+
+                @Override
+                protected void done() {
+                    Settings.this.keyBusy = false;
+                    String outcome;
+                    try {
+                        JSONObject r = (JSONObject)this.get();
+                        outcome = "Key works: " + r.optString("actual_model", chosen) + " answered.";
+                    }
+                    catch (Exception failure) {
+                        outcome = "Test failed: " + ExtensionCalm.safeMessage(failure);
+                    }
+                    if (Settings.this.keyStatus != null) {
+                        Settings.this.applyKeyStatus(Settings.this.keyStatus);
+                    }
+                    Settings.this.keyState.get(provider).setText(Settings.this.keyState.get(provider).getText() + " | " + outcome);
+                }
+            }.execute();
         }
 
         public void initParam(Object o) {
@@ -3249,6 +3507,8 @@ extends ExtensionAdaptor {
             this.mo.setText(ExtensionCalm.this.model);
             this.tf.setText(ExtensionCalm.this.tokenFile);
             this.pr.setSelectedItem(ExtensionCalm.this.provider);
+            this.keyField.values().forEach(f -> f.setText(""));
+            this.refreshKeys();
         }
 
         public void validateParam(Object o) throws Exception {
@@ -3261,11 +3521,38 @@ extends ExtensionAdaptor {
         }
 
         public void saveParam(Object o) {
+            // Keys are not options: they were sent to the engine by Save and are never part of ZAP's saved options.
+            this.keyField.values().forEach(f -> f.setText(""));
             ExtensionCalm.this.endpoint = this.ep.getText();
             ExtensionCalm.this.model = this.mo.getText();
             ExtensionCalm.this.tokenFile = this.tf.getText();
             ExtensionCalm.this.panel.selectProvider(String.valueOf(this.pr.getSelectedItem()));
         }
+    }
+
+    /** One line for a provider's key: where it is kept and its last 4 characters, never the key. */
+    static String describeKey(JSONObject st) {
+        if (st == null) {
+            return "Unknown";
+        }
+        if (!st.optBoolean("configured")) {
+            return "Not set";
+        }
+        String where = st.optString("source");
+        String tail = " (ends …" + st.optString("last4") + ")";
+        if ("environment".equals(where)) {
+            return "From environment variable " + st.optString("variable") + tail + "; takes precedence";
+        }
+        if ("session".equals(where)) {
+            return "Set for this session only" + tail;
+        }
+        return "Saved in " + st.optString("stored_in") + tail;
+    }
+
+    static String safeMessage(Exception failure) {
+        Throwable t = failure.getCause() != null ? failure.getCause() : failure;
+        String m = t.getMessage();
+        return m == null || m.isBlank() ? t.getClass().getSimpleName() : m;
     }
 
     static class BridgeError

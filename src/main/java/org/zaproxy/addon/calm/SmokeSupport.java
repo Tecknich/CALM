@@ -199,6 +199,7 @@ final class SmokeSupport {
                         SmokeSupport.capture(p, 1200, "notes-tab.png");
                         p.tabs.setSelectedIndex(0);
                         SmokeSupport.importChecks(p);
+                        SmokeSupport.keyChecks(ext);
                         for (int width : new int[]{1400, 1000}) {
                             SmokeSupport.capture(p, width, "calm-ui-" + width + ".png");
                         }
@@ -263,6 +264,79 @@ final class SmokeSupport {
         javax.swing.JTree tree = new javax.swing.JTree(root);
         tree.setSelectionPath(new javax.swing.tree.TreePath(new Object[]{root, group}));
         checks.put((Object)"alerts_tree_group_selection", (Object)(ExtensionCalm.selectedAlerts(tree).size() == 1 && ExtensionCalm.selectedAlerts(tree).get(0) == fixture ? 1 : 0));
+    }
+
+    /** API key entry: masked field, session-only save through the bridge, last-4 display, forget, and no key on disk. */
+    static void keyChecks(ExtensionCalm ext) throws Exception {
+        ExtensionCalm.Settings s = ext.settings;
+        JSONObject status = s.keyCall("/keys/status", new JSONObject());
+        s.applyKeyStatus(status);
+        String provider = null;
+        for (String name : ExtensionCalm.Settings.PROVIDERS) {
+            if (status.getJSONObject("providers").getJSONObject(name).optBoolean("managed_here")) {
+                provider = name;
+                break;
+            }
+        }
+        checks.put((Object)"key_fields_masked", (Object)(s.keyField.values().stream().allMatch(f -> f.getEchoChar() != 0) ? 1 : 0));
+        if (provider == null) {
+            checks.put((Object)"key_entry_skipped", (Object)"every provider key comes from the environment");
+            return;
+        }
+        String key = "sk-calm-smoke-" + java.util.UUID.randomUUID().toString().replace("-", "") + "Q7ZK";
+        s.keyRemember.get(provider).setSelected(false);  // session only: the smoke test must not touch a real keyring
+        s.keyField.get(provider).setText(key);
+        JSONObject saved = s.storeKey(provider);
+        s.applyKeyStatus(s.keyCall("/keys/status", new JSONObject()));
+        String label = s.keyState.get(provider).getText();
+        checks.put((Object)"key_field_cleared_after_save", (Object)(s.keyField.get(provider).getPassword().length == 0 ? 1 : 0));
+        checks.put((Object)"key_status_shows_last4_only", (Object)(label.contains("Q7ZK") && label.contains("session only") && !label.contains(key) && !saved.toString().contains(key) ? 1 : 0));
+        JSONObject health = ext.call("/health", null);
+        checks.put((Object)"key_enables_provider", (Object)(health.getJSONObject("providers").getJSONObject(provider).optString("credential").startsWith("available") && !health.toString().contains(key) ? 1 : 0));
+        ext.panel.applyHealth(health);
+        ext.panel.enabled();
+        s.setSize(1100, 800);
+        SmokeSupport.layout((Container)s);
+        BufferedImage image = new BufferedImage(1100, 800, 1);
+        Graphics2D g = image.createGraphics();
+        s.printAll(g);
+        g.dispose();
+        ImageIO.write((RenderedImage)image, "png", SmokeSupport.output().resolve("settings-api-keys.png").toFile());
+        JSONObject forget = new JSONObject();
+        forget.put((Object)"provider", (Object)provider);
+        JSONObject gone = s.keyCall("/keys/forget", forget);
+        checks.put((Object)"key_forget_clears", (Object)(!gone.getJSONObject("status").optBoolean("configured") ? 1 : 0));
+        // The key must not have reached ZAP's home (config.xml, zap.log, session db), CALM's install/data dir or the output.
+        org.parosproxy.paros.model.Model.getSingleton().getOptionsParam().getConfig().save();
+        java.util.List<Path> roots = java.util.List.of(Path.of(org.parosproxy.paros.Constant.getZapHome()), Path.of(System.getProperty("calm.install", "/nonexistent")), SmokeSupport.output());
+        byte[] needle = key.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        int scanned = 0;
+        java.util.List<String> leaks = new java.util.ArrayList<String>();
+        for (Path root : roots) {
+            if (!Files.isDirectory(root)) continue;
+            try (java.util.stream.Stream<Path> walk = Files.walk(root)) {
+                for (Path f : (Iterable<Path>)walk.filter(Files::isRegularFile)::iterator) {
+                    if (Files.size(f) > 200_000_000L) continue;
+                    ++scanned;
+                    byte[] data = Files.readAllBytes(f);
+                    if (SmokeSupport.indexOf(data, needle) >= 0) leaks.add(f.toString());
+                }
+            }
+        }
+        checks.put((Object)"key_files_scanned", (Object)scanned);
+        checks.put((Object)"key_not_on_disk", (Object)(leaks.isEmpty() && scanned > 0 ? 1 : 0));
+        if (!leaks.isEmpty()) checks.put((Object)"key_leaks", (Object)leaks.toString());
+    }
+
+    static int indexOf(byte[] data, byte[] needle) {
+        outer:
+        for (int i = 0; i + needle.length <= data.length; ++i) {
+            for (int j = 0; j < needle.length; ++j) {
+                if (data[i + j] != needle[j]) continue outer;
+            }
+            return i;
+        }
+        return -1;
     }
 
     static void capture(ExtensionCalm.CalmPanel p, int width, String file) throws Exception {
