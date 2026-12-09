@@ -2,3 +2,4 @@ build/
 *.zap
 __pycache__/
 *.pyc
+SHA256SUMS.local.json

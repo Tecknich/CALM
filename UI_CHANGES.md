@@ -144,8 +144,9 @@ sh build.sh            # compiles against /usr/share/zaproxy, writes build/calm-
 cp build/calm-alpha-0.2.11.zap .
 ```
 
-After replacing the `.zap`, regenerate its entry in `SHA256SUMS.json` or the installer will refuse
-to run. The version lives in `src/main/resources/ZapAddOn.xml`, and `install.py` refers to the
+`build.sh` copies the new `.zap` to this folder and pins its hash in `SHA256SUMS.local.json`
+(gitignored), which the installer reads alongside `SHA256SUMS.json`. Building no longer changes
+tracked files. The version lives in `src/main/resources/ZapAddOn.xml`, and `install.py` refers to the
 package filename.
 
 ## Verified
