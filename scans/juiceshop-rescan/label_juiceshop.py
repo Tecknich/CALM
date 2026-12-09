@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Labels the Juice Shop rescan alerts (evaluation only, tier C: never trained on).
 
-  python3 -I label_juiceshop.py --pipeline <CALM>/pipeline --report results/main/alerts-core.json.gz --out labeled-juiceshop.jsonl
+  python3 -I label_juiceshop.py --pipeline <CALM>/pipeline --report results/main/alerts.json.gz --out labeled-juiceshop.jsonl
 
 Juice Shop has no answer key. Each rule below was set by hand on 2026-12-09 after reading every alert's captured
 response; the script asserts the evidence the rule relies on, so a different scan cannot be labeled by accident.
@@ -44,6 +44,8 @@ def judge(r):
         cookie = [l for l in head.split('\r\n') if l.lower().startswith('set-cookie: token=')]
         assert cookie and 'httponly' not in cookie[0].lower(), url
         return 'TP', 'cookie-flag-verified', 'Set-Cookie for the session token has no HttpOnly flag.'
+    if cls == 'xss' and r['rule_id'] == '40014':
+        return 'UNLABELED', 'juiceshop-persistent-json-unverified', 'Stored payload returned in JSON with nosniff. Whether the single-page front end later renders it unescaped cannot be told from the captured responses.'
     if cls == 'xss' and 'JSON' in r['alert']:
         assert json_nosniff and r['attack'] in body, url
         return 'FP', 'xss-non-html-nosniff', 'Payload echoed inside an application/json response sent with nosniff; a browser will not render it (same rule as training).'
