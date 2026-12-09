@@ -894,14 +894,20 @@ extends ExtensionAdaptor {
             this.summary.setText("Select a finding on the left to see its details and the HTTP evidence ZAP recorded.");
             this.tabs.addTab("Request", new JScrollPane(this.request));
             this.tabs.addTab("Response", new JScrollPane(this.response));
-            this.tabs.addTab("Controls", new JScrollPane(this.controls));
-            this.tabs.addTab("Provenance", new JScrollPane(this.warnings));
-            this.tabs.addTab("Next Evidence", new JScrollPane(this.nextEvidence));
+            // One notes tab instead of Controls (always empty: no adapter supplies controls), Provenance and Next Evidence.
+            WidthPanel evidenceNotes = new WidthPanel();
+            evidenceNotes.setLayout(new BoxLayout(evidenceNotes, 1));
+            evidenceNotes.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+            JLabel nextHeading = this.caption("What to check next");
+            JLabel flagsHeading = this.caption("Evidence quality and source");
+            for (JComponent c : new JComponent[]{nextHeading, this.nextEvidence, (JComponent)Box.createVerticalStrut(10), flagsHeading, this.warnings}) {
+                c.setAlignmentX(0.0f);
+                evidenceNotes.add(c);
+            }
+            this.tabs.addTab("Notes", new JScrollPane(evidenceNotes, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED, ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER));
             this.tabs.setToolTipTextAt(0, "Raw HTTP request linked to this alert");
             this.tabs.setToolTipTextAt(1, "Raw HTTP response linked to this alert");
-            this.tabs.setToolTipTextAt(2, "Baseline/control exchanges available for comparison");
-            this.tabs.setToolTipTextAt(3, "Where the evidence came from and its quality flags");
-            this.tabs.setToolTipTextAt(4, "Suggested manual steps to collect stronger evidence");
+            this.tabs.setToolTipTextAt(2, "What to check next, evidence quality flags and where the evidence came from");
             JSplitPane evidenceSplit = new JSplitPane(0, new JScrollPane(this.summary), this.tabs);
             evidenceSplit.setResizeWeight(0.3);
             evidenceSplit.setBorder(BorderFactory.createEmptyBorder());
