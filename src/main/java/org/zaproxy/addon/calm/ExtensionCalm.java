@@ -627,7 +627,6 @@ extends ExtensionAdaptor {
         JTextArea status = this.area();
         JTextArea notes = new JTextArea(3, 24);
         JTextArea controls = this.area();
-        JTextArea qualityFlags = this.area();
         JComboBox<String> providerChoice = new JComboBox<String>(new String[]{"Anthropic", "OpenAI", "Gemini"});
         JSONObject latestHealth;
         JComboBox<String> mode = new JComboBox<String>(new String[]{"LLM", "Classifier", "Hybrid"});
@@ -811,8 +810,6 @@ extends ExtensionAdaptor {
             JLabel dotSep = this.caption("  |  ");
             facts.add(dotSep);
             facts.add(this.connectionStatus);
-            JLabel flow = this.caption("  |  Select a finding > inspect evidence > analyze > review. Advisory only: ZAP alerts are never changed.");
-            facts.add(flow);
             JPanel running = this.row();
             this.batchProgress.setStringPainted(true);
             this.batchProgress.setString("No batch running");
@@ -948,20 +945,13 @@ extends ExtensionAdaptor {
             this.modes[0].setSelected(true);
             segment.setMaximumSize(new Dimension(Integer.MAX_VALUE, segment.getPreferredSize().height));
             right.add(segment);
-            right.add(this.note("Classifier runs locally with no API key. Classifier and Hybrid are experimental and not independently validated."));
             this.analyzerInfo.setVisible(false);
             right.add(this.analyzerInfo);
+            right.add(Box.createVerticalStrut(6));
             JPanel primaryActions = new JPanel(new GridLayout(0, 1, 0, 4));
             this.button(primaryActions, "Analyze Finding", () -> this.analyze(this.mode.getSelectedIndex() == 0 ? "/analyze" : (this.mode.getSelectedIndex() == 1 ? "/classify" : "/hybrid")));
             this.analyze = this.actions.get(this.actions.size() - 1);
             this.primary(this.analyze);
-            this.button(primaryActions, "Preview Evidence...", () -> {
-                if (this.current != null) {
-                    JSONObject d = JSONObject.fromObject((Object)this.current.toString());
-                    this.reviewOutbound(List.of(d), "/analyze", null);
-                }
-            });
-            this.actions.get(this.actions.size() - 1).setToolTipText("See exactly which evidence would be sent to the provider. Nothing is sent from the preview.");
             primaryActions.setMaximumSize(new Dimension(Integer.MAX_VALUE, primaryActions.getPreferredSize().height));
             right.add(primaryActions);
 
@@ -974,8 +964,8 @@ extends ExtensionAdaptor {
             right.add(Box.createVerticalStrut(4));
             this.confidence.setStringPainted(true);
             this.confidence.setString("Model certainty: not available");
+            this.confidence.setToolTipText("Certainty is the model's confidence, not the chance the alert is safe to dismiss.");
             right.add(this.confidence);
-            right.add(this.note("Certainty is the model's confidence, not the chance the alert is safe to dismiss."));
             this.result.setFont(UIManager.getFont("Label.font"));
             this.result.setRows(7);
             this.result.setText("Select a finding, then choose Analyze Finding.");
@@ -985,20 +975,33 @@ extends ExtensionAdaptor {
             right.add(Box.createVerticalStrut(6));
             this.quality.setFont(this.quality.getFont().deriveFont(1));
             right.add(this.quality);
-            right.add(Box.createVerticalStrut(2));
-            this.qualityFlags.setFont(UIManager.getFont("Label.font"));
-            this.qualityFlags.setRows(4);
-            this.qualityFlags.setToolTipText("Flags supplied by the existing CALM normalizer; source references never establish a control.");
-            right.add(new JScrollPane(this.qualityFlags));
 
-            right.add(this.heading("Human review", true));
+            // Human review is optional, so it starts collapsed.
+            this.chatToggle = new JToggleButton("Human review >");
+            this.chatToggle.putClientProperty("JButton.buttonType", "borderless");
+            this.chatToggle.setHorizontalAlignment(2);
+            this.chatToggle.setFont(this.chatToggle.getFont().deriveFont(1));
+            this.chatToggle.setToolTipText("Record your own decision and notes in a local log. ZAP alerts are not changed.");
+            this.chatDetails = new JPanel();
+            this.chatDetails.setLayout(new BoxLayout(this.chatDetails, 1));
+            this.chatDetails.setVisible(false);
+            this.chatToggle.addActionListener(e -> {
+                boolean open = this.chatToggle.isSelected();
+                this.chatDetails.setVisible(open);
+                this.chatToggle.setText(open ? "Human review v" : "Human review >");
+                right.revalidate();
+                right.repaint();
+            });
+            right.add(Box.createVerticalStrut(10));
+            right.add(this.chatToggle);
+            right.add(this.chatDetails);
             this.review.setToolTipText("Your decision is saved to a local log only. It does not change or suppress the ZAP alert.");
-            right.add(this.review);
-            right.add(Box.createVerticalStrut(4));
-            right.add(this.caption("Notes (optional)"));
+            this.chatDetails.add(this.review);
+            this.chatDetails.add(Box.createVerticalStrut(4));
+            this.chatDetails.add(this.caption("Notes (optional)"));
             this.notes.setLineWrap(true);
             this.notes.setWrapStyleWord(true);
-            right.add(new JScrollPane(this.notes));
+            this.chatDetails.add(new JScrollPane(this.notes));
             JPanel save = new JPanel(new FlowLayout(2, 0, 4));
             this.button(save, "Save Review", () -> {
                 if (this.current == null) {
@@ -1010,35 +1013,11 @@ extends ExtensionAdaptor {
                 this.perform("/review", d, this.status);
             });
             save.setMaximumSize(new Dimension(Integer.MAX_VALUE, save.getPreferredSize().height));
-            right.add(save);
-            this.chatToggle = new JToggleButton("Ask CALM | unavailable >");
-            this.chatToggle.putClientProperty("JButton.buttonType", "borderless");
-            this.chatToggle.setHorizontalAlignment(2);
-            this.chatToggle.setForeground(this.subtle());
-            this.chatToggle.setToolTipText("Chat is not available in this version.");
-            this.chatDetails = new JPanel();
-            this.chatDetails.setLayout(new BoxLayout(this.chatDetails, 1));
-            this.chatDetails.add(this.prose("Chat is unavailable in this backend. Classification remains unchanged."));
-            JComboBox<String> prompts = new JComboBox<String>(new String[]{"Why this verdict?", "What evidence is missing?", "Explain the payload", "What should I verify manually?"});
-            prompts.setEnabled(false);
-            this.chatDetails.add(prompts);
-            JTextField chat = new JTextField("Chat unavailable");
-            chat.setEnabled(false);
-            this.chatDetails.add(chat);
-            JButton send = new JButton("Send");
-            send.setEnabled(false);
-            this.chatDetails.add(send);
-            this.chatDetails.setVisible(false);
-            this.chatToggle.addActionListener(e -> {
-                boolean open = this.chatToggle.isSelected();
-                this.chatDetails.setVisible(open);
-                this.chatToggle.setText(open ? "Ask CALM | unavailable v" : "Ask CALM | unavailable >");
-                right.revalidate();
-                right.repaint();
-            });
-            right.add(Box.createVerticalStrut(8));
-            right.add(this.chatToggle);
-            right.add(this.chatDetails);
+            this.chatDetails.add(save);
+            for (Component child : this.chatDetails.getComponents()) {
+                if (!(child instanceof JComponent)) continue;
+                ((JComponent)child).setAlignmentX(0.0f);
+            }
             for (Component child : right.getComponents()) {
                 if (!(child instanceof JComponent)) continue;
                 ((JComponent)child).setAlignmentX(0.0f);
@@ -1756,7 +1735,7 @@ extends ExtensionAdaptor {
             this.current = null;
             this.currentAlertId = 0;
             this.summary.setText("Select a finding on the left to see its details and the HTTP evidence ZAP recorded.");
-            for (JTextArea area : new JTextArea[]{this.request, this.response, this.controls, this.warnings, this.nextEvidence, this.result, this.qualityFlags}) {
+            for (JTextArea area : new JTextArea[]{this.request, this.response, this.controls, this.warnings, this.nextEvidence, this.result}) {
                 area.setText("");
             }
             this.quality.setText("Evidence quality: awaiting evidence");
@@ -3106,8 +3085,7 @@ extends ExtensionAdaptor {
             }
             JSONObject provenance = this.current == null ? null : this.current.optJSONObject("provenance");
             b.append("\nSource: ").append(provenance == null ? "ZAP direct HistoryReference" : provenance.optString("source", "ZAP direct HistoryReference")).append("\nComplete causal exchange chain is not verified.");
-            this.qualityFlags.setText(b.toString());
-            this.qualityFlags.setCaretPosition(0);
+            this.quality.setToolTipText(PlainText.tip(b.toString()));
             this.warnings.setText(b.toString());
             this.warnings.setToolTipText(PlainText.tip(raw));
             this.warnings.setCaretPosition(0);
