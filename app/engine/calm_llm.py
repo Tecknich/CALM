@@ -4,7 +4,8 @@ A tree only means something for verdicts made the way its training verdicts were
 tree the add-on builds the request like pipeline/llm_runner.py does: the original prompt and guard text, the
 original payload allowlist and redaction (live_triage.redact, unchanged), the pipeline's extra redaction, the same
 output schema, and the effort and output limit stored in the tree file. app/engine/prototype/live_triage.py is
-not changed. Differences from the pipeline: one attempt, no retries (the add-on's rule); no batch; no cache.
+not changed. Differences from the pipeline: no batch; no cache; rate-limit/overload answers are retried a few times
+(retry.py), which never changes the request.
 """
 import hashlib
 import json
@@ -17,6 +18,7 @@ import urllib.request
 from pathlib import Path
 
 import keystore
+import retry
 
 from live_triage import redact as base_redact
 
@@ -239,21 +241,22 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def transport(spec, request):
-    """One attempt, no redirect, no retry."""
+    """No redirect. Rate-limit/overload answers are retried (retry.py); nothing else is."""
     req = urllib.request.Request(destination(spec), json.dumps(request, ensure_ascii=False).encode('utf-8'),
                                  headers=headers(spec), method='POST')
     try:
-        with urllib.request.build_opener(_NoRedirect).open(req, timeout=300) as response:
-            data = response.read(2_000_001)
+        data, _ = retry.read(urllib.request.build_opener(_NoRedirect), req, 300, 2_000_001)
     except urllib.error.HTTPError as error:
         status = error.code
+        tries = getattr(error, 'calm_attempts', 1)
         error.close()
         messages = {401: 'rejected the API key', 403: 'denied access', 404: 'does not offer this model to this key',
                     429: 'rate limit or quota reached'}
-        raise LLMError('%s %s. No decision recorded; no retry was performed.'
-                       % (spec['provider'].capitalize(), messages.get(status, 'request failed (HTTP %d)' % status))) from None
+        after = ('; gave up after %d attempts' % tries) if status in retry.RETRY_STATUSES else '; not retried'
+        raise LLMError('%s %s. No decision recorded%s.'
+                       % (spec['provider'].capitalize(), messages.get(status, 'request failed (HTTP %d)' % status), after)) from None
     except Exception:
-        raise LLMError('Network/TLS failure; no decision recorded. No retry was performed.') from None
+        raise LLMError('Network/TLS failure; no decision recorded. Not retried, because the request may have been charged.') from None
     if len(data) > 2_000_000:
         raise LLMError('Response exceeds size limit; no decision recorded.')
     try:
