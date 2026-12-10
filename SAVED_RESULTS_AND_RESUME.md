@@ -1,5 +1,13 @@
 # Saved results, resumable batches and filters — 0.2.10 alpha
 
+## Switching mode keeps results
+
+CALM keeps every result per finding and per analysis setting: Classifier, LLM, and Hybrid, with LLM and Hybrid results also kept separately for each provider and model. Switching mode or provider no longer throws earlier results away. When you switch back, the findings list, the counts and the selected finding show the results already made for that setting at once, and nothing is sent to a provider.
+
+Each result is also saved on disk in `data/workspace/` (see below). When a mode, provider or report is selected, CALM looks up saved results for the loaded findings locally, so results from a batch, from single analyses, or from an earlier ZAP run (same saved session, or the same imported report) come back without being analyzed again. A finding whose evidence or engine changed since its result was saved shows as not analyzed instead of showing the old result.
+
+A fresh result is only made when you ask for one. With a saved result shown, the button reads **Re-analyze Finding** and, for LLM and Hybrid, asks before sending a new request. **Analyze All Findings** asks whether to reuse the saved results and analyze only the rest, or analyze every finding again.
+
 ## Saved results
 
 CALM now automatically checkpoints completed single-finding and batch assessments locally under its installed `data/workspace/` directory. Batch metadata and individual row checkpoints are saved separately, so a completed row survives interruption without repeatedly rewriting an entire report. No API key, bridge token or raw HTTP request/response is stored in these new checkpoints. Finding URLs, metadata and advisory evidence snippets remain sensitive. The existing engine decision/review log is separate and unchanged.
@@ -31,7 +39,11 @@ Batch Report column headings sort the results. Selecting High risk also sorts th
 
 Automated Java checks cover restart restore, changed evidence, session/mode/provider/model/engine mismatch, partial-batch recovery, completed/unknown-request handling, corrupt state and filter matching. Existing Java batch/report checks, Python provider tests and the engine self-check remain part of validation. No research scan or real provider request is needed for these tests. Native Linux startup, filesystem permissions and visual UI checks still require a real Linux acceptance test. Prior releases and frozen inference/research artifacts remain preserved. Phase 2/Hybrid are Experimental and not independently validated; Ask CALM remains disabled; SARD114 human review NOT PERFORMED.
 
-Saved workspace files are retained locally; there is no automatic retention/deletion policy in this release. They can accumulate over time. To clear this new advisory history, close ZAP and remove only its data/workspace directory after keeping anything you need. This is separate from the existing review/decision logs and frozen research outputs.
+### Storage and cleanup
+
+Each saved result is one small JSON file (a few KB) in `data/workspace/`; raw requests and responses are not stored. Once per ZAP run, after the engine connects, CALM removes saved single results that can't be used any more: results made by a different engine version (an engine update changes the signature that every result is keyed on), results older than 90 days, and then the oldest results while the folder is over 500 MB. Batch reports are kept for the 50 newest batches; a batch that falls off the Saved Results list is deleted with its row checkpoints. The status line says when anything was removed.
+
+**Setup > Clear Saved Results...** deletes every saved result and batch report after showing how many files and how much space they use. Every finding then shows as not analyzed in every mode. ZAP's alerts, exported reports and the review/decision log are not changed.
 
 ## Saved Results dashboard and batch ceilings (0.2.10)
 Saved Results lists the latest 50 batches in the local workspace. Open Results views the chosen report; Resume Selected requires its matching original ZAP session or saved report. Historical files are retained when an item falls off the list. Single-finding results restore on inspection rather than appearing as separate dashboard entries.

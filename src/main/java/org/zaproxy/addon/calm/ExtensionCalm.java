@@ -640,7 +640,13 @@ extends ExtensionAdaptor {
         List<JButton> actions = new ArrayList<JButton>();
         DefaultListModel<Alert> findings = new DefaultListModel();
         JList<Alert> list = new JList<Alert>(this.findings);
+        // Results kept per analysis context (mode, plus provider/model for LLM and Hybrid), so switching
+        // mode or provider and back shows earlier results instead of losing them. `assessments` is the
+        // map for the context that is selected now.
+        final Map<String, Map<Integer, JSONObject>> resultsByContext = new HashMap<String, Map<Integer, JSONObject>>();
         Map<Integer, JSONObject> assessments = new HashMap<Integer, JSONObject>();
+        long restoreGeneration = 0L;
+        boolean pruned = false;
         JLabel engine = new JLabel("Engine: checking");
         JLabel verdict = new JLabel("Select a finding");
         JLabel calmScore = new JLabel(" ");
@@ -762,7 +768,9 @@ extends ExtensionAdaptor {
             setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Reconnect Engine", "Reconnect to the local CALM engine."));
             setupMenu.addSeparator();
             setupMenu.add(this.mirror(this.action("API Keys", () -> ExtensionCalm.this.openKeySettings()), "API Keys...", "Enter, test or forget Anthropic, OpenAI and Gemini keys (kept in your OS keyring)."));
-            engineRow.add(this.menuButton("Setup", "Status, connection test, engine reconnect and provider keys", setupMenu, true));
+            setupMenu.addSeparator();
+            setupMenu.add(this.mirror(this.action("Clear Saved Results", () -> this.clearSavedResults()), "Clear Saved Results...", "Delete every saved result and batch report from this computer. ZAP alerts and the review log are not changed."));
+            engineRow.add(this.menuButton("Setup", "Status, connection test, engine reconnect, provider keys and saved results", setupMenu, true));
 
             JPanel toolbar = new JPanel(new BorderLayout(12, 0));
             toolbar.add((Component)actionsRow, "Center");
@@ -931,10 +939,7 @@ extends ExtensionAdaptor {
                 segment.add(this.modes[i2]);
                 this.modes[i2].addActionListener(e -> {
                     this.mode.setSelectedIndex(n);
-                    this.assessments.clear();
-                    this.filterFindings();
-                    this.verdict.setText("Not analyzed in this mode");
-                    this.calmScore.setText(" ");
+                    this.showResultContext();
                     this.enabled();
                 });
             }
@@ -945,7 +950,14 @@ extends ExtensionAdaptor {
             right.add(this.analyzerInfo);
             right.add(Box.createVerticalStrut(6));
             JPanel primaryActions = new JPanel(new GridLayout(0, 1, 0, 4));
-            this.button(primaryActions, "Analyze Finding", () -> this.analyze(this.mode.getSelectedIndex() == 0 ? "/analyze" : (this.mode.getSelectedIndex() == 1 ? "/classify" : "/hybrid")));
+            this.button(primaryActions, "Analyze Finding", () -> {
+                String route = this.selectedRoute();
+                JSONObject saved = this.current == null ? null : this.assessments.get(this.currentAlertId);
+                if (saved != null && !route.equals("/classify") && JOptionPane.showConfirmDialog((Component)((Object)this), "This finding already has a saved " + this.contextLabel() + " result" + this.savedWhen(saved) + ".\nAnalyze it again? This sends a new request to " + ExtensionCalm.this.provider + ".", "Re-analyze Finding", 2) != 0) {
+                    return;
+                }
+                this.analyze(route);
+            });
             this.analyze = this.actions.get(this.actions.size() - 1);
             this.primary(this.analyze);
             primaryActions.setMaximumSize(new Dimension(Integer.MAX_VALUE, primaryActions.getPreferredSize().height));
@@ -1204,7 +1216,7 @@ extends ExtensionAdaptor {
             this.ensureSession();
             for (Integer old : this.importedAlerts.keySet()) {
                 this.knownFindings.remove(old);
-                this.assessments.remove(old);
+                this.dropResult(old);
             }
             this.importedAlerts.clear();
             this.importedEnvelopes.clear();
@@ -1233,8 +1245,9 @@ extends ExtensionAdaptor {
                 this.importedRefs.put(a.optString("id"), id);
                 this.knownFindings.put(id, alert);
             }
-            this.assessments.keySet().retainAll(this.knownFindings.keySet());
+            this.retainResults();
             this.filterFindings();
+            this.restoreSavedResults();
         }
 
         int number(String value, int fallback) {
@@ -1675,7 +1688,7 @@ extends ExtensionAdaptor {
                 this.importedAlerts.clear();
                 this.importedEnvelopes.clear();
                 this.importedRefs.clear();
-                this.assessments.clear();
+                this.clearAllResults();
                 this.source = "session";
                 this.counts.setText("No findings analyzed in this session");
             }
@@ -1690,8 +1703,9 @@ extends ExtensionAdaptor {
             if (this.source.equals("session")) {
                 this.loadLiveAlerts();
             }
-            this.assessments.keySet().retainAll(this.knownFindings.keySet());
+            this.retainResults();
             this.filterFindings();
+            this.restoreSavedResults();
             this.perform("/health", null, this.status);
         }
 
@@ -1714,7 +1728,7 @@ extends ExtensionAdaptor {
                 this.source = "session";
             }
             this.loadLiveAlerts();
-            this.assessments.keySet().retainAll(this.knownFindings.keySet());
+            this.retainResults();
         }
 
         void loadSessionAlerts() {
@@ -1745,7 +1759,7 @@ extends ExtensionAdaptor {
             if (this.busy) {
                 return;
             }
-            if (!this.assessments.isEmpty() && JOptionPane.showConfirmDialog((Component)((Object)this), "Clear " + this.knownFindings.size() + " findings and " + this.assessments.size() + " results from CALM?\n\nZAP's alerts and saved batch reports are not changed. Results not in a batch report are lost.", "Clear Findings", 2) != 0) {
+            if (this.resultCount() > 0 && JOptionPane.showConfirmDialog((Component)((Object)this), "Clear " + this.knownFindings.size() + " findings and " + this.resultCount() + " results from CALM?\n\nZAP's alerts and saved batch reports are not changed. Saved results stay on disk and come back when the same findings are loaded again.", "Clear Findings", 2) != 0) {
                 return;
             }
             ++this.revision;
@@ -1756,7 +1770,7 @@ extends ExtensionAdaptor {
             this.importedEnvelopes.clear();
             this.importedRefs.clear();
             this.importedName = "";
-            this.assessments.clear();
+            this.clearAllResults();
             this.source = "none";
             this.list.clearSelection();
             this.resetDetails();
@@ -1818,12 +1832,302 @@ extends ExtensionAdaptor {
         }
 
         String resultKey(JSONObject d, String scope, String route, String chosenProvider, String chosenModel) {
+            return CalmPanel.resultKey(d, scope, route, chosenProvider, chosenModel, this.signature());
+        }
+
+        static String resultKey(JSONObject d, String scope, String route, String chosenProvider, String chosenModel, String signature) {
             JSONObject evidence = JSONObject.fromObject((Object)d.toString());
             evidence.remove("provider");
             evidence.remove("model");
             evidence.remove("preview_receipt");
             evidence.remove("analysis_route");
-            return WorkspaceState.key(evidence, scope, route, chosenProvider, chosenModel, this.signature());
+            return WorkspaceState.key(evidence, scope, route, chosenProvider, chosenModel, signature);
+        }
+
+        /** A copy of a result that remembers which saved-result key it belongs to, so a stale one can be spotted. */
+        static JSONObject tagged(JSONObject result, String key) {
+            JSONObject copy = JSONObject.fromObject((Object)result.toString());
+            if (key != null && !key.isBlank()) {
+                copy.put((Object)"_calm_key", (Object)key);
+            }
+            return copy;
+        }
+
+        static String contextKey(String route, String chosenProvider, String chosenModel) {
+            return route.equals("/classify") ? route : route + "\n" + chosenProvider + "\n" + chosenModel;
+        }
+
+        Map<Integer, JSONObject> resultsFor(String route, String chosenProvider, String chosenModel) {
+            return this.resultsByContext.computeIfAbsent(CalmPanel.contextKey(route, chosenProvider, chosenModel), k -> new HashMap<Integer, JSONObject>());
+        }
+
+        /** Point `assessments` at the selected mode/provider/model. Returns true if that changed which results are shown. */
+        boolean useResultContext() {
+            Map<Integer, JSONObject> next = this.resultsFor(this.selectedRoute(), ExtensionCalm.this.provider, ExtensionCalm.this.model);
+            boolean changed = next != this.assessments;
+            this.assessments = next;
+            return changed;
+        }
+
+        /** After a mode or provider switch: show that context's saved results without sending anything. */
+        void showResultContext() {
+            if (!this.useResultContext()) {
+                return;
+            }
+            this.filterFindings();
+            this.updateCounts();
+            this.showCurrentResult();
+            this.restoreSavedResults();
+        }
+
+        String contextLabel() {
+            String route = this.selectedRoute();
+            return route.equals("/classify") ? "Classifier mode" : (route.equals("/hybrid") ? "Hybrid" : "LLM") + " mode with " + ExtensionCalm.this.provider + " / " + ExtensionCalm.this.model;
+        }
+
+        String savedWhen(JSONObject saved) {
+            String when = saved.optString("_calm_saved_utc");
+            return when.isBlank() ? "" : " (saved " + when + ")";
+        }
+
+        /** Show the selected finding's result for the selected mode, or say it has none yet. */
+        void showCurrentResult() {
+            if (this.current == null) {
+                return;
+            }
+            JSONObject saved = this.assessments.get(this.currentAlertId);
+            if (saved != null) {
+                this.render(saved);
+                this.result.append("\n\nSaved result for " + this.contextLabel() + this.savedWhen(saved) + ". No new request was sent. Select Re-analyze Finding for a fresh result.");
+                this.result.setCaretPosition(0);
+            } else {
+                this.verdict.setText("Not analyzed in this mode");
+                this.verdict.setForeground(UIManager.getColor("Label.foreground"));
+                this.calmScore.setText(" ");
+                this.result.setText("No saved result for this finding in " + this.contextLabel() + ". Select Analyze Finding.");
+                this.confidence.setValue(0);
+                this.confidence.setString("Model certainty: not available");
+            }
+            this.enabled();
+        }
+
+        void updateCounts() {
+            if (this.knownFindings.isEmpty() || this.batchRunning) {
+                return;
+            }
+            int tp = 0;
+            int fp = 0;
+            int u = 0;
+            int analyzed = 0;
+            for (Integer id : this.knownFindings.keySet()) {
+                JSONObject a = this.assessments.get(id);
+                if (a == null) continue;
+                ++analyzed;
+                String v = a.optString("verdict");
+                if (v.equals("TRUE_POSITIVE")) {
+                    ++tp;
+                } else if (v.equals("FALSE_POSITIVE")) {
+                    ++fp;
+                } else {
+                    ++u;
+                }
+            }
+            this.counts.setText("TP-like " + tp + " | FP-like " + fp + " | Uncertain " + u + " | Not analyzed " + (this.knownFindings.size() - analyzed));
+        }
+
+        int resultCount() {
+            int n = 0;
+            boolean registered = false;
+            for (Map<Integer, JSONObject> results : this.resultsByContext.values()) {
+                n += results.size();
+                registered |= results == this.assessments;
+            }
+            return registered ? n : n + this.assessments.size();
+        }
+
+        void clearAllResults() {
+            for (Map<Integer, JSONObject> results : this.resultsByContext.values()) {
+                results.clear();
+            }
+            this.assessments.clear();
+            ++this.restoreGeneration;
+        }
+
+        void dropResult(Integer id) {
+            for (Map<Integer, JSONObject> results : this.resultsByContext.values()) {
+                results.remove(id);
+            }
+            this.assessments.remove(id);
+        }
+
+        void retainResults() {
+            for (Map<Integer, JSONObject> results : this.resultsByContext.values()) {
+                results.keySet().retainAll(this.knownFindings.keySet());
+            }
+            this.assessments.keySet().retainAll(this.knownFindings.keySet());
+        }
+
+        static String megabytes(long bytes) {
+            return String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0);
+        }
+
+        /** Once per ZAP run, when the engine's signature is known: drop saved results that can't be used any more. */
+        void pruneSavedResults() {
+            final String signature = this.signature();
+            if (this.pruned || signature.isBlank()) {
+                return;
+            }
+            this.pruned = true;
+            new SwingWorker<WorkspaceState.Usage, Void>(){
+
+                @Override
+                protected WorkspaceState.Usage doInBackground() {
+                    return ExtensionCalm.this.workspace.prune(signature, Instant.now(), WorkspaceState.MAX_AGE_DAYS, WorkspaceState.MAX_BYTES);
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        WorkspaceState.Usage removed = this.get();
+                        if (removed.files() > 0 && !CalmPanel.this.busy) {
+                            CalmPanel.this.status.setText("Cleaned up " + removed.files() + " old saved results (" + CalmPanel.megabytes(removed.bytes()) + "): made by an older engine, over " + WorkspaceState.MAX_AGE_DAYS + " days old, or over the " + CalmPanel.megabytes(WorkspaceState.MAX_BYTES) + " limit.");
+                        }
+                    }
+                    catch (Exception ignored) {
+                        // Cleanup is best effort.
+                    }
+                }
+            }.execute();
+        }
+
+        void clearSavedResults() {
+            if (this.busy) {
+                return;
+            }
+            WorkspaceState.Usage usage = ExtensionCalm.this.workspace.usage();
+            if (usage.files() == 0 && this.resultCount() == 0) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "There are no saved results to clear.", "Clear Saved Results", 1);
+                return;
+            }
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg("Delete all saved results and batch reports from this computer?\n\n" + usage.files() + " files, " + CalmPanel.megabytes(usage.bytes()) + ". Every finding will show as not analyzed, in every mode, and the Saved Results list will be empty. Analyzing again sends new provider requests.\n\nZAP's alerts, exported reports and the review log are not changed. This can't be undone."), "Clear Saved Results", 2, 2) != 0) {
+                return;
+            }
+            WorkspaceState.Usage removed = ExtensionCalm.this.workspace.clearAll();
+            ++this.revision;
+            this.clearAllResults();
+            this.batchReport = null;
+            this.batchProgress.setString("No batch running");
+            this.filterFindings();
+            this.updateCounts();
+            this.showCurrentResult();
+            this.enabled();
+            this.status.setText("Cleared " + removed.files() + " saved files (" + CalmPanel.megabytes(removed.bytes()) + "). ZAP alerts and the review log are unchanged.");
+        }
+
+        /** The scope a whole-report batch uses for the imported report that is loaded now. */
+        String reportScope() {
+            JSONArray evidence = new JSONArray();
+            for (Integer id : this.importedAlerts.keySet()) {
+                evidence.add((Object)JSONObject.fromObject((Object)this.importedEnvelopes.get(id).toString()));
+            }
+            return "report:" + WorkspaceState.hash(WorkspaceState.canonical(evidence));
+        }
+
+        /**
+         * Fill the selected context with results saved on disk for the loaded findings (from single analyses or
+         * batches, in this or an earlier ZAP run). Reads local files only; nothing is sent to a provider.
+         */
+        void restoreSavedResults() {
+            final String signature = this.signature();
+            if (signature.isBlank() || this.knownFindings.isEmpty()) {
+                return;
+            }
+            final Map<Integer, JSONObject> target = this.assessments;
+            final String route = this.selectedRoute();
+            final String chosenProvider = ExtensionCalm.this.provider;
+            final String chosenModel = ExtensionCalm.this.model;
+            final String scope = ExtensionCalm.this.sessionScope();
+            final String reportScope = this.importedAlerts.isEmpty() ? null : this.reportScope();
+            final long generation = ++this.restoreGeneration;
+            final LinkedHashMap<Integer, Alert> live = new LinkedHashMap<Integer, Alert>();
+            final LinkedHashMap<Integer, JSONObject> imported = new LinkedHashMap<Integer, JSONObject>();
+            for (Map.Entry<Integer, Alert> entry : this.knownFindings.entrySet()) {
+                if (target.containsKey(entry.getKey())) continue;
+                JSONObject envelope = this.importedEnvelopes.get(entry.getKey());
+                if (envelope != null) {
+                    imported.put(entry.getKey(), JSONObject.fromObject((Object)envelope.toString()));
+                } else {
+                    live.put(entry.getKey(), entry.getValue());
+                }
+            }
+            if (live.isEmpty() && imported.isEmpty()) {
+                return;
+            }
+            new SwingWorker<Map<Integer, JSONObject>, Void>(){
+
+                @Override
+                protected Map<Integer, JSONObject> doInBackground() {
+                    HashMap<Integer, JSONObject> found = new HashMap<Integer, JSONObject>();
+                    for (Map.Entry<Integer, JSONObject> entry : imported.entrySet()) {
+                        if (generation != CalmPanel.this.restoreGeneration) break;
+                        this.lookup(found, entry.getKey(), entry.getValue(), reportScope == null ? List.of(scope) : List.of(scope, reportScope));
+                    }
+                    for (Map.Entry<Integer, Alert> entry : live.entrySet()) {
+                        if (generation != CalmPanel.this.restoreGeneration) break;
+                        try {
+                            this.lookup(found, entry.getKey(), ExtensionCalm.this.envelope(entry.getValue()), List.of(scope));
+                        }
+                        catch (Exception ignored) {
+                            // No evidence for this alert: leave it as not analyzed.
+                        }
+                    }
+                    return found;
+                }
+
+                void lookup(Map<Integer, JSONObject> found, Integer id, JSONObject d, List<String> scopes) {
+                    for (String s : scopes) {
+                        try {
+                            String key = CalmPanel.resultKey(d, s, route, chosenProvider, chosenModel, signature);
+                            JSONObject cached = ExtensionCalm.this.workspace.cached(key);
+                            if (cached != null) {
+                                found.put(id, CalmPanel.tagged(cached, key));
+                                return;
+                            }
+                        }
+                        catch (Exception ignored) {
+                            return;
+                        }
+                    }
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        Map<Integer, JSONObject> found = this.get();
+                        if (generation != CalmPanel.this.restoreGeneration || !scope.equals(ExtensionCalm.this.sessionScope()) || found.isEmpty()) {
+                            return;
+                        }
+                        for (Map.Entry<Integer, JSONObject> entry : found.entrySet()) {
+                            if (!CalmPanel.this.knownFindings.containsKey(entry.getKey())) continue;
+                            target.putIfAbsent(entry.getKey(), entry.getValue());
+                        }
+                        if (target != CalmPanel.this.assessments) {
+                            return;
+                        }
+                        CalmPanel.this.list.repaint();
+                        if (!CalmPanel.this.busy) {
+                            CalmPanel.this.filterFindings();
+                        }
+                        CalmPanel.this.updateCounts();
+                        if (!CalmPanel.this.busy && CalmPanel.this.current != null && found.containsKey(CalmPanel.this.currentAlertId)) {
+                            CalmPanel.this.showCurrentResult();
+                        }
+                    }
+                    catch (Exception ignored) {
+                        // Restoring is best effort; the findings simply show as not analyzed.
+                    }
+                }
+            }.execute();
         }
 
         void resumeSavedBatch() {
@@ -1866,7 +2170,6 @@ extends ExtensionAdaptor {
         void load(Alert a) {
             try {
                 ++this.revision;
-                this.assessments.remove(a.getAlertId());
                 JSONObject imported = this.importedEnvelopes.get(a.getAlertId());
                 this.current = imported != null ? JSONObject.fromObject((Object)imported.toString()) : ExtensionCalm.this.envelope(a);
                 this.currentAlertId = a.getAlertId();
@@ -1886,11 +2189,7 @@ extends ExtensionAdaptor {
                 this.controls.setText("No comparison controls supplied by this adapter.\nSource history references are not comparison controls.");
                 this.notes.setText("");
                 this.review.setSelectedIndex(2);
-                this.verdict.setText("Not analyzed");
-                this.calmScore.setText(" ");
-                this.result.setText("Inspect the linked evidence, then select Analyze Finding.");
-                this.confidence.setValue(0);
-                this.confidence.setString("Model certainty: not available");
+                this.showCurrentResult();
                 this.perform("/normalize", JSONObject.fromObject((Object)this.current.toString()), this.warnings);
             }
             catch (Exception e) {
@@ -2207,9 +2506,27 @@ extends ExtensionAdaptor {
             }
             final boolean local = route.equals("/classify");
             String notice = (resuming ? "Resume " : "Analyze ") + jobs.size() + " findings using " + (String)(local ? "the local classifier" : chosenProvider + " / " + chosenModel) + "?\n" + (String)(local ? "No provider key or external request is needed." : "Selected evidence may be sent externally. This run permits at most " + maximumCalls + " provider attempts (failed attempts count); redaction is best-effort.") + "\nEach finding keeps its own evidence checks; no alerts are modified." + (source.startsWith("Saved") ? "\nStandard ZAP reports lack HTTP history; CALM evidence bundles retain supplied exchanges. Missing evidence remains UNCERTAIN. No target is fetched." : "") + "\nThe batch stops on its first error. Cancel stops after the current finding finishes." + (resuming ? "\nMatching saved results will be reused. Changed evidence/settings will be analyzed again. Interrupted requests without saved results are held for manual review, because they may already have been charged." : "\nThis starts a fresh analysis, including previously completed findings.");
-            if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg(notice), "Analyze whole report", 2) != 0) {
+            // Findings that already have a result for this mode/provider/model are only sent again if the user says so.
+            int savedCount = 0;
+            Map<Integer, JSONObject> known = this.resultsFor(route, chosenProvider, chosenModel);
+            for (BatchJob job : jobs) {
+                Integer id = job.live() != null ? Integer.valueOf(job.live().getAlertId()) : this.importedRefs.get(job.id());
+                if (id == null || !known.containsKey(id)) continue;
+                ++savedCount;
+            }
+            boolean reuse = false;
+            if (!resuming && savedCount > 0) {
+                String text = notice.replace("\nThis starts a fresh analysis, including previously completed findings.", "\n" + savedCount + " of these findings already have a saved result for " + this.contextLabel() + ". Reuse those results and analyze only the rest, or analyze every finding again?");
+                Object[] options = new Object[]{"Reuse saved results", "Analyze all again", "Cancel"};
+                int choice = JOptionPane.showOptionDialog((Component)((Object)this), PlainText.msg(text), "Analyze whole report", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+                if (choice != 0 && choice != 1) {
+                    return;
+                }
+                reuse = choice == 0;
+            } else if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg(notice), "Analyze whole report", 2) != 0) {
                 return;
             }
+            final boolean reuseSaved = reuse;
             this.ensureSession();
             String sourceSession = this.sessionKey;
             this.activeBatchScope = scope;
@@ -2218,10 +2535,7 @@ extends ExtensionAdaptor {
             this.busy = true;
             ++this.revision;
             long batchRevision = this.revision;
-            for (BatchJob job : jobs) {
-                if (job.live() == null) continue;
-                this.assessments.remove(job.live().getAlertId());
-            }
+            final Map<Integer, JSONObject> batchResults = this.resultsFor(route, chosenProvider, chosenModel);
             this.verdict.setText("Batch running");
             this.calmScore.setText(" ");
             this.result.setText("Inspect the Batch Report when analysis finishes.");
@@ -2293,10 +2607,13 @@ extends ExtensionAdaptor {
                         JSONObject row = item.result();
                         entries.set(item.input().index(), (Object)row);
                         JSONObject assessment = row.optJSONObject("assessment");
+                        if (assessment != null) {
+                            assessment = CalmPanel.tagged(assessment, row.optString("cache_key"));
+                        }
                         if (item.input().live() != null && assessment != null) {
-                            CalmPanel.this.assessments.put(item.input().live().getAlertId(), assessment);
+                            batchResults.put(item.input().live().getAlertId(), assessment);
                         } else if (assessment != null && CalmPanel.this.importedRefs.containsKey(item.input().id())) {
-                            CalmPanel.this.assessments.put(CalmPanel.this.importedRefs.get(item.input().id()), assessment);
+                            batchResults.put(CalmPanel.this.importedRefs.get(item.input().id()), assessment);
                         }
                     }
                 }
@@ -2329,8 +2646,11 @@ extends ExtensionAdaptor {
                                 checkpoint.put((Object)"cache_key", (Object)cacheKey);
                                 WorkspaceState.ResumeDecision decision = resuming ? ExtensionCalm.this.workspace.resumeDecision(cacheKey, interrupted) : null;
                                 JSONObject jSONObject = cached = decision == null ? null : decision.cached();
+                                if (cached == null && reuseSaved) {
+                                    cached = ExtensionCalm.this.workspace.cached(cacheKey);
+                                }
                                 if (cached != null) {
-                                    for (Object prior : previous.getJSONArray("findings")) {
+                                    for (Object prior : previous == null ? new JSONArray() : previous.getJSONArray("findings")) {
                                         JSONObject older = (JSONObject)prior;
                                         if (!cacheKey.equals(older.optString("cache_key"))) continue;
                                         for (String field : List.of("review_decision", "review_note", "reviewer", "reviewed_utc")) {
@@ -2371,7 +2691,7 @@ extends ExtensionAdaptor {
                                     }
                                     throw error;
                                 }
-                                ExtensionCalm.this.workspace.saveResult(cacheKey, assessment);
+                                ExtensionCalm.this.workspace.saveResult(cacheKey, assessment, report.optString("engine_signature"));
                                 checkpoint.put((Object)"status", (Object)"COMPLETED");
                                 checkpoint.put((Object)"assessment", (Object)assessment);
                                 checkpoint.put((Object)"reused", (Object)false);
@@ -2467,7 +2787,7 @@ extends ExtensionAdaptor {
                             CalmPanel.this.status.setText("Final checkpoint could not be saved; completed row checkpoints remain available.");
                         }
                         if (!sameSession) {
-                            CalmPanel.this.assessments.clear();
+                            CalmPanel.this.clearAllResults();
                             CalmPanel.this.ensureSession();
                             CalmPanel.this.batchReport = null;
                             CalmPanel.this.status.setText("Session changed; batch stopped. Old results were not applied to the new session.");
@@ -2966,17 +3286,10 @@ extends ExtensionAdaptor {
             ExtensionCalm.this.provider = selected;
             ExtensionCalm.this.model = this.configuredModel(selected);
             ++this.revision;
-            this.assessments.clear();
             if (!selected.equals(this.providerChoice.getSelectedItem())) {
                 this.providerChoice.setSelectedItem(selected);
             }
-            this.verdict.setText("Not analyzed");
-            this.calmScore.setText(" ");
-            this.result.setText("Provider changed. Inspect evidence and analyze again.");
-            this.confidence.setValue(0);
-            this.confidence.setString("Model certainty: not available");
-            this.counts.setText("Provider changed; no findings analyzed");
-            this.filterFindings();
+            this.showResultContext();
             if (this.latestHealth != null) {
                 this.applyHealth(this.latestHealth);
                 this.enabled();
@@ -2987,6 +3300,7 @@ extends ExtensionAdaptor {
 
         void applyHealth(JSONObject r) {
             this.latestHealth = r;
+            this.pruneSavedResults();
             this.connected = true;
             JSONObject providers = r.optJSONObject("providers");
             JSONObject capability = providers == null ? null : providers.optJSONObject(ExtensionCalm.this.provider);
@@ -2999,6 +3313,7 @@ extends ExtensionAdaptor {
             }
             this.mode.setSelectedIndex(selected);
             this.modes[selected].setSelected(true);
+            this.showResultContext();
             this.engine.setText("Engine connected");
             JSONObject analyzer = r.optJSONObject("claude_analyzer");
             boolean custom = analyzer != null && analyzer.optBoolean("enabled") && ExtensionCalm.this.provider.equals("Anthropic");
@@ -3123,6 +3438,7 @@ extends ExtensionAdaptor {
                 this.modes[i].setEnabled(!this.busy && available);
                 this.modes[i].setToolTipText(available ? (i == 0 ? (this.analyzerInfo.isVisible() ? PlainText.tip(this.analyzerInfo.getText()) : "Existing LLM engine") : "Experimental; not independently validated") : "Unavailable. Refresh engine status or check CALM settings.");
             }
+            this.analyze.setText(this.current != null && this.assessments.containsKey(this.currentAlertId) ? "Re-analyze Finding" : "Analyze Finding");
             this.analyze.setToolTipText(this.analyze.isEnabled() ? "Analyze this evidence snapshot; advisory only" : "Select a finding and an available engine mode. Use Refresh to reconnect.");
         }
 
@@ -3136,6 +3452,13 @@ extends ExtensionAdaptor {
             final String requestProvider = ExtensionCalm.this.provider;
             final String requestModel = ExtensionCalm.this.model;
             final String requestMode = this.selectedRoute();
+            final String requestSignature = this.signature();
+            final int requestAlertId = this.currentAlertId;
+            // An imported finding's result is also kept under the report's own identity, so it comes back when
+            // the same report is imported again, even after ZAP restarts with an unsaved session.
+            final String requestReportScope = this.importedEnvelopes.containsKey(this.currentAlertId) ? this.reportScope() : null;
+            // A result belongs to the mode/provider/model it was made with, whatever is selected when it arrives.
+            final Map<Integer, JSONObject> requestResults = route.equals("/analyze") || route.equals("/classify") || route.equals("/hybrid") ? this.resultsFor(route, requestProvider, requestModel) : this.assessments;
             this.enabled();
             this.status.setText("CALM is working | advisory only");
             new SwingWorker<JSONObject, Void>(){
@@ -3143,14 +3466,29 @@ extends ExtensionAdaptor {
                 @Override
                 protected JSONObject doInBackground() throws Exception {
                     JSONObject r = ExtensionCalm.this.call(route, d);
-                    if (d != null && !CalmPanel.this.signature().isBlank()) {
+                    if (d != null && !requestSignature.isBlank()) {
                         if (route.equals("/normalize")) {
-                            JSONObject cached = ExtensionCalm.this.workspace.cached(CalmPanel.this.resultKey(d, requestScope, requestMode, requestProvider, requestModel));
+                            JSONArray valid = new JSONArray();
+                            JSONObject cached = null;
+                            for (String scope : requestReportScope == null ? List.of(requestScope) : List.of(requestScope, requestReportScope)) {
+                                String key = CalmPanel.resultKey(d, scope, requestMode, requestProvider, requestModel, requestSignature);
+                                valid.add((Object)key);
+                                JSONObject found = cached == null ? ExtensionCalm.this.workspace.cached(key) : null;
+                                if (found != null) {
+                                    cached = CalmPanel.tagged(found, key);
+                                }
+                            }
+                            r.put((Object)"_calm_valid_keys", (Object)valid);
                             if (cached != null) {
                                 r.put((Object)"_saved_assessment", (Object)cached);
                             }
                         } else if (route.equals("/analyze") || route.equals("/classify") || route.equals("/hybrid")) {
-                            ExtensionCalm.this.workspace.saveResult(CalmPanel.this.resultKey(d, requestScope, route, requestProvider, requestModel), r);
+                            String key = CalmPanel.resultKey(d, requestScope, route, requestProvider, requestModel, requestSignature);
+                            ExtensionCalm.this.workspace.saveResult(key, r, requestSignature);
+                            if (requestReportScope != null) {
+                                ExtensionCalm.this.workspace.saveResult(CalmPanel.resultKey(d, requestReportScope, route, requestProvider, requestModel, requestSignature), r, requestSignature);
+                            }
+                            r.put((Object)"_calm_key", (Object)key);
                         }
                     }
                     return r;
@@ -3172,36 +3510,33 @@ extends ExtensionAdaptor {
                         } else if (route.equals("/normalize")) {
                             CalmPanel.this.evidence(r);
                             JSONObject cached = r.optJSONObject("_saved_assessment");
+                            JSONObject kept = requestResults.get(requestAlertId);
+                            JSONArray valid = r.optJSONArray("_calm_valid_keys");
                             if (cached != null) {
-                                CalmPanel.this.render(cached);
-                                CalmPanel.this.result.append("\n\nRestored local advisory result saved " + cached.optString("_calm_saved_utc") + ". No new provider request.");
-                                CalmPanel.this.assessments.put(CalmPanel.this.currentAlertId, cached);
+                                requestResults.put(requestAlertId, cached);
+                            } else if (kept != null && valid != null && kept.has("_calm_key") && !valid.contains(kept.optString("_calm_key"))) {
+                                // The evidence or engine changed since this result was made: don't present it as current.
+                                requestResults.remove(requestAlertId);
+                            }
+                            if (requestResults == CalmPanel.this.assessments && requestAlertId == CalmPanel.this.currentAlertId) {
+                                CalmPanel.this.showCurrentResult();
+                                if (kept != null && cached == null && !requestResults.containsKey(requestAlertId)) {
+                                    CalmPanel.this.result.setText("The evidence or engine changed since the saved result was made, so it is no longer shown. Select Analyze Finding for a fresh result.");
+                                }
                             }
                             CalmPanel.this.filterFindings();
+                            CalmPanel.this.updateCounts();
                             CalmPanel.this.status.setText("Evidence linked | review quality flags before analysis");
                         } else if (route.equals("/review")) {
                             CalmPanel.this.status.setText("Review saved to local append-only log | ZAP alert unchanged");
                         } else {
-                            CalmPanel.this.render(r);
-                            CalmPanel.this.evidence(r);
-                            CalmPanel.this.assessments.put(CalmPanel.this.currentAlertId, r);
-                            CalmPanel.this.filterFindings();
-                            int tp = 0;
-                            int fp = 0;
-                            int u = 0;
-                            for (JSONObject a : CalmPanel.this.assessments.values()) {
-                                String v = a.optString("verdict");
-                                if (v.equals("TRUE_POSITIVE")) {
-                                    ++tp;
-                                    continue;
-                                }
-                                if (v.equals("FALSE_POSITIVE")) {
-                                    ++fp;
-                                    continue;
-                                }
-                                ++u;
+                            requestResults.put(requestAlertId, r);
+                            if (requestResults == CalmPanel.this.assessments) {
+                                CalmPanel.this.render(r);
                             }
-                            CalmPanel.this.counts.setText("TP-like " + tp + " | FP-like " + fp + " | Uncertain " + u + " | Not analyzed " + Math.max(0, CalmPanel.this.knownFindings.size() - CalmPanel.this.assessments.size()));
+                            CalmPanel.this.evidence(r);
+                            CalmPanel.this.filterFindings();
+                            CalmPanel.this.updateCounts();
                             CalmPanel.this.status.setText("Assessment ready | human review required");
                         }
                     }
