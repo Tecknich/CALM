@@ -27,6 +27,7 @@ import java.nio.file.attribute.FileAttribute;
 import javax.imageio.ImageIO;
 import javax.swing.Timer;
 import net.sf.json.JSONNull;
+import net.sf.json.JSONArray;
 import net.sf.json.JSONObject;
 import org.parosproxy.paros.control.Control;
 import org.parosproxy.paros.core.scanner.Alert;
@@ -227,6 +228,7 @@ final class SmokeSupport {
                         SmokeSupport.capture(p, 1200, "notes-tab.png");
                         p.tabs.setSelectedIndex(0);
                         SmokeSupport.importChecks(p);
+                        SmokeSupport.cleanupChecks(p);
                         SmokeSupport.keyChecks(ext);
                         for (int width : new int[]{1400, 1000}) {
                             SmokeSupport.capture(p, width, "calm-ui-" + width + ".png");
@@ -246,6 +248,44 @@ final class SmokeSupport {
         catch (Exception error) {
             SmokeSupport.fail(error);
         }
+    }
+
+    /** Saved-result cleanup on a scratch workspace: engine change, age, size cap, batch fall-off and clear-all. */
+    static void cleanupChecks(ExtensionCalm.CalmPanel p) throws Exception {
+        Path dir = SmokeSupport.output().resolve("cleanup-workspace");
+        WorkspaceState w = new WorkspaceState(dir);
+        w.clearAll();
+        JSONObject result = new JSONObject();
+        result.put((Object)"verdict", (Object)"UNCERTAIN");
+        result.put((Object)"advisory_only", (Object)true);
+        result.put((Object)"contract", (Object)"calm-zap/1");
+        w.saveResult("current", result, "engine-a");
+        w.saveResult("older-engine", result, "engine-b");
+        w.saveResult("too-old", result, "engine-a");
+        JSONObject aged = w.get("result:too-old");
+        aged.put((Object)"_calm_saved_utc", (Object)java.time.Instant.now().minus(java.time.Duration.ofDays(120L)).toString());
+        w.put("result:too-old", aged);
+        for (int i = 0; i < 51; ++i) {
+            JSONObject report = new JSONObject();
+            report.put((Object)"contract", (Object)"calm-batch/1");
+            report.put((Object)"batch_id", (Object)("b" + i));
+            JSONArray rows = new JSONArray();
+            JSONObject row = new JSONObject();
+            row.put((Object)"reference", (Object)"1");
+            row.put((Object)"status", (Object)"COMPLETED");
+            rows.add((Object)row);
+            report.put((Object)"findings", (Object)rows);
+            w.startBatch(report);
+            w.saveRow("b" + i, 0, row);
+        }
+        checks.put((Object)"cleanup_dropped_batch_removed", (Object)(w.get("batch:b0") == null && w.get("row:b0:0") == null && w.get("batch:b1") != null && w.dashboard().size() == 50 ? 1 : 0));
+        WorkspaceState.Usage pruned = w.prune("engine-a", java.time.Instant.now(), WorkspaceState.MAX_AGE_DAYS, WorkspaceState.MAX_BYTES);
+        checks.put((Object)"cleanup_old_engine_and_age", (Object)(pruned.files() == 2 && w.cached("current") != null && w.cached("older-engine") == null && w.cached("too-old") == null && w.loadBatch("b50") != null ? 1 : 0));
+        w.prune("engine-a", java.time.Instant.now(), WorkspaceState.MAX_AGE_DAYS, 1L);
+        checks.put((Object)"cleanup_size_cap_spares_batches", (Object)(w.cached("current") == null && w.loadBatch("b50") != null ? 1 : 0));
+        w.clearAll();
+        checks.put((Object)"cleanup_clear_all_empties_workspace", (Object)(w.usage().files() == 0 ? 1 : 0));
+        checks.put((Object)"clear_saved_results_in_setup_menu", (Object)(p.actions.stream().anyMatch(b -> b.getText().equals("Clear Saved Results")) ? 1 : 0));
     }
 
     /** Report import, live-evidence matching, Clear Findings and the Alerts-tree selection, without dialogs. */

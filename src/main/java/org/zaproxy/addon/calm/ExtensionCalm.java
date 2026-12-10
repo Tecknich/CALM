@@ -646,6 +646,7 @@ extends ExtensionAdaptor {
         final Map<String, Map<Integer, JSONObject>> resultsByContext = new HashMap<String, Map<Integer, JSONObject>>();
         Map<Integer, JSONObject> assessments = new HashMap<Integer, JSONObject>();
         long restoreGeneration = 0L;
+        boolean pruned = false;
         JLabel engine = new JLabel("Engine: checking");
         JLabel verdict = new JLabel("Select a finding");
         JLabel calmScore = new JLabel(" ");
@@ -767,7 +768,9 @@ extends ExtensionAdaptor {
             setupMenu.add(this.mirror(this.action("Refresh", () -> this.refresh()), "Reconnect Engine", "Reconnect to the local CALM engine."));
             setupMenu.addSeparator();
             setupMenu.add(this.mirror(this.action("API Keys", () -> ExtensionCalm.this.openKeySettings()), "API Keys...", "Enter, test or forget Anthropic, OpenAI and Gemini keys (kept in your OS keyring)."));
-            engineRow.add(this.menuButton("Setup", "Status, connection test, engine reconnect and provider keys", setupMenu, true));
+            setupMenu.addSeparator();
+            setupMenu.add(this.mirror(this.action("Clear Saved Results", () -> this.clearSavedResults()), "Clear Saved Results...", "Delete every saved result and batch report from this computer. ZAP alerts and the review log are not changed."));
+            engineRow.add(this.menuButton("Setup", "Status, connection test, engine reconnect, provider keys and saved results", setupMenu, true));
 
             JPanel toolbar = new JPanel(new BorderLayout(12, 0));
             toolbar.add((Component)actionsRow, "Center");
@@ -1964,6 +1967,63 @@ extends ExtensionAdaptor {
             this.assessments.keySet().retainAll(this.knownFindings.keySet());
         }
 
+        static String megabytes(long bytes) {
+            return String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0);
+        }
+
+        /** Once per ZAP run, when the engine's signature is known: drop saved results that can't be used any more. */
+        void pruneSavedResults() {
+            final String signature = this.signature();
+            if (this.pruned || signature.isBlank()) {
+                return;
+            }
+            this.pruned = true;
+            new SwingWorker<WorkspaceState.Usage, Void>(){
+
+                @Override
+                protected WorkspaceState.Usage doInBackground() {
+                    return ExtensionCalm.this.workspace.prune(signature, Instant.now(), WorkspaceState.MAX_AGE_DAYS, WorkspaceState.MAX_BYTES);
+                }
+
+                @Override
+                protected void done() {
+                    try {
+                        WorkspaceState.Usage removed = this.get();
+                        if (removed.files() > 0 && !CalmPanel.this.busy) {
+                            CalmPanel.this.status.setText("Cleaned up " + removed.files() + " old saved results (" + CalmPanel.megabytes(removed.bytes()) + "): made by an older engine, over " + WorkspaceState.MAX_AGE_DAYS + " days old, or over the " + CalmPanel.megabytes(WorkspaceState.MAX_BYTES) + " limit.");
+                        }
+                    }
+                    catch (Exception ignored) {
+                        // Cleanup is best effort.
+                    }
+                }
+            }.execute();
+        }
+
+        void clearSavedResults() {
+            if (this.busy) {
+                return;
+            }
+            WorkspaceState.Usage usage = ExtensionCalm.this.workspace.usage();
+            if (usage.files() == 0 && this.resultCount() == 0) {
+                JOptionPane.showMessageDialog((Component)((Object)this), "There are no saved results to clear.", "Clear Saved Results", 1);
+                return;
+            }
+            if (JOptionPane.showConfirmDialog((Component)((Object)this), PlainText.msg("Delete all saved results and batch reports from this computer?\n\n" + usage.files() + " files, " + CalmPanel.megabytes(usage.bytes()) + ". Every finding will show as not analyzed, in every mode, and the Saved Results list will be empty. Analyzing again sends new provider requests.\n\nZAP's alerts, exported reports and the review log are not changed. This can't be undone."), "Clear Saved Results", 2, 2) != 0) {
+                return;
+            }
+            WorkspaceState.Usage removed = ExtensionCalm.this.workspace.clearAll();
+            ++this.revision;
+            this.clearAllResults();
+            this.batchReport = null;
+            this.batchProgress.setString("No batch running");
+            this.filterFindings();
+            this.updateCounts();
+            this.showCurrentResult();
+            this.enabled();
+            this.status.setText("Cleared " + removed.files() + " saved files (" + CalmPanel.megabytes(removed.bytes()) + "). ZAP alerts and the review log are unchanged.");
+        }
+
         /** The scope a whole-report batch uses for the imported report that is loaded now. */
         String reportScope() {
             JSONArray evidence = new JSONArray();
@@ -2634,7 +2694,7 @@ extends ExtensionAdaptor {
                                     }
                                     throw error;
                                 }
-                                ExtensionCalm.this.workspace.saveResult(cacheKey, assessment);
+                                ExtensionCalm.this.workspace.saveResult(cacheKey, assessment, report.optString("engine_signature"));
                                 checkpoint.put((Object)"status", (Object)"COMPLETED");
                                 checkpoint.put((Object)"assessment", (Object)assessment);
                                 checkpoint.put((Object)"reused", (Object)false);
@@ -3244,6 +3304,7 @@ extends ExtensionAdaptor {
 
         void applyHealth(JSONObject r) {
             this.latestHealth = r;
+            this.pruneSavedResults();
             this.connected = true;
             JSONObject providers = r.optJSONObject("providers");
             JSONObject capability = providers == null ? null : providers.optJSONObject(ExtensionCalm.this.provider);
@@ -3427,9 +3488,9 @@ extends ExtensionAdaptor {
                             }
                         } else if (route.equals("/analyze") || route.equals("/classify") || route.equals("/hybrid")) {
                             String key = CalmPanel.resultKey(d, requestScope, route, requestProvider, requestModel, requestSignature);
-                            ExtensionCalm.this.workspace.saveResult(key, r);
+                            ExtensionCalm.this.workspace.saveResult(key, r, requestSignature);
                             if (requestReportScope != null) {
-                                ExtensionCalm.this.workspace.saveResult(CalmPanel.resultKey(d, requestReportScope, route, requestProvider, requestModel, requestSignature), r);
+                                ExtensionCalm.this.workspace.saveResult(CalmPanel.resultKey(d, requestReportScope, route, requestProvider, requestModel, requestSignature), r, requestSignature);
                             }
                             r.put((Object)"_calm_key", (Object)key);
                         }

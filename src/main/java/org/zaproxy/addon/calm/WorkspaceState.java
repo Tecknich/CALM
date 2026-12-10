@@ -128,10 +128,157 @@ final class WorkspaceState {
         return value;
     }
 
-    void saveResult(String key, JSONObject value) throws Exception {
+    void saveResult(String key, JSONObject value, String signature) throws Exception {
         JSONObject copy = JSONObject.fromObject((Object)value.toString());
         copy.put((Object)"_calm_saved_utc", (Object)Instant.now().toString());
+        // Lets cleanup spot results that an engine update has made unusable (the signature is part of the key).
+        copy.put((Object)"_calm_engine_signature", (Object)(signature == null ? "" : signature));
         this.put("result:" + key, copy);
+    }
+
+    // ---- Cleanup: saved results are small (a few KB each) but nothing used to delete them.
+    static final long MAX_AGE_DAYS = 90L;
+    static final long MAX_BYTES = 500L * 1024L * 1024L;
+
+    record Usage(int files, long bytes) {
+    }
+
+    private List<Path> files() {
+        ArrayList<Path> out = new ArrayList<Path>();
+        if (!Files.isDirectory(this.root, LinkOption.NOFOLLOW_LINKS) || Files.isSymbolicLink(this.root)) {
+            return out;
+        }
+        try (java.util.stream.Stream<Path> list = Files.list(this.root)) {
+            list.filter(f -> Files.isRegularFile(f, LinkOption.NOFOLLOW_LINKS) && (f.getFileName().toString().endsWith(".json") || f.getFileName().toString().startsWith("checkpoint-"))).forEach(out::add);
+        }
+        catch (Exception ignored) {
+            // An unreadable folder is treated as empty.
+        }
+        return out;
+    }
+
+    private static long size(Path file) {
+        try {
+            return Files.size(file);
+        }
+        catch (Exception e) {
+            return 0L;
+        }
+    }
+
+    synchronized Usage usage() {
+        int n = 0;
+        long bytes = 0L;
+        for (Path f : this.files()) {
+            ++n;
+            bytes += WorkspaceState.size(f);
+        }
+        return new Usage(n, bytes);
+    }
+
+    /** Delete every saved result and batch report. The review/decision log lives elsewhere and is not touched. */
+    synchronized Usage clearAll() {
+        int n = 0;
+        long bytes = 0L;
+        for (Path f : this.files()) {
+            long b = WorkspaceState.size(f);
+            try {
+                if (Files.deleteIfExists(f)) {
+                    ++n;
+                    bytes += b;
+                }
+            }
+            catch (Exception ignored) {
+                // Left in place; a later clear retries it.
+            }
+        }
+        return new Usage(n, bytes);
+    }
+
+    /**
+     * Remove saved single results that can no longer be used or are past their limits: results made by a
+     * different engine version, results older than maxAgeDays, then the oldest results while the folder is
+     * over maxBytes. Batch reports are kept (the 50 newest; older ones are removed as they fall off the list).
+     */
+    synchronized Usage prune(String signature, Instant now, long maxAgeDays, long maxBytes) {
+        record Saved(Path file, Instant when, long bytes) {
+        }
+        int n = 0;
+        long freed = 0L;
+        long total = 0L;
+        ArrayList<Saved> results = new ArrayList<Saved>();
+        Instant cutoff = now.minus(java.time.Duration.ofDays(maxAgeDays));
+        for (Path f : this.files()) {
+            long b = WorkspaceState.size(f);
+            String name = f.getFileName().toString();
+            try {
+                if (name.startsWith("checkpoint-")) {
+                    // A temp file from an interrupted write.
+                    if (Files.getLastModifiedTime(f, LinkOption.NOFOLLOW_LINKS).toInstant().isBefore(now.minus(java.time.Duration.ofDays(1L))) && Files.deleteIfExists(f)) {
+                        ++n;
+                        freed += b;
+                        continue;
+                    }
+                    total += b;
+                    continue;
+                }
+                JSONObject value = b > 64000000L ? null : JSONObject.fromObject((Object)Files.readString(f));
+                if (value == null || !value.has("_calm_saved_utc") || !value.has("verdict") || value.optString("contract").equals("calm-batch/1") || value.has("reference")) {
+                    total += b;
+                    continue;
+                }
+                Instant when;
+                try {
+                    when = Instant.parse(value.optString("_calm_saved_utc"));
+                }
+                catch (Exception e) {
+                    when = Files.getLastModifiedTime(f, LinkOption.NOFOLLOW_LINKS).toInstant();
+                }
+                String made = value.optString("_calm_engine_signature");
+                boolean otherEngine = signature != null && !signature.isBlank() && !made.isBlank() && !made.equals(signature);
+                if ((otherEngine || when.isBefore(cutoff)) && Files.deleteIfExists(f)) {
+                    ++n;
+                    freed += b;
+                    continue;
+                }
+                total += b;
+                results.add(new Saved(f, when, b));
+            }
+            catch (Exception ignored) {
+                total += b;
+            }
+        }
+        results.sort((a, b) -> a.when().compareTo(b.when()));
+        for (Saved oldest : results) {
+            if (total <= maxBytes) break;
+            try {
+                if (Files.deleteIfExists(oldest.file())) {
+                    ++n;
+                    freed += oldest.bytes();
+                    total -= oldest.bytes();
+                }
+            }
+            catch (Exception ignored) {
+                // Try the next one.
+            }
+        }
+        return new Usage(n, freed);
+    }
+
+    /** Delete one batch report and its row checkpoints. */
+    synchronized void deleteBatch(String id) {
+        JSONObject report = this.get("batch:" + id);
+        JSONArray rows = report == null ? null : report.optJSONArray("findings");
+        int count = rows == null ? 0 : Math.min(rows.size(), 10000);
+        try {
+            for (int i = 0; i < count; ++i) {
+                Files.deleteIfExists(this.path("row:" + id + ":" + i));
+            }
+            Files.deleteIfExists(this.path("batch:" + id));
+        }
+        catch (Exception ignored) {
+            // A later fall-off or Clear Saved Results removes what is left.
+        }
     }
 
     ResumeDecision resumeDecision(String key, Set<String> interrupted) {
@@ -198,14 +345,25 @@ final class WorkspaceState {
         summary.put((Object)"completed", (Object)WorkspaceState.completed(rows));
         JSONArray items = new JSONArray();
         items.add((Object)summary);
+        ArrayList<String> dropped = new ArrayList<String>();
         for (Object value : old) {
             JSONObject item = (JSONObject)value;
-            if (item.optString("batch_id").equals(report.optString("batch_id")) || items.size() >= 50) continue;
+            if (item.optString("batch_id").equals(report.optString("batch_id"))) continue;
+            if (items.size() >= 50) {
+                dropped.add(item.optString("batch_id"));
+                continue;
+            }
             items.add((Object)item);
         }
         JSONObject next = new JSONObject();
         next.put((Object)"batches", (Object)items);
         this.put("batch-index", next);
+        // A batch that falls off the Saved Results list can't be opened again, so its files go too.
+        for (String id : dropped) {
+            if (!id.isBlank()) {
+                this.deleteBatch(id);
+            }
+        }
     }
 
     JSONArray dashboard() {
