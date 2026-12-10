@@ -2,7 +2,7 @@ import sys
 sys.dont_write_bytecode = True
 import json, os, secrets, hashlib, datetime, threading, base64, re
 from pathlib import Path
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0,str(ROOT))
 CONFIG = json.loads((ROOT/'engine.json').read_text())
@@ -211,7 +211,9 @@ def execute(path, d):
 class KeyRequestError(Exception):
     """keystore's safe message (never contains the key) for the UI."""
 
-class LocalServer(HTTPServer):
+class LocalServer(ThreadingHTTPServer):
+    # One thread per request, so the add-on's parallel batch requests (Parallel requests, 1 to 16) run at once.
+    daemon_threads=True
     def get_request(self):
         connection,address=super().get_request();connection.settimeout(10);return connection,address
 

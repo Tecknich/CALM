@@ -8,7 +8,7 @@ analysis, batch, evidence, privacy and review logic is the same code as 0.2.10.
 
 **Toolbar instead of a wall of buttons.** The 16 equal-weight buttons are now one row:
 
-- `Analyze All Findings` (accent colour, the main action), `Open Report...`, `Max provider attempts`
+- `Analyze All Findings` (accent colour, the main action), `Open Report...`, `Parallel requests`
 - `Results` menu: Batch Report, Resume Batch, Saved Results
 - `Tools` menu: Related Findings, Compare Reports, Open Review Handoff, Export Evidence Bundle
 - Right side: engine status dot (green connected / red unavailable), Provider, `Setup` menu

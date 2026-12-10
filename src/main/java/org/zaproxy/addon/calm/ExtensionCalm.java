@@ -671,7 +671,7 @@ extends ExtensionAdaptor {
         JButton resumeBatch = new JButton("Resume Batch");
         JButton savedResults = new JButton("Saved Results");
         JButton exportEvidence = new JButton("Export Evidence Bundle");
-        JSpinner callLimit = new JSpinner(new SpinnerNumberModel(10, 0, 1000, 1));
+        JSpinner parallel = new JSpinner(new SpinnerNumberModel(6, 1, 16, 1));
         JComboBox<String> findingFilter = new JComboBox<String>(FindingFilters.OPTIONS);
         JTextField findingSearch = new JTextField(16);
         Map<Integer, Alert> knownFindings = new LinkedHashMap<Integer, Alert>();
@@ -713,22 +713,22 @@ extends ExtensionAdaptor {
             // ---- Toolbar: batch actions on the left, engine / provider / setup on the right
             JPanel actionsRow = this.row();
             this.primary(this.analyzeAll);
-            this.analyzeAll.setToolTipText("Analyze every finding in the list (live ZAP session alerts or the imported report), one at a time. Advisory only: ZAP alerts are never changed.");
+            this.analyzeAll.setToolTipText("Analyze every finding in the list (live ZAP session alerts or the imported report), several at a time (see Parallel requests). Advisory only: ZAP alerts are never changed.");
             actionsRow.add(this.analyzeAll);
             this.openReport.setText("Import Report...");
             this.openReport.setToolTipText("Pick a ZAP JSON report written since ZAP started, or browse for any report or CALM evidence bundle. Nothing is analyzed until you choose.");
             actionsRow.add(this.openReport);
-            JLabel limitLabel = new JLabel("Max provider attempts");
-            String limitTip = "Upper limit on paid provider requests per batch; failed attempts count. Not used by the local Classifier.";
-            limitLabel.setToolTipText(limitTip);
-            this.callLimit.setToolTipText(limitTip);
-            if (this.callLimit.getEditor() instanceof JSpinner.DefaultEditor) {
-                ((JSpinner.DefaultEditor)this.callLimit.getEditor()).getTextField().setColumns(3);
+            JLabel parallelLabel = new JLabel("Parallel requests");
+            String parallelTip = "How many findings Analyze All sends to the provider at the same time (1 to 16). Each finding is still sent once, with the same request; rate-limit or overload answers are retried automatically. Lower it if the provider keeps rate limiting you. Not used by the local Classifier.";
+            parallelLabel.setToolTipText(parallelTip);
+            this.parallel.setToolTipText(parallelTip);
+            if (this.parallel.getEditor() instanceof JSpinner.DefaultEditor) {
+                ((JSpinner.DefaultEditor)this.parallel.getEditor()).getTextField().setColumns(2);
             }
-            limitLabel.setLabelFor(this.callLimit);
+            parallelLabel.setLabelFor(this.parallel);
             actionsRow.add(Box.createHorizontalStrut(4));
-            actionsRow.add(limitLabel);
-            actionsRow.add(this.callLimit);
+            actionsRow.add(parallelLabel);
+            actionsRow.add(this.parallel);
             actionsRow.add(Box.createHorizontalStrut(4));
             // One menu: results first, then the finding tools that earn their place.
             JPopupMenu resultsMenu = new JPopupMenu();
@@ -2479,7 +2479,9 @@ extends ExtensionAdaptor {
             final String scope;
             final String chosenProvider = ExtensionCalm.this.provider;
             String chosenModel = ExtensionCalm.this.model;
-            final int maximumCalls = (Integer)this.callLimit.getValue();
+            final int parallelRequests = Math.max(1, Math.min(16, (Integer)this.parallel.getValue()));
+            // Hard ceiling kept by the engine (budgets.py): each finding in this batch is sent at most once.
+            final int maximumCalls = Math.min(jobs.size(), 10000);
             boolean resuming = previous != null;
             JSONArray importedEvidence = new JSONArray();
             if (source.startsWith("Saved")) {
@@ -2505,7 +2507,7 @@ extends ExtensionAdaptor {
                 }
             }
             final boolean local = route.equals("/classify");
-            String notice = (resuming ? "Resume " : "Analyze ") + jobs.size() + " findings using " + (String)(local ? "the local classifier" : chosenProvider + " / " + chosenModel) + "?\n" + (String)(local ? "No provider key or external request is needed." : "Selected evidence may be sent externally. This run permits at most " + maximumCalls + " provider attempts (failed attempts count); redaction is best-effort.") + "\nEach finding keeps its own evidence checks; no alerts are modified." + (source.startsWith("Saved") ? "\nStandard ZAP reports lack HTTP history; CALM evidence bundles retain supplied exchanges. Missing evidence remains UNCERTAIN. No target is fetched." : "") + "\nThe batch stops on its first error. Cancel stops after the current finding finishes." + (resuming ? "\nMatching saved results will be reused. Changed evidence/settings will be analyzed again. Interrupted requests without saved results are held for manual review, because they may already have been charged." : "\nThis starts a fresh analysis, including previously completed findings.");
+            String notice = (resuming ? "Resume " : "Analyze ") + jobs.size() + " findings using " + (String)(local ? "the local classifier" : chosenProvider + " / " + chosenModel) + "?\n" + (String)(local ? "No provider key or external request is needed." : "Selected evidence may be sent externally; redaction is best-effort. Up to " + parallelRequests + " findings are sent at a time, each at most once. A request that hits a rate limit or overload is retried automatically, up to 3 times.") + "\nEach finding keeps its own evidence checks; no alerts are modified." + (source.startsWith("Saved") ? "\nStandard ZAP reports lack HTTP history; CALM evidence bundles retain supplied exchanges. Missing evidence remains UNCERTAIN. No target is fetched." : "") + "\nOn the first error no new findings are sent. Cancel stops after the findings in progress finish." + (resuming ? "\nMatching saved results will be reused. Changed evidence/settings will be analyzed again. Interrupted requests without saved results are held for manual review, because they may already have been charged." : "\nThis starts a fresh analysis, including previously completed findings.");
             // Findings that already have a result for this mode/provider/model are only sent again if the user says so.
             int savedCount = 0;
             Map<Integer, JSONObject> known = this.resultsFor(route, chosenProvider, chosenModel);
@@ -2589,9 +2591,10 @@ extends ExtensionAdaptor {
             this.batchProgress.setValue(0);
             this.batchProgress.setString("0 / " + jobs.size());
             this.enabled();
-            this.status.setText("Analyzing report sequentially; advisory only.");
+            this.status.setText(local ? "Analyzing report; advisory only." : "Analyzing report, " + parallelRequests + " findings at a time; advisory only.");
             new SwingWorker<BatchRunner.Summary, BatchRunner.Item<BatchJob, JSONObject>>(){
                 final List<BatchRunner.Item<BatchJob, JSONObject>> finishedItems = new ArrayList<BatchRunner.Item<BatchJob, JSONObject>>();
+                int shown = 0;
 
                 void record(BatchRunner.Item<BatchJob, JSONObject> item) {
                     if (item.failed()) {
@@ -2700,7 +2703,7 @@ extends ExtensionAdaptor {
                             }, () -> CalmPanel.this.batchStop || !sourceSession.equals(ExtensionCalm.this.sessionScope()), item -> {
                                 this.finishedItems.add((BatchRunner.Item<BatchJob, JSONObject>)item);
                                 this.publish(item);
-                            });
+                            }, local ? 1 : parallelRequests);
                             if (providerBudget == null) break block8;
                         }
                         catch (Throwable throwable) {
@@ -2737,8 +2740,9 @@ extends ExtensionAdaptor {
                     }
                     for (BatchRunner.Item<BatchJob, JSONObject> item : updates) {
                         this.record(item);
-                        CalmPanel.this.batchProgress.setValue(item.input().index() + 1);
-                        CalmPanel.this.batchProgress.setString(item.input().index() + 1 + " / " + jobs.size());
+                        ++this.shown;
+                        CalmPanel.this.batchProgress.setValue(this.shown);
+                        CalmPanel.this.batchProgress.setString(this.shown + " / " + jobs.size());
                     }
                     CalmPanel.this.filterFindings();
                 }
@@ -3411,7 +3415,7 @@ extends ExtensionAdaptor {
             this.openReview.setEnabled(!this.busy);
             this.savedResults.setEnabled(!this.busy);
             this.exportEvidence.setEnabled(!this.busy && !this.knownFindings.isEmpty());
-            this.callLimit.setEnabled(!this.busy && this.mode.getSelectedIndex() != 1);
+            this.parallel.setEnabled(!this.busy && this.mode.getSelectedIndex() != 1);
             this.viewBatch.setEnabled(!this.busy && this.batchReport != null);
             this.resumeBatch.setEnabled(!this.busy && bulkAvailable && this.batchReport != null && !this.batchReport.optString("mode").equals("review"));
             this.findingFilter.setEnabled(!this.busy);

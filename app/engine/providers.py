@@ -1,6 +1,7 @@
 """Provider adaptation outside frozen inference code. Standard library only."""
 import json, math, os, re, urllib.request, urllib.error
 import keystore
+import retry
 from live_triage import payload
 
 class ProviderError(Exception):
@@ -59,18 +60,17 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args,**kwargs): return None
 
 def openai_transport(request):
-    """Bounded live transport outside the preserved research runner; never redirect/retry."""
+    """Bounded live transport outside the preserved research runner; never redirects. Rate-limit/overload answers are retried (retry.py)."""
     key=keystore.get('OPENAI_API_KEY')
     if not key:raise ProviderError('OpenAI key '+missing_key('OpenAI')+'.')
     req=urllib.request.Request('https://api.openai.com/v1/chat/completions',json.dumps(request,ensure_ascii=False).encode('utf-8'),headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'},method='POST')
     try:
-        with urllib.request.build_opener(NoRedirect).open(req,timeout=60) as response:
-            data=response.read(1_000_001)
+        data,_=retry.read(urllib.request.build_opener(NoRedirect),req,60,1_000_001)
         if len(data)>1_000_000:raise ProviderError('OpenAI response exceeds size limit; no decision recorded.')
         return json.loads(data)
     except urllib.error.HTTPError as error:
         error.close()
-        raise ProviderError('OpenAI API request failed; no decision recorded. No retry was performed.') from None
+        raise ProviderError('OpenAI API request failed (HTTP %d); no decision recorded.'%error.code+(' Gave up after %d attempts.'%getattr(error,'calm_attempts',1) if error.code in retry.RETRY_STATUSES else '')) from None
     except ProviderError:raise
     except Exception:raise ProviderError('OpenAI network/TLS/response failure; no decision recorded. No retry was performed.') from None
 
@@ -85,14 +85,13 @@ def claude_transport(request):
         headers['anthropic-workspace-id']=workspace
     req=urllib.request.Request('https://api.anthropic.com/v1/messages',json.dumps(request,ensure_ascii=False).encode('utf-8'),headers=headers,method='POST')
     try:
-        with urllib.request.build_opener(NoRedirect).open(req,timeout=60) as response:
-            data=response.read(1_000_001)
+        data,_=retry.read(urllib.request.build_opener(NoRedirect),req,60,1_000_001)
         if len(data)>1_000_000: raise ProviderError('Claude response exceeds size limit; no decision recorded.')
         raw=json.loads(data)
     except urllib.error.HTTPError as error:
         messages={401:'Claude rejected the API key.',403:'Claude access denied; check key permissions and workspace.',404:'Claude model unavailable; check the configured model and account access.',429:'Claude rate limit or quota reached.'}
         status=error.code;error.close()
-        raise ProviderError(messages.get(status,'Claude API request failed.')+' No decision recorded; no retry was performed.') from None
+        raise ProviderError(messages.get(status,'Claude API request failed.')+' No decision recorded'+('; gave up after %d attempts.'%getattr(error,'calm_attempts',1) if status in retry.RETRY_STATUSES else '; not retried.')) from None
     except ProviderError: raise
     except Exception: raise ProviderError('Claude network/TLS/response failure; no decision recorded. No retry was performed.') from None
     return raw
