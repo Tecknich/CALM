@@ -1,5 +1,13 @@
 # Saved results, resumable batches and filters — 0.2.10 alpha
 
+## Switching mode keeps results
+
+CALM keeps every result per finding and per analysis setting: Classifier, LLM, and Hybrid, with LLM and Hybrid results also kept separately for each provider and model. Switching mode or provider no longer throws earlier results away. When you switch back, the findings list, the counts and the selected finding show the results already made for that setting at once, and nothing is sent to a provider.
+
+Each result is also saved on disk in `data/workspace/` (see below). When a mode, provider or report is selected, CALM looks up saved results for the loaded findings locally, so results from a batch, from single analyses, or from an earlier ZAP run (same saved session, or the same imported report) come back without being analyzed again. A finding whose evidence or engine changed since its result was saved shows as not analyzed instead of showing the old result.
+
+A fresh result is only made when you ask for one. With a saved result shown, the button reads **Re-analyze Finding** and, for LLM and Hybrid, asks before sending a new request. **Analyze All Findings** asks whether to reuse the saved results and analyze only the rest, or analyze every finding again.
+
 ## Saved results
 
 CALM now automatically checkpoints completed single-finding and batch assessments locally under its installed `data/workspace/` directory. Batch metadata and individual row checkpoints are saved separately, so a completed row survives interruption without repeatedly rewriting an entire report. No API key, bridge token or raw HTTP request/response is stored in these new checkpoints. Finding URLs, metadata and advisory evidence snippets remain sensitive. The existing engine decision/review log is separate and unchanged.
