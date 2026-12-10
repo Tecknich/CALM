@@ -39,7 +39,11 @@ Batch Report column headings sort the results. Selecting High risk also sorts th
 
 Automated Java checks cover restart restore, changed evidence, session/mode/provider/model/engine mismatch, partial-batch recovery, completed/unknown-request handling, corrupt state and filter matching. Existing Java batch/report checks, Python provider tests and the engine self-check remain part of validation. No research scan or real provider request is needed for these tests. Native Linux startup, filesystem permissions and visual UI checks still require a real Linux acceptance test. Prior releases and frozen inference/research artifacts remain preserved. Phase 2/Hybrid are Experimental and not independently validated; Ask CALM remains disabled; SARD114 human review NOT PERFORMED.
 
-Saved workspace files are retained locally; there is no automatic retention/deletion policy in this release. They can accumulate over time. To clear this new advisory history, close ZAP and remove only its data/workspace directory after keeping anything you need. This is separate from the existing review/decision logs and frozen research outputs.
+### Storage and cleanup
+
+Each saved result is one small JSON file (a few KB) in `data/workspace/`; raw requests and responses are not stored. Once per ZAP run, after the engine connects, CALM removes saved single results that can't be used any more: results made by a different engine version (an engine update changes the signature that every result is keyed on), results older than 90 days, and then the oldest results while the folder is over 500 MB. Batch reports are kept for the 50 newest batches; a batch that falls off the Saved Results list is deleted with its row checkpoints. The status line says when anything was removed.
+
+**Setup > Clear Saved Results...** deletes every saved result and batch report after showing how many files and how much space they use. Every finding then shows as not analyzed in every mode. ZAP's alerts, exported reports and the review/decision log are not changed.
 
 ## Saved Results dashboard and batch ceilings (0.2.10)
 Saved Results lists the latest 50 batches in the local workspace. Open Results views the chosen report; Resume Selected requires its matching original ZAP session or saved report. Historical files are retained when an item falls off the list. Single-finding results restore on inspection rather than appearing as separate dashboard entries.
