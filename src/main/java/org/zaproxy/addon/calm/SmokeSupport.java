@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.OpenOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileAttribute;
+import java.util.List;
 import javax.imageio.ImageIO;
 import javax.swing.Timer;
 import net.sf.json.JSONNull;
@@ -229,6 +230,7 @@ final class SmokeSupport {
                         p.tabs.setSelectedIndex(0);
                         SmokeSupport.importChecks(p);
                         SmokeSupport.cleanupChecks(p);
+                        SmokeSupport.resultKeyChecks(ext, fixture);
                         SmokeSupport.keyChecks(ext);
                         for (int width : new int[]{1400, 1000}) {
                             SmokeSupport.capture(p, width, "calm-ui-" + width + ".png");
@@ -248,6 +250,37 @@ final class SmokeSupport {
         catch (Exception error) {
             SmokeSupport.fail(error);
         }
+    }
+
+    /**
+     * A batch or Analyze Finding result is saved under a key made from the snapshot the outbound preview stamped
+     * (provider, model, route, omission policy, receipt). Selecting the finding later rebuilds the key from the plain
+     * evidence; the two must match, or every LLM/Hybrid result is dropped as stale on click.
+     */
+    static void resultKeyChecks(ExtensionCalm ext, Alert fixture) throws Exception {
+        JSONObject plain = ext.envelope(fixture);
+        JSONObject stamped = JSONObject.fromObject((Object)plain.toString());
+        stamped.put((Object)"provider", (Object)"Anthropic");
+        stamped.put((Object)"model", (Object)"claude-opus-5-5");
+        stamped.put((Object)"analysis_route", (Object)"/hybrid");
+        stamped.put((Object)"outbound_policy", (Object)new JSONObject());
+        stamped.put((Object)"preview_receipt", (Object)"receipt");
+        String saved = ExtensionCalm.CalmPanel.resultKey(stamped, "scope", "/hybrid", "Anthropic", "claude-opus-5-5", "sig");
+        List<String> lookup = ExtensionCalm.CalmPanel.lookupKeys(plain, "scope", "/hybrid", "Anthropic", "claude-opus-5-5", "sig");
+        checks.put((Object)"saved_key_matches_selection_key", (Object)(lookup.get(0).equals(saved) ? 1 : 0));
+        JSONObject emptyOmit = JSONObject.fromObject((Object)stamped.toString());
+        emptyOmit.put((Object)"outbound_policy", (Object)JSONObject.fromObject((Object)"{\"omit\":[]}"));
+        checks.put((Object)"empty_omit_list_matches_selection_key", (Object)(ExtensionCalm.CalmPanel.resultKey(emptyOmit, "scope", "/hybrid", "Anthropic", "claude-opus-5-5", "sig").equals(saved) ? 1 : 0));
+        // Results saved before this fix kept the empty policy in their key; selection still finds them.
+        JSONObject legacy = JSONObject.fromObject((Object)plain.toString());
+        legacy.put((Object)"outbound_policy", (Object)new JSONObject());
+        checks.put((Object)"pre_fix_saved_key_still_found", (Object)(lookup.contains(WorkspaceState.key(legacy, "scope", "/hybrid", "Anthropic", "claude-opus-5-5", "sig")) ? 1 : 0));
+        // Omitting evidence fields changes what the provider saw, so it stays part of the key and is remembered.
+        JSONObject omitted = JSONObject.fromObject((Object)stamped.toString());
+        omitted.put((Object)"outbound_policy", (Object)JSONObject.fromObject((Object)"{\"omit\":[\"evidence\"]}"));
+        JSONObject result = new JSONObject();
+        ExtensionCalm.CalmPanel.notePolicy(result, omitted);
+        checks.put((Object)"omissions_kept_in_key_and_noted", (Object)(!lookup.contains(ExtensionCalm.CalmPanel.resultKey(omitted, "scope", "/hybrid", "Anthropic", "claude-opus-5-5", "sig")) && result.has("_calm_outbound_policy") ? 1 : 0));
     }
 
     /** Saved-result cleanup on a scratch workspace: engine change, age, size cap, batch fall-off and clear-all. */

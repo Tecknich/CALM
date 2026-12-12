@@ -1841,7 +1841,44 @@ extends ExtensionAdaptor {
             evidence.remove("model");
             evidence.remove("preview_receipt");
             evidence.remove("analysis_route");
+            // The outbound preview stamps every analyzed snapshot with its omission policy. With nothing omitted the
+            // provider saw the same evidence a plain selection captures, so the policy must not change the key;
+            // otherwise every LLM/Hybrid result looks stale the moment its finding is selected.
+            if (CalmPanel.omissions(evidence) == null) {
+                evidence.remove("outbound_policy");
+            }
             return WorkspaceState.key(evidence, scope, route, chosenProvider, chosenModel, signature);
+        }
+
+        /** The fields an outbound policy omits, or null when it omits nothing. */
+        static JSONArray omissions(JSONObject d) {
+            JSONObject policy = d.optJSONObject("outbound_policy");
+            JSONArray omit = policy == null ? null : policy.optJSONArray("omit");
+            return omit == null || omit.isEmpty() ? null : omit;
+        }
+
+        /**
+         * Keys a saved result for this evidence may be stored under: the current key, and the key used before
+         * 0.2.12, when an empty outbound policy was still part of it, so results saved then are not lost.
+         */
+        static List<String> lookupKeys(JSONObject d, String scope, String route, String chosenProvider, String chosenModel, String signature) {
+            JSONObject legacy = JSONObject.fromObject((Object)d.toString());
+            legacy.remove("provider");
+            legacy.remove("model");
+            legacy.remove("preview_receipt");
+            legacy.remove("analysis_route");
+            legacy.put((Object)"outbound_policy", (Object)new JSONObject());
+            return List.of(CalmPanel.resultKey(d, scope, route, chosenProvider, chosenModel, signature), WorkspaceState.key(legacy, scope, route, chosenProvider, chosenModel, signature));
+        }
+
+        /** A result made with evidence fields omitted remembers that policy, so selecting its finding can still match it. */
+        static void notePolicy(JSONObject result, JSONObject d) {
+            JSONArray omit = d == null ? null : CalmPanel.omissions(d);
+            if (result != null && omit != null) {
+                JSONObject policy = new JSONObject();
+                policy.put((Object)"omit", (Object)omit);
+                result.put((Object)"_calm_outbound_policy", (Object)policy);
+            }
         }
 
         /** A copy of a result that remembers which saved-result key it belongs to, so a stale one can be spotted. */
@@ -2087,11 +2124,12 @@ extends ExtensionAdaptor {
                 void lookup(Map<Integer, JSONObject> found, Integer id, JSONObject d, List<String> scopes) {
                     for (String s : scopes) {
                         try {
-                            String key = CalmPanel.resultKey(d, s, route, chosenProvider, chosenModel, signature);
-                            JSONObject cached = ExtensionCalm.this.workspace.cached(key);
-                            if (cached != null) {
-                                found.put(id, CalmPanel.tagged(cached, key));
-                                return;
+                            for (String key : CalmPanel.lookupKeys(d, s, route, chosenProvider, chosenModel, signature)) {
+                                JSONObject cached = ExtensionCalm.this.workspace.cached(key);
+                                if (cached != null) {
+                                    found.put(id, CalmPanel.tagged(cached, key));
+                                    return;
+                                }
                             }
                         }
                         catch (Exception ignored) {
@@ -2612,6 +2650,7 @@ extends ExtensionAdaptor {
                         JSONObject assessment = row.optJSONObject("assessment");
                         if (assessment != null) {
                             assessment = CalmPanel.tagged(assessment, row.optString("cache_key"));
+                            CalmPanel.notePolicy(assessment, snapshots.get(item.input().index()));
                         }
                         if (item.input().live() != null && assessment != null) {
                             batchResults.put(item.input().live().getAlertId(), assessment);
@@ -2650,7 +2689,10 @@ extends ExtensionAdaptor {
                                 WorkspaceState.ResumeDecision decision = resuming ? ExtensionCalm.this.workspace.resumeDecision(cacheKey, interrupted) : null;
                                 JSONObject jSONObject = cached = decision == null ? null : decision.cached();
                                 if (cached == null && reuseSaved) {
-                                    cached = ExtensionCalm.this.workspace.cached(cacheKey);
+                                    for (String key : CalmPanel.lookupKeys(d, scope, route, chosenProvider, chosenModel, CalmPanel.this.signature())) {
+                                        cached = ExtensionCalm.this.workspace.cached(key);
+                                        if (cached != null) break;
+                                    }
                                 }
                                 if (cached != null) {
                                     for (Object prior : previous == null ? new JSONArray() : previous.getJSONArray("findings")) {
@@ -3475,11 +3517,12 @@ extends ExtensionAdaptor {
                             JSONArray valid = new JSONArray();
                             JSONObject cached = null;
                             for (String scope : requestReportScope == null ? List.of(requestScope) : List.of(requestScope, requestReportScope)) {
-                                String key = CalmPanel.resultKey(d, scope, requestMode, requestProvider, requestModel, requestSignature);
-                                valid.add((Object)key);
-                                JSONObject found = cached == null ? ExtensionCalm.this.workspace.cached(key) : null;
-                                if (found != null) {
-                                    cached = CalmPanel.tagged(found, key);
+                                for (String key : CalmPanel.lookupKeys(d, scope, requestMode, requestProvider, requestModel, requestSignature)) {
+                                    valid.add((Object)key);
+                                    JSONObject found = cached == null ? ExtensionCalm.this.workspace.cached(key) : null;
+                                    if (found != null) {
+                                        cached = CalmPanel.tagged(found, key);
+                                    }
                                 }
                             }
                             r.put((Object)"_calm_valid_keys", (Object)valid);
@@ -3493,6 +3536,7 @@ extends ExtensionAdaptor {
                                 ExtensionCalm.this.workspace.saveResult(CalmPanel.resultKey(d, requestReportScope, route, requestProvider, requestModel, requestSignature), r, requestSignature);
                             }
                             r.put((Object)"_calm_key", (Object)key);
+                            CalmPanel.notePolicy(r, d);
                         }
                     }
                     return r;
@@ -3516,6 +3560,14 @@ extends ExtensionAdaptor {
                             JSONObject cached = r.optJSONObject("_saved_assessment");
                             JSONObject kept = requestResults.get(requestAlertId);
                             JSONArray valid = r.optJSONArray("_calm_valid_keys");
+                            if (kept != null && valid != null && kept.has("_calm_outbound_policy") && !requestSignature.isBlank()) {
+                                // Made with fields omitted: it still belongs to this evidence if only the omissions differ.
+                                JSONObject withPolicy = JSONObject.fromObject((Object)d.toString());
+                                withPolicy.put((Object)"outbound_policy", (Object)kept.getJSONObject("_calm_outbound_policy"));
+                                for (String scope : requestReportScope == null ? List.of(requestScope) : List.of(requestScope, requestReportScope)) {
+                                    valid.add((Object)CalmPanel.resultKey(withPolicy, scope, requestMode, requestProvider, requestModel, requestSignature));
+                                }
+                            }
                             if (cached != null) {
                                 requestResults.put(requestAlertId, cached);
                             } else if (kept != null && valid != null && kept.has("_calm_key") && !valid.contains(kept.optString("_calm_key"))) {
