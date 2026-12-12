@@ -1,0 +1,1493 @@
+{
+	"@programName": "ZAP",
+	"@version": "2.17.1",
+	"@generated": "Fri, 11 Dec 2026 23:40:07",
+	"created": "2026-12-11T23:40:07.590600268Z",
+	"insights":[
+		{
+			"level": "Low",
+			"reason": "Warning",
+			"site": "",
+			"key": "insight.log.warn",
+			"description": "ZAP warnings logged - see the zap.log file for details",
+			"statistic": "35"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "",
+			"key": "insight.network.failure",
+			"description": "Percentage of network failures",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.code.2xx",
+			"description": "Percentage of responses with status code 2xx",
+			"statistic": "66"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.code.3xx",
+			"description": "Percentage of responses with status code 3xx",
+			"statistic": "3"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.code.4xx",
+			"description": "Percentage of responses with status code 4xx",
+			"statistic": "28"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.code.5xx",
+			"description": "Percentage of responses with status code 5xx",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.ctype.application/javascript",
+			"description": "Percentage of endpoints with content type application/javascript",
+			"statistic": "12"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.ctype.image/png",
+			"description": "Percentage of endpoints with content type image/png",
+			"statistic": "1"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.ctype.text/css",
+			"description": "Percentage of endpoints with content type text/css",
+			"statistic": "6"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.ctype.text/html",
+			"description": "Percentage of endpoints with content type text/html",
+			"statistic": "74"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.ctype.text/plain",
+			"description": "Percentage of endpoints with content type text/plain",
+			"statistic": "3"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.method.GET",
+			"description": "Percentage of endpoints with method GET",
+			"statistic": "88"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.method.POST",
+			"description": "Percentage of endpoints with method POST",
+			"statistic": "11"
+		},
+		{
+			"level": "Info",
+			"reason": "Informational",
+			"site": "http://nodegoat:4000",
+			"key": "insight.endpoint.total",
+			"description": "Count of total endpoints",
+			"statistic": "62"
+		}
+	],
+	"site":[ 
+		{
+			"@name": "http://nodegoat:4000",
+			"@host": "nodegoat",
+			"@port": "4000",
+			"@ssl": "false",
+			"alerts": [ 
+				{
+					"pluginid": "40026",
+					"alertRef": "40026",
+					"alert": "Cross Site Scripting (DOM Based)",
+					"name": "Cross Site Scripting (DOM Based)",
+					"riskcode": "3",
+					"confidence": "3",
+					"riskdesc": "High (High)",
+					"desc": "<p>Cross-site Scripting (XSS) is an attack technique that involves echoing attacker-supplied code into a user's browser instance. A browser instance can be a standard web browser client, or a browser object embedded in a software product such as the browser within WinAmp, an RSS reader, or an email client. The code itself is usually written in HTML/JavaScript, but may also extend to VBScript, ActiveX, Java, Flash, or any other browser-supported technology.</p><p>When an attacker gets a user's browser to execute his/her code, the code will run within the security context (or zone) of the hosting web site. With this level of privilege, the code has the ability to read, modify and transmit any sensitive data accessible by the browser. A Cross-site Scripted user could have his/her account hijacked (cookie theft), their browser redirected to another location, or possibly shown fraudulent content delivered by the web site they are visiting. Cross-site Scripting attacks essentially compromise the trust relationship between a user and the web site. Applications utilizing browser object instances which load content from the file system may execute code under the local machine zone allowing for system compromise.</p><p></p><p>There are three types of Cross-site Scripting attacks: non-persistent, persistent and DOM-based.</p><p>Non-persistent attacks and DOM-based attacks require a user to either visit a specially crafted link laced with malicious code, or visit a malicious web page containing a web form, which when posted to the vulnerable site, will mount the attack. Using a malicious form will oftentimes take place when the vulnerable resource only accepts HTTP POST requests. In such a case, the form can be submitted automatically, without the victim's knowledge (e.g. by using JavaScript). Upon clicking on the malicious link or submitting the malicious form, the XSS payload will get echoed back and will get interpreted by the user's browser and execute. Another technique to send almost arbitrary requests (GET and POST) is by using an embedded client, such as Adobe Flash.</p><p>Persistent attacks occur when the malicious code is submitted to a web site where it's stored for a period of time. Examples of an attacker's favorite targets often include message board posts, web mail messages, and web chat software. The unsuspecting user is not required to interact with any additional site/link (e.g. an attacker site or a malicious link sent via email), just simply view the web page containing the code.</p>",
+					"instances":[ 
+						{
+							"id": "497",
+							"uri": "http://nodegoat:4000/login#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"nodeName": "http:\/\/nodegoat:4000\/login",
+							"method": "GET",
+							"param": "",
+							"attack": "#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/input[3] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[3]/div[3]/button\n"
+						},
+						{
+							"id": "498",
+							"uri": "http://nodegoat:4000/login#javascript:alert(5397)",
+							"nodeName": "http:\/\/nodegoat:4000\/login",
+							"method": "GET",
+							"param": "",
+							"attack": "#javascript:alert(5397)",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #javascript:alert(5397)\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input\n"
+						},
+						{
+							"id": "487",
+							"uri": "http://nodegoat:4000/login#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(_csrf,password,userName)",
+							"method": "POST",
+							"param": "",
+							"attack": "#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/input[3] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[3]/div[3]/button\n"
+						},
+						{
+							"id": "488",
+							"uri": "http://nodegoat:4000/login#javascript:alert(5397)",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(_csrf,password,userName)",
+							"method": "POST",
+							"param": "",
+							"attack": "#javascript:alert(5397)",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #javascript:alert(5397)\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input\n"
+						},
+						{
+							"id": "489",
+							"uri": "http://nodegoat:4000/login#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(password,userName)",
+							"method": "POST",
+							"param": "",
+							"attack": "#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/input[3] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[3]/div[3]/button\n"
+						},
+						{
+							"id": "490",
+							"uri": "http://nodegoat:4000/login#javascript:alert(5397)",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(password,userName)",
+							"method": "POST",
+							"param": "",
+							"attack": "#javascript:alert(5397)",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #javascript:alert(5397)\nAccess: http://nodegoat:4000/login<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input\n"
+						},
+						{
+							"id": "493",
+							"uri": "http://nodegoat:4000/profile#<script>alert(5397)</script>",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "#<script>alert(5397)</script>",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #<script>alert(5397)</script>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/input[9] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/nav/div[1]/button\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/button\n"
+						},
+						{
+							"id": "491",
+							"uri": "http://nodegoat:4000/profile#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/input[9] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/nav/div[1]/button\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/button\n"
+						},
+						{
+							"id": "492",
+							"uri": "http://nodegoat:4000/profile?name=abc#<img src=\"random.gif\" onerror=alert(5397)>",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "?name=abc#<img src=\"random.gif\" onerror=alert(5397)>",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: ?name=abc#<img src=\"random.gif\" onerror=alert(5397)>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/input[9] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/nav/div[1]/button\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/button\n"
+						},
+						{
+							"id": "496",
+							"uri": "http://nodegoat:4000/profile#<script>alert(5397)</script>",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "#<script>alert(5397)</script>",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #<script>alert(5397)</script>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/input[9] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/nav/div[1]/button\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/button\n"
+						},
+						{
+							"id": "494",
+							"uri": "http://nodegoat:4000/profile#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "#jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: #jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/input[9] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/nav/div[1]/button\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/button\n"
+						},
+						{
+							"id": "495",
+							"uri": "http://nodegoat:4000/profile?name=abc#<img src=\"random.gif\" onerror=alert(5397)>",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "?name=abc#<img src=\"random.gif\" onerror=alert(5397)>",
+							"evidence": "",
+							"otherinfo": "The following steps were done to trigger the DOM XSS:\nWith <PAYLOAD_0> as: ?name=abc#<img src=\"random.gif\" onerror=alert(5397)>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[1]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[2]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[3]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[4]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[5]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[6]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[7]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input the value: <PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/div[8]/input\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nWrite to /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/input[9] the value: <PAYLOAD_0>\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/nav/div[1]/button\nAccess: http://nodegoat:4000/profile<PAYLOAD_0>\nClick element: /html/body/div[1]/div[3]/div[5]/div[1]/div[1]/div[2]/form/button\n"
+						}
+					],
+					"count": "12",
+					"systemic": false,
+					"solution": "<p>Phase: Architecture and Design</p><p>Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.</p><p>Examples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wicket.</p><p></p><p>Phases: Implementation; Architecture and Design</p><p>Understand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expected communication protocols and data representations to determine the required encoding strategies.</p><p>For any data that will be output to another web page, especially any data that was received from external inputs, use the appropriate encoding on all non-alphanumeric characters.</p><p>Consult the XSS Prevention Cheat Sheet for more details on the types of encoding and escaping that are needed.</p><p></p><p>Phase: Architecture and Design</p><p>For any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Then, these modified values would be submitted to the server.</p><p></p><p>If available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated.</p><p></p><p>Phase: Implementation</p><p>For every web page that is generated, use and specify a character encoding such as ISO-8859-1 or UTF-8. When an encoding is not specified, the web browser may choose a different encoding by guessing which encoding is actually being used by the web page. This can cause the web browser to treat certain sequences as special, opening up the client to subtle XSS attacks. See CWE-116 for more mitigations related to encoding/escaping.</p><p></p><p>To help mitigate XSS attacks against the user's session cookie, set the session cookie to be HttpOnly. In browsers that support the HttpOnly feature (such as more recent versions of Internet Explorer and Firefox), this attribute can prevent the user's session cookie from being accessible to malicious client-side scripts that use document.cookie. This is not a complete solution, since HttpOnly is not supported by all browsers. More importantly, XMLHTTPRequest and other powerful browser technologies provide read access to HTTP headers, including the Set-Cookie header in which the HttpOnly flag is set.</p><p></p><p>Assume all input is malicious. Use an \"accept known good\" input validation strategy, i.e., use an allow list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. Do not rely exclusively on looking for malicious or malformed inputs (i.e., do not rely on a deny list). However, deny lists can be useful for detecting potential attacks or determining which inputs are so malformed that they should be rejected outright.</p><p></p><p>When performing input validation, consider all potentially relevant properties, including length, type of input, the full range of acceptable values, missing or extra inputs, syntax, consistency across related fields, and conformance to business rules. As an example of business rule logic, \"boat\" may be syntactically valid because it only contains alphanumeric characters, but it is not valid if you are expecting colors such as \"red\" or \"blue.\"</p><p></p><p>Ensure that you perform input validation at well-defined interfaces within the application. This will help protect the application even if a component is reused or moved elsewhere.</p><p>\t</p>",
+					"otherinfo": "<p>The following steps were done to trigger the DOM XSS:</p><p>With <PAYLOAD_0> as: #jaVasCript:/*-/*`/*\\`/*'/*\"/**/(/* */oNcliCk=alert(5397) )//%0D%0A%0d%0a//</stYle/</titLe/</teXtarEa/</scRipt/--!>\\x3csVg/<sVg/oNloAd=alert(5397)//>\\x3e</p><p>Access: http://nodegoat:4000/login<PAYLOAD_0></p><p>Write to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input the value: <PAYLOAD_0></p><p>Click element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[1]/input</p><p>Access: http://nodegoat:4000/login<PAYLOAD_0></p><p>Write to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input the value: <PAYLOAD_0></p><p>Click element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[2]/input</p><p>Access: http://nodegoat:4000/login<PAYLOAD_0></p><p>Write to /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/input[3] the value: <PAYLOAD_0></p><p>Access: http://nodegoat:4000/login<PAYLOAD_0></p><p>Click element: /html/body/div[1]/div[3]/div[4]/div[2]/div[3]/div[2]/form/div[3]/div[3]/button</p><p></p>",
+					"reference": "<p>https://community.owasp.org/attacks/xss/</p><p>https://cwe.mitre.org/data/definitions/79.html</p>",
+					"cweid": "79",
+					"wascid": "8",
+					"sourceid": "223"
+				},
+				{
+					"pluginid": "40014",
+					"alertRef": "40014-1",
+					"alert": "Cross Site Scripting (Persistent)",
+					"name": "Cross Site Scripting (Persistent)",
+					"riskcode": "3",
+					"confidence": "2",
+					"riskdesc": "High (Medium)",
+					"desc": "<p>Cross-site Scripting (XSS) is an attack technique that involves echoing attacker-supplied code into a user's browser instance. A browser instance can be a standard web browser client, or a browser object embedded in a software product such as the browser within WinAmp, an RSS reader, or an email client. The code itself is usually written in HTML/JavaScript, but may also extend to VBScript, ActiveX, Java, Flash, or any other browser-supported technology.</p><p>When an attacker gets a user's browser to execute his/her code, the code will run within the security context (or zone) of the hosting web site. With this level of privilege, the code has the ability to read, modify and transmit any sensitive data accessible by the browser. A Cross-site Scripted user could have his/her account hijacked (cookie theft), their browser redirected to another location, or possibly shown fraudulent content delivered by the web site they are visiting. Cross-site Scripting attacks essentially compromise the trust relationship between a user and the web site. Applications utilizing browser object instances which load content from the file system may execute code under the local machine zone allowing for system compromise.</p><p></p><p>There are three types of Cross-site Scripting attacks: non-persistent, persistent and DOM-based.</p><p>Non-persistent attacks and DOM-based attacks require a user to either visit a specially crafted link laced with malicious code, or visit a malicious web page containing a web form, which when posted to the vulnerable site, will mount the attack. Using a malicious form will oftentimes take place when the vulnerable resource only accepts HTTP POST requests. In such a case, the form can be submitted automatically, without the victim's knowledge (e.g. by using JavaScript). Upon clicking on the malicious link or submitting the malicious form, the XSS payload will get echoed back and will get interpreted by the user's browser and execute. Another technique to send almost arbitrary requests (GET and POST) is by using an embedded client, such as Adobe Flash.</p><p>Persistent attacks occur when the malicious code is submitted to a web site where it's stored for a period of time. Examples of an attacker's favorite targets often include message board posts, web mail messages, and web chat software. The unsuspecting user is not required to interact with any additional site/link (e.g. an attacker site or a malicious link sent via email), just simply view the web page containing the code.</p>",
+					"instances":[ 
+						{
+							"id": "499",
+							"uri": "http://nodegoat:4000/memos",
+							"nodeName": "http:\/\/nodegoat:4000\/memos",
+							"method": "GET",
+							"param": "memo",
+							"attack": ";alert(1);",
+							"evidence": "",
+							"otherinfo": "Source URL: http://nodegoat:4000/memos"
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Phase: Architecture and Design</p><p>Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.</p><p>Examples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wicket.</p><p></p><p>Phases: Implementation; Architecture and Design</p><p>Understand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expected communication protocols and data representations to determine the required encoding strategies.</p><p>For any data that will be output to another web page, especially any data that was received from external inputs, use the appropriate encoding on all non-alphanumeric characters.</p><p>Consult the XSS Prevention Cheat Sheet for more details on the types of encoding and escaping that are needed.</p><p></p><p>Phase: Architecture and Design</p><p>For any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Then, these modified values would be submitted to the server.</p><p></p><p>If available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated.</p><p></p><p>Phase: Implementation</p><p>For every web page that is generated, use and specify a character encoding such as ISO-8859-1 or UTF-8. When an encoding is not specified, the web browser may choose a different encoding by guessing which encoding is actually being used by the web page. This can cause the web browser to treat certain sequences as special, opening up the client to subtle XSS attacks. See CWE-116 for more mitigations related to encoding/escaping.</p><p></p><p>To help mitigate XSS attacks against the user's session cookie, set the session cookie to be HttpOnly. In browsers that support the HttpOnly feature (such as more recent versions of Internet Explorer and Firefox), this attribute can prevent the user's session cookie from being accessible to malicious client-side scripts that use document.cookie. This is not a complete solution, since HttpOnly is not supported by all browsers. More importantly, XMLHTTPRequest and other powerful browser technologies provide read access to HTTP headers, including the Set-Cookie header in which the HttpOnly flag is set.</p><p></p><p>Assume all input is malicious. Use an \"accept known good\" input validation strategy, i.e., use an allow list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. Do not rely exclusively on looking for malicious or malformed inputs (i.e., do not rely on a deny list). However, deny lists can be useful for detecting potential attacks or determining which inputs are so malformed that they should be rejected outright.</p><p></p><p>When performing input validation, consider all potentially relevant properties, including length, type of input, the full range of acceptable values, missing or extra inputs, syntax, consistency across related fields, and conformance to business rules. As an example of business rule logic, \"boat\" may be syntactically valid because it only contains alphanumeric characters, but it is not valid if you are expecting colors such as \"red\" or \"blue.\"</p><p></p><p>Ensure that you perform input validation at well-defined interfaces within the application. This will help protect the application even if a component is reused or moved elsewhere.</p><p>\t</p>",
+					"otherinfo": "<p>Source URL: http://nodegoat:4000/memos</p>",
+					"reference": "<p>https://community.owasp.org/attacks/xss/</p><p>https://cwe.mitre.org/data/definitions/79.html</p>",
+					"cweid": "79",
+					"wascid": "8",
+					"sourceid": "241"
+				},
+				{
+					"pluginid": "40012",
+					"alertRef": "40012",
+					"alert": "Cross Site Scripting (Reflected)",
+					"name": "Cross Site Scripting (Reflected)",
+					"riskcode": "3",
+					"confidence": "2",
+					"riskdesc": "High (Medium)",
+					"desc": "<p>Cross-site Scripting (XSS) is an attack technique that involves echoing attacker-supplied code into a user's browser instance. A browser instance can be a standard web browser client, or a browser object embedded in a software product such as the browser within WinAmp, an RSS reader, or an email client. The code itself is usually written in HTML/JavaScript, but may also extend to VBScript, ActiveX, Java, Flash, or any other browser-supported technology.</p><p>When an attacker gets a user's browser to execute his/her code, the code will run within the security context (or zone) of the hosting web site. With this level of privilege, the code has the ability to read, modify and transmit any sensitive data accessible by the browser. A Cross-site Scripted user could have his/her account hijacked (cookie theft), their browser redirected to another location, or possibly shown fraudulent content delivered by the web site they are visiting. Cross-site Scripting attacks essentially compromise the trust relationship between a user and the web site. Applications utilizing browser object instances which load content from the file system may execute code under the local machine zone allowing for system compromise.</p><p></p><p>There are three types of Cross-site Scripting attacks: non-persistent, persistent and DOM-based.</p><p>Non-persistent attacks and DOM-based attacks require a user to either visit a specially crafted link laced with malicious code, or visit a malicious web page containing a web form, which when posted to the vulnerable site, will mount the attack. Using a malicious form will oftentimes take place when the vulnerable resource only accepts HTTP POST requests. In such a case, the form can be submitted automatically, without the victim's knowledge (e.g. by using JavaScript). Upon clicking on the malicious link or submitting the malicious form, the XSS payload will get echoed back and will get interpreted by the user's browser and execute. Another technique to send almost arbitrary requests (GET and POST) is by using an embedded client, such as Adobe Flash.</p><p>Persistent attacks occur when the malicious code is submitted to a web site where it's stored for a period of time. Examples of an attacker's favorite targets often include message board posts, web mail messages, and web chat software. The unsuspecting user is not required to interact with any additional site/link (e.g. an attacker site or a malicious link sent via email), just simply view the web page containing the code.</p>",
+					"instances":[ 
+						{
+							"id": "462",
+							"uri": "http://nodegoat:4000/benefits",
+							"nodeName": "http:\/\/nodegoat:4000\/benefits ()(benefitStartDate,userId)",
+							"method": "POST",
+							"param": "benefitStartDate",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "463",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(_csrf,password,userName)",
+							"method": "POST",
+							"param": "userName",
+							"attack": "\"><scrIpt>alert(1);</scRipt>",
+							"evidence": "\"><scrIpt>alert(1);</scRipt>",
+							"otherinfo": ""
+						},
+						{
+							"id": "464",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(password,userName)",
+							"method": "POST",
+							"param": "userName",
+							"attack": "\"><scrIpt>alert(1);</scRipt>",
+							"evidence": "\"><scrIpt>alert(1);</scRipt>",
+							"otherinfo": ""
+						},
+						{
+							"id": "468",
+							"uri": "http://nodegoat:4000/memos",
+							"nodeName": "http:\/\/nodegoat:4000\/memos ()(memo)",
+							"method": "POST",
+							"param": "content-type",
+							"attack": ";alert(1);",
+							"evidence": ";alert(1);",
+							"otherinfo": ""
+						},
+						{
+							"id": "466",
+							"uri": "http://nodegoat:4000/memos",
+							"nodeName": "http:\/\/nodegoat:4000\/memos ()(memo)",
+							"method": "POST",
+							"param": "host",
+							"attack": ";alert(1);",
+							"evidence": ";alert(1);",
+							"otherinfo": ""
+						},
+						{
+							"id": "465",
+							"uri": "http://nodegoat:4000/memos",
+							"nodeName": "http:\/\/nodegoat:4000\/memos ()(memo)",
+							"method": "POST",
+							"param": "memo",
+							"attack": ";alert(1);",
+							"evidence": ";alert(1);",
+							"otherinfo": ""
+						},
+						{
+							"id": "469",
+							"uri": "http://nodegoat:4000/memos",
+							"nodeName": "http:\/\/nodegoat:4000\/memos ()(memo)",
+							"method": "POST",
+							"param": "referer",
+							"attack": ";alert(1);",
+							"evidence": ";alert(1);",
+							"otherinfo": ""
+						},
+						{
+							"id": "467",
+							"uri": "http://nodegoat:4000/memos",
+							"nodeName": "http:\/\/nodegoat:4000\/memos ()(memo)",
+							"method": "POST",
+							"param": "user-agent",
+							"attack": ";alert(1);",
+							"evidence": ";alert(1);",
+							"otherinfo": ""
+						},
+						{
+							"id": "481",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "address",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "477",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "bankAcc",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "479",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "bankRouting",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "475",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "dob",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "470",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "firstName",
+							"attack": "</script><scrIpt>alert(1);</scRipt><script>",
+							"evidence": "</script><scrIpt>alert(1);</scRipt><script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "471",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "lastName",
+							"attack": "</script><scrIpt>alert(1);</scRipt><script>",
+							"evidence": "</script><scrIpt>alert(1);</scRipt><script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "472",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "ssn",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "483",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "address",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "480",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "bankAcc",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "482",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "bankRouting",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "478",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "dob",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						},
+						{
+							"id": "473",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "firstName",
+							"attack": "</script><scrIpt>alert(1);</scRipt><script>",
+							"evidence": "</script><scrIpt>alert(1);</scRipt><script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "474",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "lastName",
+							"attack": "</script><scrIpt>alert(1);</scRipt><script>",
+							"evidence": "</script><scrIpt>alert(1);</scRipt><script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "476",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "ssn",
+							"attack": "\";alert(1);\"",
+							"evidence": "\";alert(1);\"",
+							"otherinfo": ""
+						}
+					],
+					"count": "22",
+					"systemic": false,
+					"solution": "<p>Phase: Architecture and Design</p><p>Use a vetted library or framework that does not allow this weakness to occur or provides constructs that make this weakness easier to avoid.</p><p>Examples of libraries and frameworks that make it easier to generate properly encoded output include Microsoft's Anti-XSS library, the OWASP ESAPI Encoding module, and Apache Wicket.</p><p></p><p>Phases: Implementation; Architecture and Design</p><p>Understand the context in which your data will be used and the encoding that will be expected. This is especially important when transmitting data between different components, or when generating outputs that can contain multiple encodings at the same time, such as web pages or multi-part mail messages. Study all expected communication protocols and data representations to determine the required encoding strategies.</p><p>For any data that will be output to another web page, especially any data that was received from external inputs, use the appropriate encoding on all non-alphanumeric characters.</p><p>Consult the XSS Prevention Cheat Sheet for more details on the types of encoding and escaping that are needed.</p><p></p><p>Phase: Architecture and Design</p><p>For any security checks that are performed on the client side, ensure that these checks are duplicated on the server side, in order to avoid CWE-602. Attackers can bypass the client-side checks by modifying values after the checks have been performed, or by changing the client to remove the client-side checks entirely. Then, these modified values would be submitted to the server.</p><p></p><p>If available, use structured mechanisms that automatically enforce the separation between data and code. These mechanisms may be able to provide the relevant quoting, encoding, and validation automatically, instead of relying on the developer to provide this capability at every point where output is generated.</p><p></p><p>Phase: Implementation</p><p>For every web page that is generated, use and specify a character encoding such as ISO-8859-1 or UTF-8. When an encoding is not specified, the web browser may choose a different encoding by guessing which encoding is actually being used by the web page. This can cause the web browser to treat certain sequences as special, opening up the client to subtle XSS attacks. See CWE-116 for more mitigations related to encoding/escaping.</p><p></p><p>To help mitigate XSS attacks against the user's session cookie, set the session cookie to be HttpOnly. In browsers that support the HttpOnly feature (such as more recent versions of Internet Explorer and Firefox), this attribute can prevent the user's session cookie from being accessible to malicious client-side scripts that use document.cookie. This is not a complete solution, since HttpOnly is not supported by all browsers. More importantly, XMLHTTPRequest and other powerful browser technologies provide read access to HTTP headers, including the Set-Cookie header in which the HttpOnly flag is set.</p><p></p><p>Assume all input is malicious. Use an \"accept known good\" input validation strategy, i.e., use an allow list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. Do not rely exclusively on looking for malicious or malformed inputs (i.e., do not rely on a deny list). However, deny lists can be useful for detecting potential attacks or determining which inputs are so malformed that they should be rejected outright.</p><p></p><p>When performing input validation, consider all potentially relevant properties, including length, type of input, the full range of acceptable values, missing or extra inputs, syntax, consistency across related fields, and conformance to business rules. As an example of business rule logic, \"boat\" may be syntactically valid because it only contains alphanumeric characters, but it is not valid if you are expecting colors such as \"red\" or \"blue.\"</p><p></p><p>Ensure that you perform input validation at well-defined interfaces within the application. This will help protect the application even if a component is reused or moved elsewhere.</p><p>\t</p>",
+					"otherinfo": "",
+					"reference": "<p>https://community.owasp.org/attacks/xss/</p><p>https://cwe.mitre.org/data/definitions/79.html</p>",
+					"cweid": "79",
+					"wascid": "8",
+					"sourceid": "194"
+				},
+				{
+					"pluginid": "20019",
+					"alertRef": "20019-1",
+					"alert": "External Redirect",
+					"name": "External Redirect",
+					"riskcode": "3",
+					"confidence": "2",
+					"riskdesc": "High (Medium)",
+					"desc": "<p>URL redirectors represent common functionality employed by web sites to forward an incoming request to an alternate resource. This can be done for a variety of reasons and is often done to allow resources to be moved within the directory structure and to avoid breaking functionality for users that request the resource at its previous location. URL redirectors may also be used to implement load balancing, leveraging abbreviated URLs or recording outgoing links. It is this last implementation which is often used in phishing attacks as described in the example below. URL redirectors do not necessarily represent a direct security vulnerability but can be abused by attackers trying to social engineer victims into believing that they are navigating to a site other than the true destination.</p>",
+					"instances":[ 
+						{
+							"id": "461",
+							"uri": "http://nodegoat:4000/learn?url=https%3A%2F%2F3472224417811351715.owasp.org",
+							"nodeName": "http:\/\/nodegoat:4000\/learn (url)",
+							"method": "GET",
+							"param": "url",
+							"attack": "https://3472224417811351715.owasp.org",
+							"evidence": "https://3472224417811351715.owasp.org",
+							"otherinfo": "The response contains a redirect in its Location header which allows an external Url to be set."
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Assume all input is malicious. Use an \"accept known good\" input validation strategy, i.e., use an allow list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. Do not rely exclusively on looking for malicious or malformed inputs (i.e., do not rely on a deny list). However, deny lists can be useful for detecting potential attacks or determining which inputs are so malformed that they should be rejected outright.</p><p></p><p>When performing input validation, consider all potentially relevant properties, including length, type of input, the full range of acceptable values, missing or extra inputs, syntax, consistency across related fields, and conformance to business rules. As an example of business rule logic, \"boat\" may be syntactically valid because it only contains alphanumeric characters, but it is not valid if you are expecting colors such as \"red\" or \"blue.\"</p><p></p><p>Use an allow list of approved URLs or domains to be used for redirection.</p><p></p><p>Use an intermediate disclaimer page that provides the user with a clear warning that they are leaving your site. Implement a long timeout before the redirect occurs, or force the user to click on the link. Be careful to avoid XSS problems when generating the disclaimer page.</p><p></p><p>When the set of acceptable objects, such as filenames or URLs, is limited or known, create a mapping from a set of fixed input values (such as numeric IDs) to the actual filenames or URLs, and reject all other inputs.</p><p></p><p>For example, ID 1 could map to \"/login.asp\" and ID 2 could map to \"https://www.example.com/\". Features such as the ESAPI AccessReferenceMap provide this capability.</p><p></p><p>Understand all the potential areas where untrusted inputs can enter your software: parameters or arguments, cookies, anything read from the network, environment variables, reverse DNS lookups, query results, request headers, URL components, e-mail, files, databases, and any external systems that provide data to the application. Remember that such inputs may be obtained indirectly through API calls.</p><p></p><p>Many open redirect problems occur because the programmer assumed that certain inputs could not be modified, such as cookies and hidden form fields.</p>",
+					"otherinfo": "<p>The response contains a redirect in its Location header which allows an external Url to be set.</p>",
+					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html</p><p>https://cwe.mitre.org/data/definitions/601.html</p>",
+					"cweid": "601",
+					"wascid": "38",
+					"sourceid": "193"
+				},
+				{
+					"pluginid": "10028",
+					"alertRef": "10028",
+					"alert": "Off-site Redirect",
+					"name": "Off-site Redirect",
+					"riskcode": "3",
+					"confidence": "2",
+					"riskdesc": "High (Medium)",
+					"desc": "<p>Open redirects are one of the OWASP 2010 Top Ten vulnerabilities. This check looks at user-supplied input in query string parameters and POST data to identify where open redirects might be possible. Open redirects occur when an application allows user-supplied input (e.g. https://nottrusted.com) to control an off-site destination. This is generally a pretty accurate way to find where 301 or 302 redirects could be exploited by spammers or phishing attacks.</p><p></p><p>For example an attacker could supply a user with the following link: https://example.com/example.php?url=https://malicious.example.com.</p><p></p><p>NOTE: For the purposes of the passive check the authority portion of the origin and destination were compared. Manual testing may be required to validate the impact of this finding.</p>",
+					"instances":[ 
+						{
+							"id": "51",
+							"uri": "http://nodegoat:4000/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras",
+							"nodeName": "http:\/\/nodegoat:4000\/learn (url)",
+							"method": "GET",
+							"param": "url",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "The 301 or 302 response to a request for the following URL appeared to contain user input in the location header:\n\nhttp://nodegoat:4000/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras\n\nThe user input found was:\n\nurl=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras\n\nThe context was:\n\nhttps://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras"
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>To avoid the open redirect vulnerability, parameters of the application script/program must be validated before sending 302 HTTP code (redirect) to the client browser. Implement safe redirect functionality that only redirects to relative URI's, or a list of trusted domains.</p>",
+					"otherinfo": "<p>The 301 or 302 response to a request for the following URL appeared to contain user input in the location header:</p><p></p><p>http://nodegoat:4000/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras</p><p></p><p>The user input found was:</p><p></p><p>url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras</p><p></p><p>The context was:</p><p></p><p>https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras</p>",
+					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html</p><p>https://cwe.mitre.org/data/definitions/601.html</p>",
+					"cweid": "601",
+					"wascid": "38",
+					"sourceid": "12"
+				},
+				{
+					"pluginid": "6",
+					"alertRef": "6-5",
+					"alert": "Path Traversal",
+					"name": "Path Traversal",
+					"riskcode": "3",
+					"confidence": "1",
+					"riskdesc": "High (Low)",
+					"desc": "<p>The Path Traversal attack technique allows an attacker access to files, directories, and commands that potentially reside outside the web document root directory. An attacker may manipulate a URL in such a way that the web site will execute or reveal the contents of arbitrary files anywhere on the web server. Any device that exposes an HTTP-based interface is potentially vulnerable to Path Traversal.</p><p></p><p>Most web sites restrict user access to a specific portion of the file-system, typically called the \"web document root\" or \"CGI root\" directory. These directories contain the files intended for user access and the executable necessary to drive web application functionality. To access files or execute commands anywhere on the file-system, Path Traversal attacks will utilize the ability of special-characters sequences.</p><p></p><p>The most basic Path Traversal attack uses the \"../\" special-character sequence to alter the resource location requested in the URL. Although most popular web servers will prevent this technique from escaping the web document root, alternate encodings of the \"../\" sequence may help bypass the security filters. These method variations include valid and invalid Unicode-encoding (\"..%u2216\" or \"..%c0%af\") of the forward slash character, backslash characters (\"..\\\") on Windows-based servers, URL encoded characters \"%2e%2e%2f\"), and double URL encoding (\"..%255c\") of the backslash character.</p><p></p><p>Even if the web server properly restricts Path Traversal attempts in the URL path, a web application itself may still be vulnerable due to improper handling of user-supplied input. This is a common problem of web applications that use template mechanisms or load static text from files. In variations of the attack, the original URL parameter value is substituted with the file name of one of the web application's dynamic scripts. Consequently, the results can reveal source code because the file is interpreted as text instead of an executable script. These techniques often employ additional special characters such as the dot (\".\") to reveal the listing of the current working directory, or \"%00\" NULL characters in order to bypass rudimentary file extension checks.</p>",
+					"instances":[ 
+						{
+							"id": "460",
+							"uri": "http://nodegoat:4000/allocations/2?threshold=2",
+							"nodeName": "http:\/\/nodegoat:4000\/allocations\/2 (threshold)",
+							"method": "GET",
+							"param": "threshold",
+							"attack": "2",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Assume all input is malicious. Use an \"accept known good\" input validation strategy, i.e., use an allow list of acceptable inputs that strictly conform to specifications. Reject any input that does not strictly conform to specifications, or transform it into something that does. Do not rely exclusively on looking for malicious or malformed inputs (i.e., do not rely on a deny list). However, deny lists can be useful for detecting potential attacks or determining which inputs are so malformed that they should be rejected outright.</p><p></p><p>When performing input validation, consider all potentially relevant properties, including length, type of input, the full range of acceptable values, missing or extra inputs, syntax, consistency across related fields, and conformance to business rules. As an example of business rule logic, \"boat\" may be syntactically valid because it only contains alphanumeric characters, but it is not valid if you are expecting colors such as \"red\" or \"blue.\"</p><p></p><p>For filenames, use stringent allow lists that limit the character set to be used. If feasible, only allow a single \".\" character in the filename to avoid weaknesses, and exclude directory separators such as \"/\". Use an allow list of allowable file extensions.</p><p></p><p>Warning: if you attempt to cleanse your data, then do so that the end result is not in the form that can be dangerous. A sanitizing mechanism can remove characters such as '.' and ';' which may be required for some exploits. An attacker can try to fool the sanitizing mechanism into \"cleaning\" data into a dangerous form. Suppose the attacker injects a '.' inside a filename (e.g. \"sensi.tiveFile\") and the sanitizing mechanism removes the character resulting in the valid filename, \"sensitiveFile\". If the input data are now assumed to be safe, then the file may be compromised. </p><p></p><p>Inputs should be decoded and canonicalized to the application's current internal representation before being validated. Make sure that your application does not decode the same input twice. Such errors could be used to bypass allow list schemes by introducing dangerous inputs after they have been checked.</p><p></p><p>Use a built-in path canonicalization function (such as realpath() in C) that produces the canonical version of the pathname, which effectively removes \"..\" sequences and symbolic links.</p><p></p><p>Run your code using the lowest privileges that are required to accomplish the necessary tasks. If possible, create isolated accounts with limited privileges that are only used for a single task. That way, a successful attack will not immediately give the attacker access to the rest of the software or its environment. For example, database applications rarely need to run as the database administrator, especially in day-to-day operations.</p><p></p><p>When the set of acceptable objects, such as filenames or URLs, is limited or known, create a mapping from a set of fixed input values (such as numeric IDs) to the actual filenames or URLs, and reject all other inputs.</p><p></p><p>Run your code in a \"jail\" or similar sandbox environment that enforces strict boundaries between the process and the operating system. This may effectively restrict which files can be accessed in a particular directory or which commands can be executed by your software.</p><p></p><p>OS-level examples include the Unix chroot jail, AppArmor, and SELinux. In general, managed code may provide some protection. For example, java.io.FilePermission in the Java SecurityManager allows you to specify restrictions on file operations.</p><p></p><p>This may not be a feasible solution, and it only limits the impact to the operating system; the rest of your application may still be subject to compromise.</p><p></p>",
+					"otherinfo": "",
+					"reference": "<p>https://community.owasp.org/attacks/Path_Traversal</p><p>https://cwe.mitre.org/data/definitions/22.html</p>",
+					"cweid": "22",
+					"wascid": "33",
+					"sourceid": "192"
+				},
+				{
+					"pluginid": "40018",
+					"alertRef": "40018",
+					"alert": "SQL Injection",
+					"name": "SQL Injection",
+					"riskcode": "3",
+					"confidence": "2",
+					"riskdesc": "High (Medium)",
+					"desc": "<p>SQL injection may be possible.</p>",
+					"instances":[ 
+						{
+							"id": "486",
+							"uri": "http://nodegoat:4000/contributions",
+							"nodeName": "http:\/\/nodegoat:4000\/contributions ()(afterTax,preTax,roth)",
+							"method": "POST",
+							"param": "afterTax",
+							"attack": "2-2",
+							"evidence": "",
+							"otherinfo": "The original page results were successfully replicated using the expression [2-2] as the parameter value\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison."
+						},
+						{
+							"id": "484",
+							"uri": "http://nodegoat:4000/contributions",
+							"nodeName": "http:\/\/nodegoat:4000\/contributions ()(afterTax,preTax,roth)",
+							"method": "POST",
+							"param": "preTax",
+							"attack": "2-2",
+							"evidence": "",
+							"otherinfo": "The original page results were successfully replicated using the expression [2-2] as the parameter value\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison."
+						},
+						{
+							"id": "485",
+							"uri": "http://nodegoat:4000/contributions",
+							"nodeName": "http:\/\/nodegoat:4000\/contributions ()(afterTax,preTax,roth)",
+							"method": "POST",
+							"param": "roth",
+							"attack": "2-2",
+							"evidence": "",
+							"otherinfo": "The original page results were successfully replicated using the expression [2-2] as the parameter value\nThe parameter value being modified was stripped from the HTML output for the purposes of the comparison."
+						}
+					],
+					"count": "3",
+					"systemic": false,
+					"solution": "<p>Do not trust client side input, even if there is client side validation in place.</p><p>In general, type check all data on the server side.</p><p>If the application uses JDBC, use PreparedStatement or CallableStatement, with parameters passed by '?'</p><p>If the application uses ASP, use ADO Command Objects with strong type checking and parameterized queries.</p><p>If database Stored Procedures can be used, use them.</p><p>Do *not* concatenate strings into queries in the stored procedure, or use 'exec', 'exec immediate', or equivalent functionality!</p><p>Do not create dynamic SQL queries using simple string concatenation.</p><p>Escape all data received from the client.</p><p>Apply an 'allow list' of allowed characters, or a 'deny list' of disallowed characters in user input.</p><p>Apply the principle of least privilege by using the least privileged database user possible.</p><p>In particular, avoid using the 'sa' or 'db-owner' database users. This does not eliminate SQL injection, but minimizes its impact.</p><p>Grant the minimum database access that is necessary for the application.</p>",
+					"otherinfo": "<p>The original page results were successfully replicated using the expression [2-2] as the parameter value</p><p>The parameter value being modified was stripped from the HTML output for the purposes of the comparison.</p>",
+					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html</p>",
+					"cweid": "89",
+					"wascid": "19",
+					"sourceid": "218"
+				},
+				{
+					"pluginid": "10055",
+					"alertRef": "10055-13",
+					"alert": "CSP: Failure to Define Directive with No Fallback",
+					"name": "CSP: Failure to Define Directive with No Fallback",
+					"riskcode": "2",
+					"confidence": "3",
+					"riskdesc": "Medium (High)",
+					"desc": "<p>The Content Security Policy fails to define one of the directives that has no fallback. Missing/excluding them is the same as allowing anything.</p>",
+					"instances":[ 
+						{
+							"id": "231",
+							"uri": "http://nodegoat:4000/allocations",
+							"nodeName": "http:\/\/nodegoat:4000\/allocations",
+							"method": "GET",
+							"param": "Content-Security-Policy",
+							"attack": "",
+							"evidence": "default-src 'self'",
+							"otherinfo": "The directive(s): frame-ancestors, form-action, base-uri is/are among the directives that do not fallback to default-src."
+						},
+						{
+							"id": "417",
+							"uri": "http://nodegoat:4000/allocations/",
+							"nodeName": "http:\/\/nodegoat:4000\/allocations\/",
+							"method": "GET",
+							"param": "Content-Security-Policy",
+							"attack": "",
+							"evidence": "default-src 'self'",
+							"otherinfo": "The directive(s): frame-ancestors, form-action, base-uri is/are among the directives that do not fallback to default-src."
+						},
+						{
+							"id": "219",
+							"uri": "http://nodegoat:4000/robots.txt",
+							"nodeName": "http:\/\/nodegoat:4000\/robots.txt",
+							"method": "GET",
+							"param": "Content-Security-Policy",
+							"attack": "",
+							"evidence": "default-src 'self'",
+							"otherinfo": "The directive(s): frame-ancestors, form-action, base-uri is/are among the directives that do not fallback to default-src."
+						},
+						{
+							"id": "420",
+							"uri": "http://nodegoat:4000/server.js",
+							"nodeName": "http:\/\/nodegoat:4000\/server.js",
+							"method": "GET",
+							"param": "Content-Security-Policy",
+							"attack": "",
+							"evidence": "default-src 'self'",
+							"otherinfo": "The directive(s): frame-ancestors, form-action, base-uri is/are among the directives that do not fallback to default-src."
+						},
+						{
+							"id": "189",
+							"uri": "http://nodegoat:4000/sitemap.xml",
+							"nodeName": "http:\/\/nodegoat:4000\/sitemap.xml",
+							"method": "GET",
+							"param": "Content-Security-Policy",
+							"attack": "",
+							"evidence": "default-src 'self'",
+							"otherinfo": "The directive(s): frame-ancestors, form-action, base-uri is/are among the directives that do not fallback to default-src."
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is properly configured to set the Content-Security-Policy header.</p>",
+					"otherinfo": "<p>The directive(s): frame-ancestors, form-action, base-uri is/are among the directives that do not fallback to default-src.</p>",
+					"reference": "<p>https://www.w3.org/TR/CSP/</p><p>https://caniuse.com/#search=content+security+policy</p><p>https://content-security-policy.com/</p><p>https://github.com/HtmlUnit/htmlunit-csp</p><p>https://web.dev/articles/csp#resource-options</p>",
+					"cweid": "693",
+					"wascid": "15",
+					"sourceid": "77"
+				},
+				{
+					"pluginid": "10038",
+					"alertRef": "10038-1",
+					"alert": "Content Security Policy (CSP) Header Not Set",
+					"name": "Content Security Policy (CSP) Header Not Set",
+					"riskcode": "2",
+					"confidence": "3",
+					"riskdesc": "Medium (High)",
+					"desc": "<p>Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page \u2014 covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.</p>",
+					"instances":[ 
+						{
+							"id": "6",
+							"uri": "http://nodegoat:4000/",
+							"nodeName": "http:\/\/nodegoat:4000\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "26",
+							"uri": "http://nodegoat:4000/contributions",
+							"nodeName": "http:\/\/nodegoat:4000\/contributions",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "4",
+							"uri": "http://nodegoat:4000/dashboard",
+							"nodeName": "http:\/\/nodegoat:4000\/dashboard",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "5",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "8",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP</p><p>https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html</p><p>https://www.w3.org/TR/CSP/</p><p>https://w3c.github.io/webappsec-csp/</p><p>https://web.dev/articles/csp</p><p>https://caniuse.com/#feat=contentsecuritypolicy</p><p>https://content-security-policy.com/</p>",
+					"cweid": "693",
+					"wascid": "15",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10020",
+					"alertRef": "10020-1",
+					"alert": "Missing Anti-clickjacking Header",
+					"name": "Missing Anti-clickjacking Header",
+					"riskcode": "2",
+					"confidence": "2",
+					"riskdesc": "Medium (Medium)",
+					"desc": "<p>The response does not protect against 'ClickJacking' attacks. It should include either Content-Security-Policy with 'frame-ancestors' directive or X-Frame-Options.</p>",
+					"instances":[ 
+						{
+							"id": "25",
+							"uri": "http://nodegoat:4000/contributions",
+							"nodeName": "http:\/\/nodegoat:4000\/contributions",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						},
+						{
+							"id": "1",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile",
+							"method": "GET",
+							"param": "x-frame-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "2",
+					"systemic": true,
+					"solution": "<p>Modern Web browsers support the Content-Security-Policy and X-Frame-Options HTTP headers. Ensure one of them is set on all web pages returned by your site/app.</p><p>If you expect the page to be framed only by pages on your server (e.g. it's part of a FRAMESET) then you'll want to use SAMEORIGIN, otherwise if you never expect the page to be framed, you should use DENY. Alternatively consider implementing Content Security Policy's \"frame-ancestors\" directive.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/X-Frame-Options</p>",
+					"cweid": "1021",
+					"wascid": "15",
+					"sourceid": "6"
+				},
+				{
+					"pluginid": "10003",
+					"alertRef": "10003",
+					"alert": "Vulnerable JS Library",
+					"name": "Vulnerable JS Library",
+					"riskcode": "2",
+					"confidence": "2",
+					"riskdesc": "Medium (Medium)",
+					"desc": "<p>The identified library appears to be vulnerable.</p>",
+					"instances":[ 
+						{
+							"id": "354",
+							"uri": "http://nodegoat:4000/vendor/bootstrap/bootstrap.js",
+							"nodeName": "http:\/\/nodegoat:4000\/vendor\/bootstrap\/bootstrap.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "* Bootstrap v3.0.0",
+							"otherinfo": "The identified library bootstrap, version 3.0.0 is vulnerable.\nCVE-2019-8331\nCVE-2018-14040\nCVE-2018-20677\nCVE-2018-20676\nCVE-2018-14042\nCVE-2016-10735\nCVE-2024-6485\nhttps://github.com/twbs/bootstrap/issues/28236\nhttps://nvd.nist.gov/vuln/detail/CVE-2024-6485\nhttps://www.herodevs.com/vulnerability-directory/cve-2024-6485\nhttps://github.com/twbs/bootstrap/issues/20184\nhttps://github.com/advisories/GHSA-vxmc-5x29-h64v\nhttps://github.com/advisories/GHSA-ph58-4vrj-w6hr\nhttps://github.com/twbs/bootstrap\nhttps://github.com/twbs/bootstrap/issues/20631\nhttps://github.com/advisories/GHSA-4p24-vmcr-4gqj\nhttps://github.com/advisories/GHSA-9v3m-8fp8-mj99\nhttps://nvd.nist.gov/vuln/detail/CVE-2018-20676\n"
+						},
+						{
+							"id": "359",
+							"uri": "http://nodegoat:4000/vendor/jquery.min.js",
+							"nodeName": "http:\/\/nodegoat:4000\/vendor\/jquery.min.js",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "/*! jQuery v1.10.2",
+							"otherinfo": "The identified library jquery, version 1.10.2 is vulnerable.\nCVE-2020-11023\nCVE-2015-9251\nCVE-2019-11358\nhttps://github.com/jquery/jquery/issues/2432\nhttp://blog.jquery.com/2016/01/08/jquery-2-2-and-1-12-released/\nhttp://research.insecurelabs.org/jquery/test/\nhttps://blog.jquery.com/2019/04/10/jquery-3-4-0-released/\nhttps://nvd.nist.gov/vuln/detail/CVE-2019-11358\nhttps://github.com/advisories/GHSA-rmxg-73gg-4p98\nhttps://nvd.nist.gov/vuln/detail/CVE-2015-9251\nhttps://github.com/jquery/jquery/commit/753d591aea698e57d6db58c9f722cd0808619b1b\nhttps://bugs.jquery.com/ticket/11974\nhttps://github.com/jquery/jquery.com/issues/162\nhttps://blog.jquery.com/2020/04/10/jquery-3-5-0-released/\n"
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>Upgrade to the latest version of the affected library.</p>",
+					"otherinfo": "<p>The identified library bootstrap, version 3.0.0 is vulnerable.</p><p>CVE-2019-8331</p><p>CVE-2018-14040</p><p>CVE-2018-20677</p><p>CVE-2018-20676</p><p>CVE-2018-14042</p><p>CVE-2016-10735</p><p>CVE-2024-6485</p><p>https://github.com/twbs/bootstrap/issues/28236</p><p>https://nvd.nist.gov/vuln/detail/CVE-2024-6485</p><p>https://www.herodevs.com/vulnerability-directory/cve-2024-6485</p><p>https://github.com/twbs/bootstrap/issues/20184</p><p>https://github.com/advisories/GHSA-vxmc-5x29-h64v</p><p>https://github.com/advisories/GHSA-ph58-4vrj-w6hr</p><p>https://github.com/twbs/bootstrap</p><p>https://github.com/twbs/bootstrap/issues/20631</p><p>https://github.com/advisories/GHSA-4p24-vmcr-4gqj</p><p>https://github.com/advisories/GHSA-9v3m-8fp8-mj99</p><p>https://nvd.nist.gov/vuln/detail/CVE-2018-20676</p><p></p>",
+					"reference": "<p>https://owasp.org/Top10/2021/A06_2021-Vulnerable_and_Outdated_Components/</p>",
+					"cweid": "1395",
+					"wascid": "-1",
+					"sourceid": "131"
+				},
+				{
+					"pluginid": "90022",
+					"alertRef": "90022",
+					"alert": "Application Error Disclosure",
+					"name": "Application Error Disclosure",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>This page contains an error/warning message that may disclose sensitive information like the location of the file that produced the unhandled exception. This information can be used to launch further attacks against the web application. The alert could be a false positive if the error message is found inside a documentation page.</p>",
+					"instances":[ 
+						{
+							"id": "411",
+							"uri": "http://nodegoat:4000/allocations/2?threshold=ZAP",
+							"nodeName": "http:\/\/nodegoat:4000\/allocations\/2 (threshold)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "HTTP/1.1 500 Internal Server Error",
+							"otherinfo": ""
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Review the source code of this page. Implement custom error pages. Consider implementing a mechanism to provide a unique error reference/identifier to the client (browser) while logging the details on the server side and not exposing them to the user.</p>",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "550",
+					"wascid": "13",
+					"sourceid": "157"
+				},
+				{
+					"pluginid": "10017",
+					"alertRef": "10017",
+					"alert": "Cross-Domain JavaScript Source File Inclusion",
+					"name": "Cross-Domain JavaScript Source File Inclusion",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>The page includes one or more script files from a third-party domain.</p>",
+					"instances":[ 
+						{
+							"id": "7",
+							"uri": "http://nodegoat:4000/",
+							"nodeName": "http:\/\/nodegoat:4000\/",
+							"method": "GET",
+							"param": "http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js",
+							"attack": "",
+							"evidence": "<script src='http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js'></\" + \"script>\");</script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "27",
+							"uri": "http://nodegoat:4000/contributions",
+							"nodeName": "http:\/\/nodegoat:4000\/contributions",
+							"method": "GET",
+							"param": "http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js",
+							"attack": "",
+							"evidence": "<script src='http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js'></\" + \"script>\");</script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "11",
+							"uri": "http://nodegoat:4000/dashboard",
+							"nodeName": "http:\/\/nodegoat:4000\/dashboard",
+							"method": "GET",
+							"param": "http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js",
+							"attack": "",
+							"evidence": "<script src='http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js'></\" + \"script>\");</script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "9",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login",
+							"method": "GET",
+							"param": "http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js",
+							"attack": "",
+							"evidence": "<script src='http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js'></\" + \"script>\");</script>",
+							"otherinfo": ""
+						},
+						{
+							"id": "10",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile",
+							"method": "GET",
+							"param": "http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js",
+							"attack": "",
+							"evidence": "<script src='http://\" + (location.host || \"localhost\").split(\":\")[0] + \":35729/livereload.js'></\" + \"script>\");</script>",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure JavaScript source files are loaded from only trusted sources, and the sources can't be controlled by end users of the application.</p>",
+					"otherinfo": "",
+					"reference": "",
+					"cweid": "829",
+					"wascid": "15",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10037",
+					"alertRef": "10037",
+					"alert": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)",
+					"name": "Server Leaks Information via \"X-Powered-By\" HTTP Response Header Field(s)",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>The web/application server is leaking information via one or more \"X-Powered-By\" HTTP response headers. Access to such information may facilitate attackers identifying other frameworks/components your web application is reliant upon and the vulnerabilities such components may be subject to.</p>",
+					"instances":[ 
+						{
+							"id": "20",
+							"uri": "http://nodegoat:4000/",
+							"nodeName": "http:\/\/nodegoat:4000\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "37",
+							"uri": "http://nodegoat:4000/benefits",
+							"nodeName": "http:\/\/nodegoat:4000\/benefits",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "24",
+							"uri": "http://nodegoat:4000/dashboard",
+							"nodeName": "http:\/\/nodegoat:4000\/dashboard",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "14",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						},
+						{
+							"id": "22",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "X-Powered-By: Express",
+							"otherinfo": ""
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that your web server, application server, load balancer, etc. is configured to suppress \"X-Powered-By\" headers.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/08-Fingerprint_Web_Application_Framework</p><p>https://www.troyhunt.com/shhh-dont-let-your-response-headers/</p>",
+					"cweid": "497",
+					"wascid": "13",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10021",
+					"alertRef": "10021",
+					"alert": "X-Content-Type-Options Header Missing",
+					"name": "X-Content-Type-Options Header Missing",
+					"riskcode": "1",
+					"confidence": "2",
+					"riskdesc": "Low (Medium)",
+					"desc": "<p>The Anti-MIME-Sniffing header X-Content-Type-Options was not set to 'nosniff'. This allows older versions of Internet Explorer and Chrome to perform MIME-sniffing on the response body, potentially causing the response body to be interpreted and displayed as a content type other than the declared content type. Current (early 2014) and legacy versions of Firefox will use the declared content type (if one is set), rather than performing MIME-sniffing.</p>",
+					"instances":[ 
+						{
+							"id": "19",
+							"uri": "http://nodegoat:4000/",
+							"nodeName": "http:\/\/nodegoat:4000\/",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "36",
+							"uri": "http://nodegoat:4000/benefits",
+							"nodeName": "http:\/\/nodegoat:4000\/benefits",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "23",
+							"uri": "http://nodegoat:4000/dashboard",
+							"nodeName": "http:\/\/nodegoat:4000\/dashboard",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "13",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						},
+						{
+							"id": "21",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile",
+							"method": "GET",
+							"param": "x-content-type-options",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.\nAt \"High\" threshold this scan rule will not alert on client or server error responses."
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>Ensure that the application/web server sets the Content-Type header appropriately, and that it sets the X-Content-Type-Options header to 'nosniff' for all web pages.</p><p>If possible, ensure that the end user uses a standards-compliant and modern web browser that does not perform MIME-sniffing at all, or that can be directed by the web application/web server to not perform MIME-sniffing.</p>",
+					"otherinfo": "<p>This issue still applies to error type pages (401, 403, 500, etc.) as those pages are often still affected by injection issues, in which case there is still concern for browsers sniffing pages away from their actual content type.</p><p>At \"High\" threshold this scan rule will not alert on client or server error responses.</p>",
+					"reference": "<p>https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)</p><p>https://owasp.org/www-community/Security_Headers</p>",
+					"cweid": "693",
+					"wascid": "15",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10111",
+					"alertRef": "10111",
+					"alert": "Authentication Request Identified",
+					"name": "Authentication Request Identified",
+					"riskcode": "0",
+					"confidence": "3",
+					"riskdesc": "Informational (High)",
+					"desc": "<p>The given request has been identified as an authentication request. The 'Other Info' field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to \"Auto-Detect\" then this rule will change the authentication to match the request identified.</p>",
+					"instances":[ 
+						{
+							"id": "402",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(_csrf,password,userName)",
+							"method": "POST",
+							"param": "userName",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=userName\nuserValue=ZAP\npasswordParam=password\nreferer=http://nodegoat:4000/login\ncsrfToken=_csrf"
+						},
+						{
+							"id": "141",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(password,userName)",
+							"method": "POST",
+							"param": "userName",
+							"attack": "",
+							"evidence": "password",
+							"otherinfo": "userParam=userName\nuserValue=user1\npasswordParam=password\ncsrfToken=_csrf"
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>",
+					"otherinfo": "<p>userParam=userName</p><p>userValue=ZAP</p><p>passwordParam=password</p><p>referer=http://nodegoat:4000/login</p><p>csrfToken=_csrf</p>",
+					"reference": "<p>https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</p>",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "156"
+				},
+				{
+					"pluginid": "10019",
+					"alertRef": "10019-1",
+					"alert": "Content-Type Header Missing",
+					"name": "Content-Type Header Missing",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The Content-Type header was either missing or empty.</p>",
+					"instances":[ 
+						{
+							"id": "52",
+							"uri": "http://nodegoat:4000/research?url=https://finance.yahoo.com/quote/&symbol=AAPL",
+							"nodeName": "http:\/\/nodegoat:4000\/research (symbol,url)",
+							"method": "GET",
+							"param": "content-type",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": ""
+						}
+					],
+					"count": "1",
+					"systemic": false,
+					"solution": "<p>Ensure each page is setting the specific and appropriate content-type value for the content being delivered.</p>",
+					"otherinfo": "",
+					"reference": "<p>https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)</p>",
+					"cweid": "345",
+					"wascid": "12",
+					"sourceid": "14"
+				},
+				{
+					"pluginid": "10027",
+					"alertRef": "10027",
+					"alert": "Information Disclosure - Suspicious Comments",
+					"name": "Information Disclosure - Suspicious Comments",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The response appears to contain suspicious comments which may help an attacker.</p>",
+					"instances":[ 
+						{
+							"id": "44",
+							"uri": "http://nodegoat:4000/allocations/2",
+							"nodeName": "http:\/\/nodegoat:4000\/allocations\/2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "   The attacker, or user should not be able ",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected in likely comment: \"<!--Fix for A1 - 2 NoSQL Injection - Provide validation for input.\n                        Adhering to defence in depth, on the \", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "43",
+							"uri": "http://nodegoat:4000/allocations/2?threshold=1",
+							"nodeName": "http:\/\/nodegoat:4000\/allocations\/2 (threshold)",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "   The attacker, or user should not be able ",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected in likely comment: \"<!--Fix for A1 - 2 NoSQL Injection - Provide validation for input.\n                        Adhering to defence in depth, on the \", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "17",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<!-- @FIXME use a properly esca",
+							"otherinfo": "The following pattern was used: \\bFIXME\\b and was detected in likely comment: \"<!-- @FIXME use a properly escaped variable that matches the URL context, for example\n                    refer to a firstNameSa\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "82",
+							"uri": "http://nodegoat:4000/tutorial",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": " Step 2: Encode the user input that will be ",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected in likely comment: \"// - Step 2: Encode the user input that will be logged in the correct context\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "80",
+							"uri": "http://nodegoat:4000/tutorial",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<!-- DB Injection -->",
+							"otherinfo": "The following pattern was used: \\bDB\\b and was detected in likely comment: \"<!-- DB Injection -->\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "81",
+							"uri": "http://nodegoat:4000/tutorial",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "gin -X POST --data 'userName=vyva%0aError: alex ",
+							"otherinfo": "The following pattern was used: \\bUSERNAME\\b and was detected in likely comment: \"//localhost:4000/login -X POST --data 'userName=vyva%0aError: alex moldovan failed $1,000,000 transaction&password=Admin_123&_cs\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "88",
+							"uri": "http://nodegoat:4000/tutorial/a1",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial\/a1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": " Step 2: Encode the user input that will be ",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected in likely comment: \"// - Step 2: Encode the user input that will be logged in the correct context\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "86",
+							"uri": "http://nodegoat:4000/tutorial/a1",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial\/a1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<!-- DB Injection -->",
+							"otherinfo": "The following pattern was used: \\bDB\\b and was detected in likely comment: \"<!-- DB Injection -->\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "87",
+							"uri": "http://nodegoat:4000/tutorial/a1",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial\/a1",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "gin -X POST --data 'userName=vyva%0aError: alex ",
+							"otherinfo": "The following pattern was used: \\bUSERNAME\\b and was detected in likely comment: \"//localhost:4000/login -X POST --data 'userName=vyva%0aError: alex moldovan failed $1,000,000 transaction&password=Admin_123&_cs\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "96",
+							"uri": "http://nodegoat:4000/tutorial/a2",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial\/a2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "// Create user document",
+							"otherinfo": "The following pattern was used: \\bUSER\\b and was detected 2 times, the first in likely comment: \"// Create user document\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "97",
+							"uri": "http://nodegoat:4000/tutorial/a2",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial\/a2",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "//received from request param",
+							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected in likely comment: \"//received from request param\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "115",
+							"uri": "http://nodegoat:4000/tutorial/a5",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial\/a5",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "r iframe to protect from clickjacking",
+							"otherinfo": "The following pattern was used: \\bFROM\\b and was detected 4 times, the first in likely comment: \"// Prevent opening page in frame or iframe to protect from clickjacking\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "128",
+							"uri": "http://nodegoat:4000/tutorial/a7",
+							"nodeName": "http:\/\/nodegoat:4000\/tutorial\/a7",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "o check if user has admin rights",
+							"otherinfo": "The following pattern was used: \\bADMIN\\b and was detected in likely comment: \"//Middleware to check if user has admin rights\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "432",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(_csrf,address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "<!-- @FIXME use a properly esca",
+							"otherinfo": "The following pattern was used: \\bFIXME\\b and was detected in likely comment: \"<!-- @FIXME use a properly escaped variable that matches the URL context, for example\n                    refer to a firstNameSa\", see evidence field for the suspicious comment/snippet."
+						},
+						{
+							"id": "164",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile ()(address,bankAcc,bankRouting,dob,firstName,lastName,ssn,website)",
+							"method": "POST",
+							"param": "",
+							"attack": "",
+							"evidence": "<!-- @FIXME use a properly esca",
+							"otherinfo": "The following pattern was used: \\bFIXME\\b and was detected in likely comment: \"<!-- @FIXME use a properly escaped variable that matches the URL context, for example\n                    refer to a firstNameSa\", see evidence field for the suspicious comment/snippet."
+						}
+					],
+					"count": "15",
+					"systemic": false,
+					"solution": "<p>Remove all comments that return information that may help an attacker and fix any underlying problems they refer to.</p>",
+					"otherinfo": "<p>The following pattern was used: \\bUSER\\b and was detected in likely comment: \"<!--Fix for A1 - 2 NoSQL Injection - Provide validation for input.</p><p>                        Adhering to defence in depth, on the \", see evidence field for the suspicious comment/snippet.</p>",
+					"reference": "",
+					"cweid": "615",
+					"wascid": "13",
+					"sourceid": "8"
+				},
+				{
+					"pluginid": "10109",
+					"alertRef": "10109",
+					"alert": "Modern Web Application",
+					"name": "Modern Web Application",
+					"riskcode": "0",
+					"confidence": "2",
+					"riskdesc": "Informational (Medium)",
+					"desc": "<p>The application appears to be a modern web application. If you need to explore it automatically then the Client Spider may well be more effective than the standard one.</p>",
+					"instances":[ 
+						{
+							"id": "15",
+							"uri": "http://nodegoat:4000/",
+							"nodeName": "http:\/\/nodegoat:4000\/",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<script src=\"/vendor/html5shiv.js\"><![endif]-->\n</head>\n\n<body>\n\n    <div id=\"wrapper\">\n\n        <!-- Sidebar -->\n        <nav class=\"navbar navbar-inverse navbar-fixed-top\" role=\"navigation\">\n            <!-- Brand and toggle get grouped for better mobile display -->\n            <div class=\"navbar-header\">\n                <button type=\"button\" class=\"navbar-toggle\" data-toggle=\"collapse\" data-target=\".navbar-ex1-collapse\">\n                    <span class=\"sr-only\">Toggle navigation</span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                </button>\n                <a class=\"navbar-brand\" href=\"/dashboard\">\n                    <span style=\"font-size: x-large\">\n                        <span class=\"fa fa-bullseye\"></span>Retire<b>Easy</b>\n                    </span>\n                    <span style=\"font-size: medium\">Employee Retirement Savings Management</span>\n                </a>\n            </div>\n\n            <!--  Nav Links-->\n            <div class=\"collapse navbar-collapse navbar-ex1-collapse\">\n                <!--  side nav -->\n                <ul class=\"nav navbar-nav side-nav\">\n                    \n                    <li><a id=\"dashboard-menu-link\" href=\"/\"><i class=\"fa fa-dashboard\"></i> Dashboard</a>\n                    </li>\n                    <li><a id=\"contributions-menu-link\" href=\"/contributions\"><i class=\"fa fa-bar-chart-o\"></i> Contributions</a>\n                    </li>\n                    <li><a id=\"allocations-menu-link\" href=\"/allocations/2\"><i class=\"fa fa-table\"></i> Allocations</a>\n                    </li>\n                    <li><a id=\"memos-menu-link\" href=\"/memos\"><i class=\"fa fa-table\"></i> Memos</a>\n                    </li>\n                    <li><a id=\"profile-menu-link\" href=\"/profile\"><i class=\"fa fa-user\"></i> Profile</a>\n                    </li>\n                    <li><a id=\"learn-menu-link\" target=\"_blank\" href=\"/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras\"><i class=\"fa fa-edit\"></i> Learning Resources</a>\n                    </li>\n                    <li><a id=\"research-menu-link\" href=\"/research\"><i class=\"fa fa-table\"></i> Research</a>\n                    </li>\n                    \n                    <li><a id=\"logout-menu-link\" href=\"/logout\"><i class=\"fa fa-power-off\"></i> Logout</a>\n                    </li>\n                </ul>\n\n                <!-- top nav -->\n                <ul class=\"nav navbar-nav navbar-right navbar-user\">\n\n                    <li class=\"dropdown user-dropdown\">\n                        <a href=\"#\" class=\"dropdown-toggle\" data-toggle=\"dropdown\"><i class=\"fa fa-user\"></i> John Doe <b class=\"caret\"></b></a>\n                        <ul class=\"dropdown-menu\">\n                            \n                            <li><a href=\"/profile\"><i class=\"fa fa-user\"></i> Profile</a>\n                            </li>\n                            <li class=\"divider\"></li>\n                            \n                            <li><a href=\"/logout\"><i class=\"fa fa-power-off\"></i> Log Out</a>\n                            </li>\n                        </ul>\n                    </li>\n                </ul>\n            </div>\n            <!-- /.navbar-collapse -->\n        </nav>\n\n        <div id=\"page-wrapper\">\n\n            <div class=\"row\">\n                <div class=\"col-lg-12\">\n                    <!-- <h1> <small>Dashboard</small></h1> -->\n                    <ol class=\"breadcrumb\">\n                        <li class=\"active\"><i class=\"fa\"></i> Dashboard</li>\n                    </ol>\n                </div>\n            </div>\n            <!-- /.row -->\n\n            \n<div class=\"row\">\n    <div class=\"col-lg-12\">\n        <div class=\"panel panel-danger\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-comments fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-text\">Experts recommend having <b>80%</b> income replacement saved for retirement. You are estimated to have <b>61%</b> income replacement given your current information and contribution rate.</p>\n                        <p class=\"announcement-text\">The amount you're contributing to your retirement plan really does matter. Consider changing your contribution rate.</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"/contributions\">\n                <div class=\"panel-footer announcement-bottom\">\n                    <div class=\"row\">\n                        <div class=\"col-xs-6\">\n                            Update Contributions\n                        </div>\n                        <div class=\"col-xs-6 text-right\">\n                            <i class=\"fa fa-arrow-circle-right\"></i>\n                        </div>\n                    </div>\n                </div>\n            </a>\n        </div>\n    </div>\n</div>\n<div class=\"row\">\n    <div class=\"col-lg-4\">\n        <div class=\"panel panel-success\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-usd fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-heading text-right\">$89,925.12</p>\n                        <p class=\"announcement-text\">Total Retirement Savings</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"#\">\n                <div class=\"panel-footer announcement-bottom\">\n                    <div class=\"row\">\n                        <div class=\"col-xs-3\">\n\n                        </div>\n                        <div class=\"col-xs-9 text-right\">\n\n                        </div>\n                    </div>\n                </div>\n            </a>\n        </div>\n    </div>\n    <div class=\"col-lg-4\">\n        <div class=\"panel panel-warning\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-check fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-heading text-right\">$20,600</p>\n                        <p class=\"announcement-text\">Required Retirement Income / Month</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"#\">\n                <div class=\"panel-footer announcement-bottom\">\n\n                </div>\n            </a>\n        </div>\n    </div>\n    <div class=\"col-lg-4\">\n        <div class=\"panel panel-danger\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-tasks fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-heading text-right\">$15,630</p>\n                        <p class=\"announcement-text\">Estimated Retirement Income / Month</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"#\">\n                <div class=\"panel-footer announcement-bottom\">\n\n                </div>\n            </a>\n        </div>\n    </div>\n\n</div>\n<!-- /.row -->\n\n<div class=\"row\">\n    <div class=\"col-lg-12\">\n        <div class=\"panel panel-primary\">\n            <div class=\"panel-heading\">\n                <h3 class=\"panel-title\"><i class=\"fa fa-bar-chart-o\"></i> Portfolio Performance Statistics</h3>\n            </div>\n            <div class=\"panel-body\">\n                <div id=\"morris-chart-area\"></div>\n            </div>\n        </div>\n    </div>\n</div>\n<!-- /.row -->\n\n\n\n\n        </div>\n        <!-- /#page-wrapper -->\n    </div>\n    <!-- /#wrapper -->\n\n    <!-- Bootstrap core JavaScript -->\n    <script src=\"/vendor/jquery.min.js\"></script>",
+							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "34",
+							"uri": "http://nodegoat:4000/benefits",
+							"nodeName": "http:\/\/nodegoat:4000\/benefits",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<script src=\"/vendor/html5shiv.js\"><![endif]-->\n</head>\n\n<body>\n\n    <div id=\"wrapper\">\n\n        <!-- Sidebar -->\n        <nav class=\"navbar navbar-inverse navbar-fixed-top\" role=\"navigation\">\n            <!-- Brand and toggle get grouped for better mobile display -->\n            <div class=\"navbar-header\">\n                <button type=\"button\" class=\"navbar-toggle\" data-toggle=\"collapse\" data-target=\".navbar-ex1-collapse\">\n                    <span class=\"sr-only\">Toggle navigation</span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                </button>\n                <a class=\"navbar-brand\" href=\"/dashboard\">\n                    <span style=\"font-size: x-large\">\n                        <span class=\"fa fa-bullseye\"></span>Retire<b>Easy</b>\n                    </span>\n                    <span style=\"font-size: medium\">Employee Retirement Savings Management</span>\n                </a>\n            </div>\n\n            <!--  Nav Links-->\n            <div class=\"collapse navbar-collapse navbar-ex1-collapse\">\n                <!--  side nav -->\n                <ul class=\"nav navbar-nav side-nav\">\n                    \n                    <li><a id=\"benefits-menu-link\" href=\"/benefits\"><i class=\"fa fa-calendar\"></i> Benefits</a>\n                    </li>\n                    \n                    <li><a id=\"logout-menu-link\" href=\"/logout\"><i class=\"fa fa-power-off\"></i> Logout</a>\n                    </li>\n                </ul>\n\n                <!-- top nav -->\n                <ul class=\"nav navbar-nav navbar-right navbar-user\">\n\n                    <li class=\"dropdown user-dropdown\">\n                        <a href=\"#\" class=\"dropdown-toggle\" data-toggle=\"dropdown\"><i class=\"fa fa-user\"></i>   <b class=\"caret\"></b></a>\n                        <ul class=\"dropdown-menu\">\n                            \n                            <li><a href=\"/logout\"><i class=\"fa fa-power-off\"></i> Log Out</a>\n                            </li>\n                        </ul>\n                    </li>\n                </ul>\n            </div>\n            <!-- /.navbar-collapse -->\n        </nav>\n\n        <div id=\"page-wrapper\">\n\n            <div class=\"row\">\n                <div class=\"col-lg-12\">\n                    <!-- <h1> <small>Benefits Start Date</small></h1> -->\n                    <ol class=\"breadcrumb\">\n                        <li class=\"active\"><i class=\"fa\"></i> Benefits Start Date</li>\n                    </ol>\n                </div>\n            </div>\n            <!-- /.row -->\n\n            \n<div class=\"row\">\n    <div class=\"col-lg-12\">\n\n         \n    </div>\n</div>\n\n\n<div class=\"row\">\n    <div class=\"col-lg-12\">\n\n\n\n        <div class=\"table-responsive\">\n            <table class=\"table table-bordered table-hover\">\n                <thead>\n                    <tr>\n                        <th class=\"col-md-1\">Employee ID</th>\n                        <th class=\"col-md-2\">First Name</th>\n                        <th class=\"col-md-2\">Last Name</th>\n                        <th class=\"col-md-7\">Benefits Start Date</th>\n                    </tr>\n                </thead>\n                <tbody>\n\n                    \n\n                    <tr>\n                        <td>2</td>\n                        <td>John</td>\n                        <td>Doe</td>\n                        <td>\n                            <form method=\"POST\" action=\"/benefits\">\n                                <div class=\"input-group\">\n                                    <input type=\"hidden\" name=\"userId\" value=\"2\"></input>\n                                    <input type=\"date\" class=\"form-control\" name=\"benefitStartDate\" value=\"2030-01-10\"></input>\n                                    <span class=\"input-group-btn\">\n                                        <button type=\"submit\" class=\"btn btn-default\">Save</button>\n                                    </span>\n                                </div>\n                                <!-- /input-group -->\n                            </form>\n                        </td>\n                    </tr>\n                    \n\n                    <tr>\n                        <td>3</td>\n                        <td>Will</td>\n                        <td>Smith</td>\n                        <td>\n                            <form method=\"POST\" action=\"/benefits\">\n                                <div class=\"input-group\">\n                                    <input type=\"hidden\" name=\"userId\" value=\"3\"></input>\n                                    <input type=\"date\" class=\"form-control\" name=\"benefitStartDate\" value=\"2025-11-30\"></input>\n                                    <span class=\"input-group-btn\">\n                                        <button type=\"submit\" class=\"btn btn-default\">Save</button>\n                                    </span>\n                                </div>\n                                <!-- /input-group -->\n                            </form>\n                        </td>\n                    </tr>\n                    \n                </tbody>\n            </table>\n\n        </div>\n        <!-- /.row -->\n    </div>\n</div>\n\n\n\n        </div>\n        <!-- /#page-wrapper -->\n    </div>\n    <!-- /#wrapper -->\n\n    <!-- Bootstrap core JavaScript -->\n    <script src=\"/vendor/jquery.min.js\"></script>",
+							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "16",
+							"uri": "http://nodegoat:4000/dashboard",
+							"nodeName": "http:\/\/nodegoat:4000\/dashboard",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<script src=\"/vendor/html5shiv.js\"><![endif]-->\n</head>\n\n<body>\n\n    <div id=\"wrapper\">\n\n        <!-- Sidebar -->\n        <nav class=\"navbar navbar-inverse navbar-fixed-top\" role=\"navigation\">\n            <!-- Brand and toggle get grouped for better mobile display -->\n            <div class=\"navbar-header\">\n                <button type=\"button\" class=\"navbar-toggle\" data-toggle=\"collapse\" data-target=\".navbar-ex1-collapse\">\n                    <span class=\"sr-only\">Toggle navigation</span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                </button>\n                <a class=\"navbar-brand\" href=\"/dashboard\">\n                    <span style=\"font-size: x-large\">\n                        <span class=\"fa fa-bullseye\"></span>Retire<b>Easy</b>\n                    </span>\n                    <span style=\"font-size: medium\">Employee Retirement Savings Management</span>\n                </a>\n            </div>\n\n            <!--  Nav Links-->\n            <div class=\"collapse navbar-collapse navbar-ex1-collapse\">\n                <!--  side nav -->\n                <ul class=\"nav navbar-nav side-nav\">\n                    \n                    <li><a id=\"dashboard-menu-link\" href=\"/\"><i class=\"fa fa-dashboard\"></i> Dashboard</a>\n                    </li>\n                    <li><a id=\"contributions-menu-link\" href=\"/contributions\"><i class=\"fa fa-bar-chart-o\"></i> Contributions</a>\n                    </li>\n                    <li><a id=\"allocations-menu-link\" href=\"/allocations/2\"><i class=\"fa fa-table\"></i> Allocations</a>\n                    </li>\n                    <li><a id=\"memos-menu-link\" href=\"/memos\"><i class=\"fa fa-table\"></i> Memos</a>\n                    </li>\n                    <li><a id=\"profile-menu-link\" href=\"/profile\"><i class=\"fa fa-user\"></i> Profile</a>\n                    </li>\n                    <li><a id=\"learn-menu-link\" target=\"_blank\" href=\"/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras\"><i class=\"fa fa-edit\"></i> Learning Resources</a>\n                    </li>\n                    <li><a id=\"research-menu-link\" href=\"/research\"><i class=\"fa fa-table\"></i> Research</a>\n                    </li>\n                    \n                    <li><a id=\"logout-menu-link\" href=\"/logout\"><i class=\"fa fa-power-off\"></i> Logout</a>\n                    </li>\n                </ul>\n\n                <!-- top nav -->\n                <ul class=\"nav navbar-nav navbar-right navbar-user\">\n\n                    <li class=\"dropdown user-dropdown\">\n                        <a href=\"#\" class=\"dropdown-toggle\" data-toggle=\"dropdown\"><i class=\"fa fa-user\"></i> John Doe <b class=\"caret\"></b></a>\n                        <ul class=\"dropdown-menu\">\n                            \n                            <li><a href=\"/profile\"><i class=\"fa fa-user\"></i> Profile</a>\n                            </li>\n                            <li class=\"divider\"></li>\n                            \n                            <li><a href=\"/logout\"><i class=\"fa fa-power-off\"></i> Log Out</a>\n                            </li>\n                        </ul>\n                    </li>\n                </ul>\n            </div>\n            <!-- /.navbar-collapse -->\n        </nav>\n\n        <div id=\"page-wrapper\">\n\n            <div class=\"row\">\n                <div class=\"col-lg-12\">\n                    <!-- <h1> <small>Dashboard</small></h1> -->\n                    <ol class=\"breadcrumb\">\n                        <li class=\"active\"><i class=\"fa\"></i> Dashboard</li>\n                    </ol>\n                </div>\n            </div>\n            <!-- /.row -->\n\n            \n<div class=\"row\">\n    <div class=\"col-lg-12\">\n        <div class=\"panel panel-danger\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-comments fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-text\">Experts recommend having <b>80%</b> income replacement saved for retirement. You are estimated to have <b>61%</b> income replacement given your current information and contribution rate.</p>\n                        <p class=\"announcement-text\">The amount you're contributing to your retirement plan really does matter. Consider changing your contribution rate.</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"/contributions\">\n                <div class=\"panel-footer announcement-bottom\">\n                    <div class=\"row\">\n                        <div class=\"col-xs-6\">\n                            Update Contributions\n                        </div>\n                        <div class=\"col-xs-6 text-right\">\n                            <i class=\"fa fa-arrow-circle-right\"></i>\n                        </div>\n                    </div>\n                </div>\n            </a>\n        </div>\n    </div>\n</div>\n<div class=\"row\">\n    <div class=\"col-lg-4\">\n        <div class=\"panel panel-success\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-usd fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-heading text-right\">$89,925.12</p>\n                        <p class=\"announcement-text\">Total Retirement Savings</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"#\">\n                <div class=\"panel-footer announcement-bottom\">\n                    <div class=\"row\">\n                        <div class=\"col-xs-3\">\n\n                        </div>\n                        <div class=\"col-xs-9 text-right\">\n\n                        </div>\n                    </div>\n                </div>\n            </a>\n        </div>\n    </div>\n    <div class=\"col-lg-4\">\n        <div class=\"panel panel-warning\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-check fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-heading text-right\">$20,600</p>\n                        <p class=\"announcement-text\">Required Retirement Income / Month</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"#\">\n                <div class=\"panel-footer announcement-bottom\">\n\n                </div>\n            </a>\n        </div>\n    </div>\n    <div class=\"col-lg-4\">\n        <div class=\"panel panel-danger\">\n            <div class=\"panel-heading\">\n                <div class=\"row\">\n                    <div class=\"col-xs-1\">\n                        <i class=\"fa fa-tasks fa-5x\"></i>\n                    </div>\n                    <div class=\"col-xs-11\">\n                        <p class=\"announcement-heading text-right\">$15,630</p>\n                        <p class=\"announcement-text\">Estimated Retirement Income / Month</p>\n                    </div>\n                </div>\n            </div>\n            <a href=\"#\">\n                <div class=\"panel-footer announcement-bottom\">\n\n                </div>\n            </a>\n        </div>\n    </div>\n\n</div>\n<!-- /.row -->\n\n<div class=\"row\">\n    <div class=\"col-lg-12\">\n        <div class=\"panel panel-primary\">\n            <div class=\"panel-heading\">\n                <h3 class=\"panel-title\"><i class=\"fa fa-bar-chart-o\"></i> Portfolio Performance Statistics</h3>\n            </div>\n            <div class=\"panel-body\">\n                <div id=\"morris-chart-area\"></div>\n            </div>\n        </div>\n    </div>\n</div>\n<!-- /.row -->\n\n\n\n\n        </div>\n        <!-- /#page-wrapper -->\n    </div>\n    <!-- /#wrapper -->\n\n    <!-- Bootstrap core JavaScript -->\n    <script src=\"/vendor/jquery.min.js\"></script>",
+							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "12",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<a href=\"#\" class=\"dropdown-toggle\" data-toggle=\"dropdown\" style=\"font-size: larger\"><i class=\"fa fa-info-circle\"></i></a>",
+							"otherinfo": "Links have been found that do not have traditional href attributes, which is an indication that this is a modern web application."
+						},
+						{
+							"id": "18",
+							"uri": "http://nodegoat:4000/profile",
+							"nodeName": "http:\/\/nodegoat:4000\/profile",
+							"method": "GET",
+							"param": "",
+							"attack": "",
+							"evidence": "<script src=\"/vendor/html5shiv.js\"><![endif]-->\n</head>\n\n<body>\n\n    <div id=\"wrapper\">\n\n        <!-- Sidebar -->\n        <nav class=\"navbar navbar-inverse navbar-fixed-top\" role=\"navigation\">\n            <!-- Brand and toggle get grouped for better mobile display -->\n            <div class=\"navbar-header\">\n                <button type=\"button\" class=\"navbar-toggle\" data-toggle=\"collapse\" data-target=\".navbar-ex1-collapse\">\n                    <span class=\"sr-only\">Toggle navigation</span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                    <span class=\"icon-bar\"></span>\n                </button>\n                <a class=\"navbar-brand\" href=\"/dashboard\">\n                    <span style=\"font-size: x-large\">\n                        <span class=\"fa fa-bullseye\"></span>Retire<b>Easy</b>\n                    </span>\n                    <span style=\"font-size: medium\">Employee Retirement Savings Management</span>\n                </a>\n            </div>\n\n            <!--  Nav Links-->\n            <div class=\"collapse navbar-collapse navbar-ex1-collapse\">\n                <!--  side nav -->\n                <ul class=\"nav navbar-nav side-nav\">\n                    \n                    <li><a id=\"dashboard-menu-link\" href=\"/\"><i class=\"fa fa-dashboard\"></i> Dashboard</a>\n                    </li>\n                    <li><a id=\"contributions-menu-link\" href=\"/contributions\"><i class=\"fa fa-bar-chart-o\"></i> Contributions</a>\n                    </li>\n                    <li><a id=\"allocations-menu-link\" href=\"/allocations/2\"><i class=\"fa fa-table\"></i> Allocations</a>\n                    </li>\n                    <li><a id=\"memos-menu-link\" href=\"/memos\"><i class=\"fa fa-table\"></i> Memos</a>\n                    </li>\n                    <li><a id=\"profile-menu-link\" href=\"/profile\"><i class=\"fa fa-user\"></i> Profile</a>\n                    </li>\n                    <li><a id=\"learn-menu-link\" target=\"_blank\" href=\"/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras\"><i class=\"fa fa-edit\"></i> Learning Resources</a>\n                    </li>\n                    <li><a id=\"research-menu-link\" href=\"/research\"><i class=\"fa fa-table\"></i> Research</a>\n                    </li>\n                    \n                    <li><a id=\"logout-menu-link\" href=\"/logout\"><i class=\"fa fa-power-off\"></i> Logout</a>\n                    </li>\n                </ul>\n\n                <!-- top nav -->\n                <ul class=\"nav navbar-nav navbar-right navbar-user\">\n\n                    <li class=\"dropdown user-dropdown\">\n                        <a href=\"#\" class=\"dropdown-toggle\" data-toggle=\"dropdown\"><i class=\"fa fa-user\"></i> John Doe <b class=\"caret\"></b></a>\n                        <ul class=\"dropdown-menu\">\n                            \n                            <li><a href=\"/profile\"><i class=\"fa fa-user\"></i> Profile</a>\n                            </li>\n                            <li class=\"divider\"></li>\n                            \n                            <li><a href=\"/logout\"><i class=\"fa fa-power-off\"></i> Log Out</a>\n                            </li>\n                        </ul>\n                    </li>\n                </ul>\n            </div>\n            <!-- /.navbar-collapse -->\n        </nav>\n\n        <div id=\"page-wrapper\">\n\n            <div class=\"row\">\n                <div class=\"col-lg-12\">\n                    <!-- <h1> <small>My Profile</small></h1> -->\n                    <ol class=\"breadcrumb\">\n                        <li class=\"active\"><i class=\"fa\"></i> My Profile</li>\n                    </ol>\n                </div>\n            </div>\n            <!-- /.row -->\n\n            \n<div class=\"row\">\n    <div class=\"col-lg-12\">\n\n        \n    </div>\n</div>\n\n\n\n<div class=\"row\">\n    <div class=\"col-lg-12\">\n        <div class=\"panel panel-info\">\n            <div class=\"panel-heading\">\n                <h3 class=\"panel-title\">Edit Profile</h3>\n            </div>\n            <div class=\"panel-body\">\n                <form role=\"form\" method=\"post\" action=\"/profile\">\n                    <div class=\"form-group\">\n                        <label for=\"firstName\">First Name</label>\n                        <input type=\"text\" class=\"form-control\" id=\"firstName\" name=\"firstName\" value=\"\" placeholder=\"Enter first name\">\n                    </div>\n                    <div class=\"form-group\">\n                        <label for=\"lastName\">Last Name</label>\n                        <input type=\"text\" class=\"form-control\" id=\"lastName\" name=\"lastName\" value=\"Doe\" placeholder=\"Enter last name\">\n                    </div>\n                    <div class=\"form-group\">\n                        <label for=\"ssn\">SSN</label>\n                        <input type=\"text\" class=\"form-control\" id=\"ssn\" name=\"ssn\" value=\"\" placeholder=\"Enter SSN\">\n                    </div>\n                    <div class=\"form-group\">\n                        <label for=\"dob\">Date of Birth</label>\n                        <input type=\"date\" class=\"form-control\" id=\"dob\" name=\"dob\" value=\"\" placeholder=\"Enter date of birth\">\n                    </div>\n                    <div class=\"form-group\">\n                        <label for=\"bankAcc\">Bank Account #</label>\n                        <input type=\"text\" class=\"form-control\" id=\"bankAcc\" name=\"bankAcc\" value=\"\" placeholder=\"Enter bank account number\">\n                    </div>\n                    <div class=\"form-group\">\n                        <label for=\"bankRouting\">Bank Routing #</label>\n                        <input type=\"text\" class=\"form-control\" id=\"bankRouting\" name=\"bankRouting\" value=\"\" placeholder=\"Enter bank routing number\">\n                        <p class=\"help-block\">Must be entered as digits with a suffix of #. For example: 0198212# </p>\n                    </div>\n                    <div class=\"form-group\">\n                        <label for=\"address\">Address</label>\n                        <input type=\"text\" class=\"form-control\" id=\"address\" name=\"address\" value=\"\" placeholder=\"Enter address\">\n                    </div>\n                    <div class=\"form-group\">\n                        <label for=\"website\">Website</label>\n                        <input type=\"text\" class=\"form-control\" id=\"website\" name=\"website\" value=\"\"\n                            placeholder=\"https://\">\n                    </div>\n                    <input type=\"hidden\" name=\"_csrf\" value=\"\" />\n                    <button type=\"submit\" class=\"btn btn-default\" name=\"submit\">Submit</button>\n\n                    <!-- @FIXME use a properly escaped variable that matches the URL context, for example\n                    refer to a firstNameSafeURLString field on the doc object set by the controller for this template -->\n                    <a href=\"\">Google search this profile by name</a>\n                </form>\n            </div>\n        </div>\n    </div>\n</div>\n\n\n        </div>\n        <!-- /#page-wrapper -->\n    </div>\n    <!-- /#wrapper -->\n\n    <!-- Bootstrap core JavaScript -->\n    <script src=\"/vendor/jquery.min.js\"></script>",
+							"otherinfo": "No links have been found while there are scripts, which is an indication that this is a modern web application."
+						}
+					],
+					"count": "5",
+					"systemic": true,
+					"solution": "<p>This is an informational alert and so no changes are required.</p>",
+					"otherinfo": "<p>No links have been found while there are scripts, which is an indication that this is a modern web application.</p>",
+					"reference": "",
+					"cweid": "-1",
+					"wascid": "-1",
+					"sourceid": "1"
+				},
+				{
+					"pluginid": "10031",
+					"alertRef": "10031",
+					"alert": "User Controllable HTML Element Attribute (Potential XSS)",
+					"name": "User Controllable HTML Element Attribute (Potential XSS)",
+					"riskcode": "0",
+					"confidence": "1",
+					"riskdesc": "Informational (Low)",
+					"desc": "<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>",
+					"instances":[ 
+						{
+							"id": "407",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(_csrf,password,userName)",
+							"method": "POST",
+							"param": "password",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttp://nodegoat:4000/login\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\npassword=ZAP\n\nThe user-controlled value was:\nzap"
+						},
+						{
+							"id": "408",
+							"uri": "http://nodegoat:4000/login",
+							"nodeName": "http:\/\/nodegoat:4000\/login ()(_csrf,password,userName)",
+							"method": "POST",
+							"param": "userName",
+							"attack": "",
+							"evidence": "",
+							"otherinfo": "User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:\n\nhttp://nodegoat:4000/login\n\nappears to include user input in:\na(n) [input] tag [value] attribute\n\nThe user input found was:\nuserName=ZAP\n\nThe user-controlled value was:\nzap"
+						}
+					],
+					"count": "2",
+					"systemic": false,
+					"solution": "<p>Validate all input and sanitize output it before writing to any HTML attributes.</p>",
+					"otherinfo": "<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p><p></p><p>http://nodegoat:4000/login</p><p></p><p>appears to include user input in:</p><p>a(n) [input] tag [value] attribute</p><p></p><p>The user input found was:</p><p>password=ZAP</p><p></p><p>The user-controlled value was:</p><p>zap</p>",
+					"reference": "<p>https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</p>",
+					"cweid": "20",
+					"wascid": "20",
+					"sourceid": "156"
+				}
+			]
+		}
+	],
+	"sequences":[
+	]
+
+}
