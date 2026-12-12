@@ -113,7 +113,7 @@ def main(argv=None):
     ap.add_argument('--rows', required=True)
     ap.add_argument('--llm-dir', required=True)
     ap.add_argument('--heldout', required=True)
-    ap.add_argument('--external', action='append', default=[], help='app=labeled.jsonl=llm-dir, evaluation-only apps')
+    ap.add_argument('--external', action='append', default=[], help='app=labeled.jsonl=llm-dir[=all-modeled.jsonl], evaluation-only apps')
     ap.add_argument('--out', required=True)
     a = ap.parse_args(argv)
     C.CURATED[:] = [c for c in C.CURATED if not c.startswith('class_')]
@@ -171,7 +171,8 @@ def main(argv=None):
     base_tr = [T.base_features(T.as_finding(r)) for r in rows]
     zap_model = T.train_calibrated(rows, base_tr) if a.external else None
     for spec in a.external:
-        app, path, llm_dir = spec.split('=')
+        parts = spec.split('=')
+        app, path, llm_dir = parts[:3]
         test = [r for r in C.load_jsonl(path) if r.get('label') in ('TP', 'FP')]
         assert not {r['app'] for r in test} & set(apps.tolist()), 'external app is in the training rows'
         yt = np.array([int(r['label'] == 'TP') for r in test])
@@ -192,6 +193,19 @@ def main(argv=None):
                                 'max_diff_engine_features_vs_research': float(np.max(np.abs(es[llm + ':tree'][both] - e[both]))) if both.any() else None}
         for name, p in es.items():
             info['models'][name] = metrics(np.asarray(p, dtype=float), yt, ut)
+        # Alerts left UNLABELED (judgment calls): no metric, just what each shipped tree says about them.
+        if len(parts) > 3:
+            un = [r for r in C.load_jsonl(parts[3]) if r.get('label') not in ('TP', 'FP')]
+            info['unlabeled'] = {}
+            for llm in C.LLMS:
+                preds = {p['record_id']: p for p in C.load_jsonl(Path(llm_dir) / llm / 'predictions.jsonl')}
+                ps = shipped(trees[llm], C.curated_matrix(un, preds))
+                for r, v in zip(un, ps):
+                    d = info['unlabeled'].setdefault(r.get('label_rule') or '', {}).setdefault(llm, {'n': 0, 'scores': [], 'verdicts': {}})
+                    d['n'] += 1
+                    d['scores'].append(round(float(v), 3))
+                    vd = (preds.get(r['record_id']) or {}).get('verdict') or 'NO_ANSWER'
+                    d['verdicts'][vd] = d['verdicts'].get(vd, 0) + 1
         report['external'][app] = info
         for i, r in enumerate(test):
             score_rows.append({'set': 'external', 'record_id': r['record_id'], 'app': r['app'], 'label': r['label'], 'unit': ut[i],
@@ -234,12 +248,13 @@ def plots(report, out):
         ax.plot([0, 1], [0, 1], color='#999999', lw=1, ls='--')
         for l, e in ms.items():
             r = e.get('reliability', [])
-            ax.plot([b['mean_p'] for b in r], [b['tp_rate'] for b in r], color=col[l], lw=1.5, marker='o', ms=0, label='%s (ECE %.2f)' % (NAMES[l], e['ece']))
-            ax.scatter([b['mean_p'] for b in r], [b['tp_rate'] for b in r], s=[12 + 150 * b['n'] / e['n'] for b in r], color=col[l], alpha=0.8)
+            # One dot per score bin, sized by how many alerts fall in it. No connecting line: most bins hold few alerts.
+            ax.scatter([x['mean_p'] for x in r], [x['tp_rate'] for x in r], s=[14 + 420 * x['n'] / e['n'] for x in r], color=col[l],
+                       alpha=0.75, edgecolors='white', linewidths=0.8, label='%s (ECE %.2f)' % (NAMES[l], e['ece']))
         ax.set_title(title, fontsize=11)
         ax.set_xlabel('CALM score: predicted P(real)')
         ax.set_ylabel('Share that are real')
-        ax.set_xlim(0, 1); ax.set_ylim(0, 1.02); ax.legend(fontsize=8, loc='upper left', frameon=False)
+        ax.set_xlim(0, 1); ax.set_ylim(0, 1.02); ax.legend(fontsize=8, loc='upper left', frameon=False, markerscale=0.5)
         for s in ('top', 'right'):
             ax.spines[s].set_visible(False)
     fig.tight_layout(); fig.savefig(out / 'reliability.png', dpi=160); plt.close(fig)

@@ -1,0 +1,222 @@
+Found Java version 17.0.21.1
+Available memory: 16087 MB
+Using JVM args: -Xmx2048m
+386 [main] INFO  org.parosproxy.paros.Constant - Copying default configuration to /home/zap/.ZAP/config.xml
+479 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/session
+479 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/dirbuster
+479 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/fuzzers
+480 [main] INFO  org.parosproxy.paros.Constant - Creating directory /home/zap/.ZAP/plugin
+Dec 11, 2026 10:53:12 PM java.util.prefs.FileSystemPreferences$1 run
+INFO: Created user preferences directory.
+Job replacer set deleteAllRules = true
+Job replacer set description = calm-cookie
+Job replacer set matchType = req_header
+Job replacer set matchString = Cookie
+Job replacer set matchRegex = false
+Job replacer set replacementString = connect.sid=[session value removed]
+Job replacer set tokenProcessing = false
+Job requestor set url = http://nodegoat:4000/
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/login
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/dashboard
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/profile
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/contributions
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/benefits
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/allocations/2
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/allocations/2?threshold=1
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/memos
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/research
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/research?url=https://finance.yahoo.com/quote/&symbol=AAPL
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a1
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a2
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a3
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a4
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a5
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a6
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a7
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a8
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a9
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/a10
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/redos
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/tutorial/ssrf
+Job requestor set method = GET
+Job requestor set url = http://nodegoat:4000/login
+Job requestor set method = POST
+Job requestor set data = userName=user1&password=User1_123
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job requestor set url = http://nodegoat:4000/profile
+Job requestor set method = POST
+Job requestor set data = firstName=John&lastName=Doe&ssn=123-45-6789&dob=1990-01-01&bankAcc=12345678&bankRouting=0198212%23&address=1+Main+St&website=http%3A%2F%2Fexample.com
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job requestor set url = http://nodegoat:4000/contributions
+Job requestor set method = POST
+Job requestor set data = preTax=2&roth=2&afterTax=2
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job requestor set url = http://nodegoat:4000/benefits
+Job requestor set method = POST
+Job requestor set data = userId=2&benefitStartDate=2030-01-01
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job requestor set url = http://nodegoat:4000/memos
+Job requestor set method = POST
+Job requestor set data = memo=hello
+Job requestor set headers = [Content-Type: application/x-www-form-urlencoded]
+Job spider set context = nodegoat
+Job spider set maxDuration = 5
+Job spider set maxDepth = 10
+Job spider set maxChildren = 0
+Job spider set postForm = true
+Job passiveScan-wait set maxDuration = 10
+Job activeScan set context = nodegoat
+Job activeScan set maxScanDurationInMins = 90
+Job activeScan set maxRuleDurationInMins = 20
+Job activeScan set threadPerHost = 2
+Job activeScan set handleAntiCSRFTokens = true
+Job activeScan set scanHeadersAllRequests = false
+Job activeScan set defaultStrength = high
+Job activeScan set defaultThreshold = off
+Unrecognised active scan rule ID for job activeScan : 40024
+Job passiveScan-wait set maxDuration = 10
+Job report set template = traditional-json-plus
+Job report set reportDir = /out
+Job report set reportFile = alerts-core
+Job activeScan set context = nodegoat
+Job activeScan set maxScanDurationInMins = 30
+Job activeScan set maxRuleDurationInMins = 15
+Job activeScan set threadPerHost = 2
+Job activeScan set handleAntiCSRFTokens = true
+Job activeScan set scanHeadersAllRequests = false
+Job activeScan set defaultStrength = high
+Job activeScan set defaultThreshold = off
+Job passiveScan-wait set maxDuration = 10
+Job report set template = traditional-json-plus
+Job report set reportDir = /out
+Job report set reportFile = alerts
+Job report set template = traditional-json
+Job report set reportDir = /out
+Job report set reportFile = alerts-plain
+Job replacer set deleteAllRules = true
+Job replacer started
+Existing Replace rules deleted
+Job replacer finished, time taken: 00:00:00
+Job requestor started
+Job requestor requesting URL http://nodegoat:4000/
+Job requestor requesting URL http://nodegoat:4000/login
+Job requestor requesting URL http://nodegoat:4000/dashboard
+Job requestor requesting URL http://nodegoat:4000/profile
+Job requestor requesting URL http://nodegoat:4000/contributions
+Job requestor requesting URL http://nodegoat:4000/benefits
+Job requestor requesting URL http://nodegoat:4000/allocations/2
+Job requestor requesting URL http://nodegoat:4000/allocations/2?threshold=1
+Job requestor requesting URL http://nodegoat:4000/memos
+Job requestor requesting URL http://nodegoat:4000/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras
+Job requestor requesting URL http://nodegoat:4000/research
+Job requestor requesting URL http://nodegoat:4000/research?url=https://finance.yahoo.com/quote/&symbol=AAPL
+Job requestor requesting URL http://nodegoat:4000/tutorial
+Job requestor requesting URL http://nodegoat:4000/tutorial/a1
+Job requestor requesting URL http://nodegoat:4000/tutorial/a2
+Job requestor requesting URL http://nodegoat:4000/tutorial/a3
+Job requestor requesting URL http://nodegoat:4000/tutorial/a4
+Job requestor requesting URL http://nodegoat:4000/tutorial/a5
+Job requestor requesting URL http://nodegoat:4000/tutorial/a6
+Job requestor requesting URL http://nodegoat:4000/tutorial/a7
+Job requestor requesting URL http://nodegoat:4000/tutorial/a8
+Job requestor requesting URL http://nodegoat:4000/tutorial/a9
+Job requestor requesting URL http://nodegoat:4000/tutorial/a10
+Job requestor requesting URL http://nodegoat:4000/tutorial/redos
+Job requestor requesting URL http://nodegoat:4000/tutorial/ssrf
+Job requestor requesting URL http://nodegoat:4000/login
+Job requestor requesting URL http://nodegoat:4000/profile
+Job requestor requesting URL http://nodegoat:4000/contributions
+Job requestor requesting URL http://nodegoat:4000/benefits
+Job requestor requesting URL http://nodegoat:4000/memos
+Job requestor finished, time taken: 00:00:00
+Job spider started
+Job spider requesting URL http://nodegoat:4000/
+Job spider found 119 URLs
+Job spider finished, time taken: 00:00:01
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:05
+Job activeScan started
+Job activeScan set default strength to HIGH
+Job activeScan set default threshold to OFF
+Job activeScan set rule 40018 strength to HIGH
+Job activeScan set rule 40018 threshold to LOW
+Job activeScan set rule 40019 strength to HIGH
+Job activeScan set rule 40019 threshold to LOW
+Job activeScan set rule 40020 strength to HIGH
+Job activeScan set rule 40020 threshold to LOW
+Job activeScan set rule 40021 strength to HIGH
+Job activeScan set rule 40021 threshold to LOW
+Job activeScan set rule 40022 strength to HIGH
+Job activeScan set rule 40022 threshold to LOW
+Job activeScan set rule 40027 strength to HIGH
+Job activeScan set rule 40027 threshold to LOW
+Job activeScan set rule 40012 strength to HIGH
+Job activeScan set rule 40012 threshold to LOW
+Job activeScan set rule 40026 strength to HIGH
+Job activeScan set rule 40026 threshold to LOW
+Job activeScan set rule 6 strength to HIGH
+Job activeScan set rule 6 threshold to LOW
+Job activeScan set rule 7 strength to HIGH
+Job activeScan set rule 7 threshold to LOW
+Job activeScan set rule 20019 strength to HIGH
+Job activeScan set rule 20019 threshold to LOW
+Job activeScan set rule 90020 strength to HIGH
+Job activeScan set rule 90020 threshold to LOW
+Job activeScan set rule 90037 strength to HIGH
+Job activeScan set rule 90037 threshold to LOW
+Job activeScan set rule 90021 strength to HIGH
+Job activeScan set rule 90021 threshold to LOW
+Job activeScan set rule 10048 strength to HIGH
+Job activeScan set rule 10048 threshold to LOW
+Job activeScan finished, time taken: 00:46:23
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:00
+Job report started
+Job report generated report /out/alerts-core.json
+Job report finished, time taken: 00:00:00
+Job activeScan started
+Job activeScan set default strength to HIGH
+Job activeScan set default threshold to OFF
+Job activeScan set rule 40016 strength to HIGH
+Job activeScan set rule 40016 threshold to LOW
+Job activeScan set rule 40017 strength to HIGH
+Job activeScan set rule 40017 threshold to LOW
+Job activeScan set rule 40014 strength to HIGH
+Job activeScan set rule 40014 threshold to LOW
+Job activeScan finished, time taken: 00:00:22
+Job passiveScan-wait started
+Job passiveScan-wait finished, time taken: 00:00:00
+Job report started
+Job report generated report /out/alerts.json
+Job report finished, time taken: 00:00:00
+Job report started
+Job report generated report /out/alerts-plain.json
+Job report finished, time taken: 00:00:00
+Automation plan warnings:
+	Unrecognised active scan rule ID for job activeScan : 40024
