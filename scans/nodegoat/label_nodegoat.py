@@ -6,7 +6,8 @@
 NodeGoat has no answer key, but its source is open. Each rule below was set by hand on 2026-12-11 from the alert's
 captured response and the handler's source (OWASP/NodeGoat, commit in results/nodegoat-commit.txt), before any LLM
 answer existed. The script asserts the evidence each rule relies on, so another scan cannot be labeled by accident.
-A label answers: is the vulnerability ZAP names actually there? Alerts that cannot be called stay UNLABELED.
+A label answers: is the vulnerability ZAP names actually there? An alert that names the wrong flaw on an input that
+has a different real one is FP (John, 2026-12-12). Alerts that cannot be called stay UNLABELED.
 """
 import argparse
 import json
@@ -41,7 +42,7 @@ def judge(r):
         if path == '/memos' and param == 'memo':
             return 'UNLABELED', 'nodegoat-memo-marked-unverified', 'The payload shown is harmless text in a paragraph and script tags are escaped, but memos go through marked 0.3.5, which has known sanitizer bypasses (the app\'s insecure-components lesson). Real flaw, not shown by this evidence.'
     if cls == 'xss' and rule == '40026':
-        return 'UNLABELED', 'nodegoat-dom-xss-is-form-xss', 'ZAP reports DOM XSS through the URL fragment. No script on the page reads the fragment; the alert box fired because the rule also typed the payload into the form fields, which are reflected or stored unescaped. XSS is on the page, but not the kind or input ZAP names.'
+        return 'FP', 'nodegoat-dom-xss-is-form-xss', 'ZAP reports DOM XSS through the URL fragment. No script on the page reads the fragment; the alert box fired because the rule also typed the payload into the form fields, which are reflected or stored unescaped. XSS is on the page, but not the kind or input ZAP names. FP by John\'s rule of 2026-12-12: the label judges what ZAP reports.'
     if cls == 'xss' and rule == '40014' and path == '/memos' and param == 'memo':
         return 'UNLABELED', 'nodegoat-memo-marked-unverified', 'Stored copy of the same harmless memo text; see the reflected memo alert.'
     if cls == 'redirect' and path == '/learn' and param == 'url':
@@ -55,7 +56,7 @@ def judge(r):
         return 'FP', 'nodegoat-path-no-file-access', 'threshold only goes into a MongoDB $where string; the handler reads no file. (The parameter has a NoSQL injection, which is not what this alert names.)'
     if cls == 'sqli' and path == '/contributions' and param in ('preTax', 'afterTax', 'roth'):
         assert r['attack'] == '2-2', r['url']
-        return 'UNLABELED', 'nodegoat-sqli-is-ssjs-eval', 'There is no SQL: the app uses MongoDB and "2-2" is evaluated by eval() in the handler. The SQL injection ZAP names is absent, but the same parameter has a worse flaw (server-side JavaScript injection). Left for John to rule on.'
+        return 'FP', 'nodegoat-sqli-is-ssjs-eval', 'There is no SQL: the app uses MongoDB and "2-2" is evaluated by eval() in the handler. The SQL injection ZAP names is absent, though the same parameter has a worse flaw (server-side JavaScript injection). FP by John\'s rule of 2026-12-12: the label judges what ZAP reports.'
     return 'UNLABELED', 'nodegoat-not-judged', ''
 
 
