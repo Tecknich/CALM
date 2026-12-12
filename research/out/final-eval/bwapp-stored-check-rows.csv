@@ -1,0 +1,100 @@
+group,record_id,page,tested_input,level,zap_rule,pattern,suggested,label_v5
+1,f9003532c328a1314b6013bf75410821954538fa1ad47aaa9d21afffd184b3a3,htmli_stored.php,(URL path),0,40012,C,False,TP
+1,0062b4ec9ebad24ab9ec898a9ecb8d7603b41b8e4330fe234235de7464bb6dff,htmli_stored.php,(URL path),0,40012,C,False,TP
+1,22ddca5f704b9fc454ac5db2eca4f2d85a48069023280c4e4a01fcb9b14eb5d2,htmli_stored.php,(URL path),0,40012,C,False,TP
+1,318b9b37a14b47c0de9065951b599bd8ffd080e1eb246ba8694ca50cd5175273,htmli_stored.php,(URL path),0,40012,C,False,TP
+2,95887cef19bc4c1f1868524144a7777dbcbdc5ed8a88c68c1e52ee24ab874a64,htmli_stored.php,blog,0,40012,C,False,TP
+3,e57fd2b0f91990cd4da4e3e238645f10009d95681c8abe6f302ae057ca5a464b,htmli_stored.php,content-type,0,40012,C,False,TP
+3,e36b754bf82cd609b2e78acc6da52cbb29ad9cab99c006294f8cb372cb3db463,htmli_stored.php,content-type,0,40012,C,False,TP
+3,2aa816e52d462b790700eceafa7a7591840501fdaa5f988ab21db9bfcd866c75,htmli_stored.php,content-type,0,40012,C,False,TP
+4,f1916660f8579c4908914b522fc5a8f29c415812c1b9a41d19cb37c283d0e56f,htmli_stored.php,entry,0,40012,A,Real,TP
+5,843652b55e839629bfa06355100c130eca5a67d4b8023558803ef5ceb09fe1b5,htmli_stored.php,entry,0,40014,A,Real,TP
+6,9f258f41647f780c0de5262a406c7a64c3d76f7938ef5ac0e09ca1835018d59a,htmli_stored.php,entry_add,0,40012,C,False,TP
+7,99ac5600ebb2ea2b4f56e75afea6029a4538efebe48e5e129a23677796acfa92,htmli_stored.php,entry_all,0,40012,C,False,TP
+8,42c922b7f803d5b4be61c4d91b6d070ab8cab7561786620a38933f03cb8ad365,htmli_stored.php,entry_delete,0,40012,C,False,TP
+9,e6f4b748bc4efd52b215df341882ff69a3df97fa545f5c7a50b2f2b12381206f,htmli_stored.php,form_security_level,0,40012,C,False,TP
+10,3d714b86365e32e10c975c5f02116b05fd1667dbdf21ef4af0b2cf04efb96a28,htmli_stored.php,referer,0,40012,C,False,TP
+10,68bfed68d2ada30b416e69320b8a53129df4bf10175af535f3346cce9b3f9f8b,htmli_stored.php,referer,0,40012,C,False,TP
+11,92d70c309755556d3f802c998c35aae485f640abb3572263f1f21ea7e760303f,htmli_stored.php,security_level,0,40012,C,False,TP
+12,9b064e560aafe6bf294df0b2fdf33b85ff06ac14d4ecd1b42c53d9ac5d569d65,htmli_stored.php,user-agent,0,40012,C,False,TP
+12,7f19cc06654240c0653ffe541c2db656bf5e33fa43fe3ec56fcf8d4629ae5367,htmli_stored.php,user-agent,0,40012,C,False,TP
+13,7adf3f0ed8a1a78cd0422c0e4c48fe61e75614738b99bf452bc16cb5b648558e,sqli_7.php,(URL path),0,40012,C,False,TP
+13,eef85da17c71d4c5c677bcc871156358d1c876ce2e620b35c2c53a0c1eb1cbb5,sqli_7.php,(URL path),0,40012,C,False,TP
+13,a1b65314e6bca1c4e5ee7d07feb45def71107872e749e2629c9517086e9f1529,sqli_7.php,(URL path),0,40012,C,False,TP
+13,a17beec1f57e46bb6bcb78280c62afcb17b0d0a92c70521cb7185f05c74e6176,sqli_7.php,(URL path),0,40012,C,False,TP
+14,b9d25941785e6399d4469f64f2b16d865c07b6885470bd6ab3c1336555f56d5d,sqli_7.php,(URL path),1,40012,C,False,TP
+14,3cbdce478188961e68187b03a2bdee7412da56a5d3237006d9774a8647bec944,sqli_7.php,(URL path),1,40012,C,False,TP
+14,018f6ab22212be9cdc0bab173f8a7d335cfe8ee0ab50e306f66feaef072636b1,sqli_7.php,(URL path),1,40012,C,False,TP
+14,f0d7a10c723fb919f092da8dfa63605f735202180c871794924c45757c6371cc,sqli_7.php,(URL path),1,40012,C,False,TP
+15,cd066951a56bb49060fdda51fe9da20c66503ae9c626ed6a51a4205924ebe02c,sqli_7.php,blog,0,40012,C,False,TP
+16,d7c472015dc09b6bcca1f29577cc407ac05b3d9cec5507e6670445a4d4266eef,sqli_7.php,blog,1,40012,C,False,TP
+17,55508c48f51c0cd814ea6ebc4fe46ec431e8a6f88c6f082d4a25e331cae1d581,sqli_7.php,bug,0,40012,C,False,TP
+18,463d32fbc3d930605db8b57c5b58a04e051345a2bd6d427162cd8b77344c6c11,sqli_7.php,bug,1,40012,C,False,TP
+19,e82bb06077eb14f2a8fe25b02978c0f8635172b80953a82b73057c2f7ff0264d,sqli_7.php,content-type,0,40012,C,False,TP
+19,d030123c09180ad97a64ff1d1c9199b43f8c054eec5aa24add59c26a6ec2249c,sqli_7.php,content-type,0,40012,C,False,TP
+19,02f35e8c8003ef30b69eead1975e42276ad3cd4f94b61788412c711cad20e21c,sqli_7.php,content-type,0,40012,C,False,TP
+20,69d5bd14a841dc30e24ba14f446bd429b91b6b474e05192fd987e0bde7b718a5,sqli_7.php,content-type,1,40012,C,False,TP
+20,d6c8cc4d78eb0a08f020667b21d15ba8a213eee9bf9a9da9f7a88e121bd88ca1,sqli_7.php,content-type,1,40012,C,False,TP
+20,1b168b8736be229f136f8489c301b7df92e6cef76ca88ec4036d1e024a0b6061,sqli_7.php,content-type,1,40012,C,False,TP
+21,633059a611c5c7aea58092867b6781926bfbe77ad895a66b47cc511be7813380,sqli_7.php,entry,0,40012,A,Real,TP
+22,39657338a801bb550bab052f1384532b4d54881e66e01de417466de3dad36511,sqli_7.php,entry,1,40012,A,Real,TP
+23,0ebb5d04b89b93135445d14d2114a0db3aa92843cacaabe9814536ee1c99ee65,sqli_7.php,entry,1,40014,A,Real,TP
+24,9b96e8441fb73fc82c7bae1cb2f73bc5e38d49255fb75c45eff73d314535322f,sqli_7.php,form_security_level,0,40012,C,False,TP
+25,c7187fd6a8e67b3f5ca6da8cfae59d1a9b581610824154bd589fbc9e3039f7ad,sqli_7.php,form_security_level,1,40012,C,False,TP
+26,1a3909264478587ffdf6a7a7697e728ca344dccb69476801daa105b821d80fb9,sqli_7.php,host,1,40012,C,False,TP
+26,00401e5041c5b2e04de63d0b410b435720cce6b47a3dd9b199ae8a9b53a7f71f,sqli_7.php,host,1,40012,C,False,TP
+27,46c88b9db505a5da6d1d5bc8dd8aeebabf5d5f4d50ae34c59beebb5415ccb866,sqli_7.php,referer,0,40012,C,False,TP
+27,bf45f0155bf6bda0c9673d9c12568341ba7937435dd4422d9aa57893d9ad1c2a,sqli_7.php,referer,0,40012,C,False,TP
+28,45917629849a47f1d360b0e267484c197b45382ad70839dacb162fc492358deb,sqli_7.php,referer,1,40012,C,False,TP
+28,cff2ac748a533d22b1236cd707f17cadc270f707bb40f15faea833a564d791c6,sqli_7.php,referer,1,40012,C,False,TP
+29,48d75f3428bc35d7172059d836f26240fe1567f069a42b92c2828f0d6e7e8d42,sqli_7.php,security_level,0,40012,C,False,TP
+30,9e2bc97a4f589b147ff18ce24551255a82a90731d7e726e4a106994dee08ede5,sqli_7.php,security_level,1,40012,C,False,TP
+31,3cc8b1d736536ee376cca96263d69b389ab725509cd8bb63518790eb9cbc1677,sqli_7.php,user-agent,0,40012,C,False,TP
+31,3e88d6c5741e15315fca1f4476da13d0474a7c73ecc7b65b51cfbc7eda92a933,sqli_7.php,user-agent,0,40012,C,False,TP
+32,de9bb0cca7af075959554c5f0b7df8c2673004776a62e006db57ac1249e2f91e,sqli_7.php,user-agent,1,40012,C,False,TP
+32,776637f34c2c175ee5cd572b919a8fd5a47748a5440d54de85d9e8aed978c357,sqli_7.php,user-agent,1,40012,C,False,TP
+33,b28c37e83b7895b8c7852e3706b13001b4fc07c8b6198668be2c31dfd3de2b6b,xss_stored_1.php,(URL path),0,40012,C,False,TP
+33,03524139b986d3460a1db5680408d750fb67ca60041524baa70739f139256ca1,xss_stored_1.php,(URL path),0,40012,C,False,TP
+33,7c1b83b3ed33b529d6a390ffadccabd32d930aad303c0dd7a5bd62319670e6bd,xss_stored_1.php,(URL path),0,40012,C,False,TP
+33,9494d6fd0fe7bfeccd0dd0943c3153dcbfbf5c349b59806e422407dd3064e7ab,xss_stored_1.php,(URL path),0,40012,C,False,TP
+34,63715d89b3ff86005159e8d5eca038601da0cd3de4708080f7118734332f7222,xss_stored_1.php,(URL path),1,40012,C,False,TP
+34,32fdc7f89b6ee879c33510197f9464c8167f742244fdedb5c23acafb23183ee8,xss_stored_1.php,(URL path),1,40012,C,False,TP
+34,ae303c87db294fedb5c77f206c04200e872139ca449dedb699886055948728c9,xss_stored_1.php,(URL path),1,40012,C,False,TP
+34,94d64e930394e77bc7bf13aefe95c1483f3619401a0c71d3c50f12686927d004,xss_stored_1.php,(URL path),1,40012,C,False,TP
+35,2409b5bc3368fa5ce3aca4641a41b83fc5afb62bec8c2f9349adfd6737ca5db2,xss_stored_1.php,(URL path),1,40014,B,Real,TP
+36,e13dcbf7c0885381a742a1e48bba1d0cc25fab6bf3a5546f6f5731f68a61d3c0,xss_stored_1.php,blog,0,40012,C,False,TP
+37,2f1d42145daeb7b7bcdd0b541a5e176269e842a5ccf0328e6554ff247d4cbc7d,xss_stored_1.php,blog,1,40012,C,False,TP
+38,5a1edec09e89806cbbbaaa6a8669c633b37eb03d6df6cd5c5e295ac6a5ea6e4f,xss_stored_1.php,bug,0,40012,C,False,TP
+39,b8f3505d22bf076383fd27591dc1b3c2ef256839de63693360d6d6c0de6dd0d0,xss_stored_1.php,bug,1,40012,C,False,TP
+40,5410e0e367611d0cc2e5172840346ff3eff1265d97e84272bc028373a2b96802,xss_stored_1.php,content-type,0,40012,C,False,TP
+40,5ff2810752dc555aac63aa801b96fabdf5a7ff313f3f5bf42bed95ae57b300ca,xss_stored_1.php,content-type,0,40012,C,False,TP
+40,a7646bfc70c33f34462e097338afcd78a194868bdf5d31868ec1f20ec6f32e76,xss_stored_1.php,content-type,0,40012,C,False,TP
+41,71fdd4062880519dbfa8febf81d019eac9090f268f8cc653d3936653e6802f34,xss_stored_1.php,content-type,1,40012,C,False,TP
+41,3f3ef2c70f4d20659abf40feca526c0331eedf8c3687d47efc5a1ca955bec5c7,xss_stored_1.php,content-type,1,40012,C,False,TP
+41,ee9133e4499fc2a7df712aef0a8ce4ad5e2f7c5b5d02535787c038a6cfaa14ee,xss_stored_1.php,content-type,1,40012,C,False,TP
+42,bdb3497cd358a174c33406323ba4802cf303f4c0335460c2952db8db32209038,xss_stored_1.php,entry,0,40012,A,Real,TP
+43,d342b25a39fb0c2d01b4127def54e961d504ac402cef3b140eae861b3b0a6d97,xss_stored_1.php,entry,0,40014,A,Real,TP
+44,b0bf0f9ac177a4f46ca9dbdc1048603bf5e9f88a94dfb1f771b62cbba0861e45,xss_stored_1.php,entry,1,40012,A,Real,TP
+45,db0e2940215a2d05c95b2e9b1b8560189f7f6df3791800bacede377e7f371748,xss_stored_1.php,entry,1,40014,A,Real,TP
+46,acdd2666b1a7649cc528b4f9583fe9ac8db362cc6b98ad9c0b3aa95569bb924f,xss_stored_1.php,entry_add,0,40012,C,False,TP
+47,7de86ab0b39f1c95057f340eb2afd7ad26682705d61c84caf4dfbdce9af78f66,xss_stored_1.php,entry_add,1,40012,C,False,TP
+48,670e4f4f95cc614387a9b7a147eee0f38d49665620022f14979637dc03d4cd96,xss_stored_1.php,entry_all,0,40012,C,False,TP
+49,cf7855e65ce62af14fca491fccd9b670d2c60a6df22ab3721b98a14ca3288673,xss_stored_1.php,entry_all,1,40012,C,False,TP
+50,c2975e6a4eb26ac19dd02d190fa410d7aecb7e5e0b6342470ced849540afada0,xss_stored_1.php,entry_delete,0,40012,C,False,TP
+51,c8cb949310d3099a7689bee277eb2a0dcc6b350f254f765f5783c60c054cd4a3,xss_stored_1.php,entry_delete,1,40012,C,False,TP
+52,ad115c8368eac11ee4421ffe16dff636c0d52e2bff93cb4f52182cd15b4b38ea,xss_stored_1.php,form_security_level,0,40012,C,False,TP
+53,b9033c5de03832029a72f0df3014a55e4c1932a3e80f827c01b052a633eb0524,xss_stored_1.php,form_security_level,1,40012,C,False,TP
+54,7ecc20618a0442d41c6195c6af3c3297335746b8f167f67574a44373d495da63,xss_stored_1.php,host,1,40012,C,False,TP
+54,a7cf4ef54e59310a7d2427657814dbe97ece615298b0f31c96581a4b4c81d5b2,xss_stored_1.php,host,1,40012,C,False,TP
+55,e233780228e4904873606f2b9cfa3a9607976bb2eb38836ba07841626c7c65ac,xss_stored_1.php,referer,0,40012,C,False,TP
+55,fdb730c426175ab4bc86211760dc8371218970a7aa303ac7bafa777c14572fec,xss_stored_1.php,referer,0,40012,C,False,TP
+56,6963a2b10f5002201f6881ff87c1417d372e82606f321e6497e975c690be6f71,xss_stored_1.php,referer,1,40012,C,False,TP
+56,b446f5d5c1c29031f99a2db1593f8d6a386b86adda9faf7876a78534cb5aff67,xss_stored_1.php,referer,1,40012,C,False,TP
+57,dfacf62ffb538acd9e993106139d619a37bfb589bc83a9a8ff235373e7246745,xss_stored_1.php,security_level,0,40012,C,False,TP
+58,1e3eef4631d009df4a5243e0fe131fa7b828ae8d40a8b75ab6ff9e46cb744edc,xss_stored_1.php,security_level,1,40012,C,False,TP
+59,c7484cb658be0d136fffa469bcdbb43a63085d746bd1e888bea28c2a9f8ef79f,xss_stored_1.php,user-agent,0,40012,C,False,TP
+59,c9c67793f6dc27dac71359f1b322b39909b8cee64c369bdaa821125e63029175,xss_stored_1.php,user-agent,0,40012,C,False,TP
+60,f90e57316aa6d083418ec9eb451407ee3ae4278bac58dafdcd8a8791ae2448b1,xss_stored_1.php,user-agent,1,40012,C,False,TP
+60,a3a5162704696148ca34d224e8fa509c0c64bff173f285b15a6edfadd2e7b2f6,xss_stored_1.php,user-agent,1,40012,C,False,TP
+61,73afaf8df5282c8bb0ffe78b5bb75c236ecb1504ac5d6c13dd580d5ed29322a5,xss_stored_1.php,user-agent,1,40014,B,Real,TP
+62,331f4e2b431eea1b0608a58acd771e4bda500c4092bdeeaa65f4c98002b3bdea,xss_stored_1.php,xss_referer.php,1,40014,B,Real,TP
