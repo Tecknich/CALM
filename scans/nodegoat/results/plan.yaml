@@ -1,0 +1,89 @@
+env:
+  contexts:
+    - name: "nodegoat"
+      urls: ["http://nodegoat:4000/"]
+      includePaths: ["http://nodegoat:4000.*"]
+      excludePaths: ["^http://nodegoat:4000/logout.*", "^http://nodegoat:4000/signup.*"]
+  parameters: {failOnError: false, failOnWarning: false, progressToStdout: true}
+jobs:
+  - type: replacer
+    parameters: {deleteAllRules: true}
+    rules:
+      - {description: calm-cookie, matchType: req_header, matchString: Cookie, matchRegex: false, replacementString: "connect.sid=[session value removed]", tokenProcessing: false}
+  - type: requestor
+    requests:
+      - {"url": "http://nodegoat:4000/", "method": "GET"}
+      - {"url": "http://nodegoat:4000/login", "method": "GET"}
+      - {"url": "http://nodegoat:4000/dashboard", "method": "GET"}
+      - {"url": "http://nodegoat:4000/profile", "method": "GET"}
+      - {"url": "http://nodegoat:4000/contributions", "method": "GET"}
+      - {"url": "http://nodegoat:4000/benefits", "method": "GET"}
+      - {"url": "http://nodegoat:4000/allocations/2", "method": "GET"}
+      - {"url": "http://nodegoat:4000/allocations/2?threshold=1", "method": "GET"}
+      - {"url": "http://nodegoat:4000/memos", "method": "GET"}
+      - {"url": "http://nodegoat:4000/learn?url=https://www.khanacademy.org/economics-finance-domain/core-finance/investment-vehicles-tutorial/ira-401ks/v/traditional-iras", "method": "GET"}
+      - {"url": "http://nodegoat:4000/research", "method": "GET"}
+      - {"url": "http://nodegoat:4000/research?url=https://finance.yahoo.com/quote/&symbol=AAPL", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a1", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a2", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a3", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a4", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a5", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a6", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a7", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a8", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a9", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/a10", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/redos", "method": "GET"}
+      - {"url": "http://nodegoat:4000/tutorial/ssrf", "method": "GET"}
+      - {"url": "http://nodegoat:4000/login", "method": "POST", "data": "userName=user1&password=User1_123", "headers": ["Content-Type: application/x-www-form-urlencoded"]}
+      - {"url": "http://nodegoat:4000/profile", "method": "POST", "data": "firstName=John&lastName=Doe&ssn=123-45-6789&dob=1990-01-01&bankAcc=12345678&bankRouting=0198212%23&address=1+Main+St&website=http%3A%2F%2Fexample.com", "headers": ["Content-Type: application/x-www-form-urlencoded"]}
+      - {"url": "http://nodegoat:4000/contributions", "method": "POST", "data": "preTax=2&roth=2&afterTax=2", "headers": ["Content-Type: application/x-www-form-urlencoded"]}
+      - {"url": "http://nodegoat:4000/benefits", "method": "POST", "data": "userId=2&benefitStartDate=2030-01-01", "headers": ["Content-Type: application/x-www-form-urlencoded"]}
+      - {"url": "http://nodegoat:4000/memos", "method": "POST", "data": "memo=hello", "headers": ["Content-Type: application/x-www-form-urlencoded"]}
+  - type: spider
+    parameters: {context: "nodegoat", maxDuration: 5, maxDepth: 10, maxChildren: 0, postForm: true}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 10}
+  - type: activeScan
+    parameters: {context: "nodegoat", maxScanDurationInMins: 90, maxRuleDurationInMins: 20, threadPerHost: 2, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
+    policyDefinition:
+      defaultStrength: high
+      defaultThreshold: "off"
+      rules:
+        - {id: 40018, strength: high, threshold: low}
+        - {id: 40019, strength: high, threshold: low}
+        - {id: 40020, strength: high, threshold: low}
+        - {id: 40021, strength: high, threshold: low}
+        - {id: 40022, strength: high, threshold: low}
+        - {id: 40024, strength: high, threshold: low}
+        - {id: 40027, strength: high, threshold: low}
+        - {id: 40012, strength: high, threshold: low}
+        - {id: 40026, strength: high, threshold: low}
+        - {id: 6, strength: high, threshold: low}
+        - {id: 7, strength: high, threshold: low}
+        - {id: 20019, strength: high, threshold: low}
+        - {id: 90020, strength: high, threshold: low}
+        - {id: 90037, strength: high, threshold: low}
+        - {id: 90021, strength: high, threshold: low}
+        - {id: 10048, strength: high, threshold: low}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 10}
+  - type: report
+    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts-core}
+  - type: activeScan
+    parameters: {context: "nodegoat", maxScanDurationInMins: 30, maxRuleDurationInMins: 15, threadPerHost: 2, handleAntiCSRFTokens: true, scanHeadersAllRequests: false}
+    policyDefinition:
+      defaultStrength: high
+      defaultThreshold: "off"
+      rules:
+        - {id: 40016, strength: high, threshold: low}
+        - {id: 40017, strength: high, threshold: low}
+        - {id: 40014, strength: high, threshold: low}
+  - type: passiveScan-wait
+    parameters: {maxDuration: 10}
+  - type: report
+    parameters: {template: traditional-json-plus, reportDir: /out, reportFile: alerts}
+  - type: report
+    parameters: {template: traditional-json, reportDir: /out, reportFile: alerts-plain}
